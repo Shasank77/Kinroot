@@ -8,6 +8,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - App foundation, pull request #1 (23 Dec 2026).
 
 ### Added
+- Birthdays and yearly events: a Coming up list on the Family tab with ages and a countdown, highlighted a week ahead (23 Dec 2026).
+- Shared shopping list: quick add with quantities, grouped by aisle, tick off, who added what, and clear ticked items (23 Dec 2026).
+- Live sync: changes from anyone in the household appear on other phones through Supabase Realtime (23 Dec 2026).
 - Kids' schedules: regular activities for kids, teens, pets and others, each with the person who helps, shown on the timeline for both of them (23 Dec 2026).
 - Routines for any dependent: daily checklists on chosen days, with a time and helper for each step, ticked off on the Family tab (23 Dec 2026).
 - Database check that activities, routines, steps, ticks and events only name people in the same household (23 Dec 2026).

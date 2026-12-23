@@ -5,7 +5,10 @@ import { useAuth } from '@/lib/auth';
 import { useRepo } from './RepoProvider';
 import { toDateText, type EventInput } from '@/domain/eventInput';
 import type { ActivityInput, RoutineInput } from '@/domain/family';
+import { addDays, startOfDay } from '@/domain/recurrence';
+import type { ShoppingItem } from '@/domain/shopping';
 import { buildTimeline } from '@/domain/timeline';
+import { upcoming } from '@/domain/upcoming';
 import { estimateEntries, type RateRule } from '@/domain/pay';
 import type { JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
@@ -397,4 +400,68 @@ export function useToggleCheck(day: Date) {
     onError: (_error, _vars, context) => client.setQueryData(key, context?.before),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
+}
+
+export function useShoppingList() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const lists = useQuery({
+    queryKey: ['shopping', 'lists', household?.id],
+    queryFn: () => repo.listShoppingLists(household!.id),
+    enabled: !!household,
+  });
+  const list = lists.data?.[0];
+  const items = useQuery({
+    queryKey: ['shopping', 'items', list?.id],
+    queryFn: () => repo.listShoppingItems(list!.id),
+    enabled: !!list,
+  });
+  return { list, items: items.data, isLoading: lists.isLoading || items.isLoading, error: lists.error ?? items.error };
+}
+
+export function useShoppingActions(listId: string | undefined) {
+  const repo = useRepo();
+  const mine = useMyHousehold().data;
+  const client = useQueryClient();
+  const key = ['shopping', 'items', listId];
+  const refresh = () => client.invalidateQueries({ queryKey: ['shopping'] });
+  const add = useMutation({
+    mutationFn: (input: { name: string; quantity: string | null; aisle: string | null }) =>
+      repo.addShoppingItem(mine!.household.id, listId!, input, mine?.me.id ?? null),
+    onSuccess: refresh,
+  });
+  const toggle = useMutation({
+    mutationFn: ({ id, checked }: { id: string; checked: boolean }) => repo.setShoppingItemChecked(id, checked, mine?.me.id ?? null),
+    onMutate: async ({ id, checked }) => {
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<ShoppingItem[]>(key);
+      client.setQueryData<ShoppingItem[]>(key, (items) =>
+        items?.map((i) => (i.id === id ? { ...i, checkedAt: checked ? new Date().toISOString() : null, checkedBy: checked ? mine?.me.id ?? null : null } : i)),
+      );
+      return { before };
+    },
+    onError: (_e, _v, context) => client.setQueryData(key, context?.before),
+    onSettled: refresh,
+  });
+  const remove = useMutation({ mutationFn: (id: string) => repo.deleteShoppingItem(id), onSuccess: refresh });
+  const clear = useMutation({ mutationFn: () => repo.clearCheckedItems(listId!), onSuccess: refresh });
+  return { add, toggle, remove, clear };
+}
+
+/** Birthdays and yearly events in the next 30 days. */
+export function useUpcoming() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const members = useMembers();
+  const events = useQuery({
+    queryKey: ['events', household?.id, 'yearly'],
+    queryFn: () => repo.listEvents(household!.id, startOfDay(new Date()), addDays(startOfDay(new Date()), 31)),
+    enabled: !!household,
+  });
+  if (!members.data || !events.data) return undefined;
+  return upcoming(
+    members.data.map((m) => ({ id: m.id, name: m.name, colour: m.colour, birthday: m.birthday })),
+    events.data,
+    new Date(),
+  );
 }

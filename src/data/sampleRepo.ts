@@ -1,6 +1,7 @@
 import { toDateText, type EventInput } from '@/domain/eventInput';
 import type { Activity, Routine, RoutineCheck } from '@/domain/family';
 import type { RateRule } from '@/domain/pay';
+import type { ShoppingItem } from '@/domain/shopping';
 import { canAddDependent, canAddJob, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
@@ -62,6 +63,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   let activities: Activity[] = options.empty ? [] : sampleActivities(new Date());
   let routines: Routine[] = options.empty ? [] : sampleRoutines();
   let checks: RoutineCheck[] = [];
+  let shopping: ShoppingItem[] = options.empty ? [] : sampleShopping();
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string }>();
 
   const find = (id: string) => {
@@ -280,6 +282,38 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       checks = checks.filter((c) => !(c.routineItemId === itemId && c.onDate === onDate));
       if (done) checks.push({ routineItemId: itemId, onDate, doneBy });
     },
+    async listShoppingLists(householdId) {
+      return household && household.id === householdId ? [{ id: 'l1', name: 'Shopping', store: null }] : [];
+    },
+    async listShoppingItems(listId) {
+      return shopping.filter((i) => i.listId === listId);
+    },
+    async addShoppingItem(_householdId, listId, input, addedBy) {
+      const item: ShoppingItem = {
+        id: `s${nextId++}`,
+        listId,
+        name: input.name.trim(),
+        quantity: input.quantity,
+        aisle: input.aisle,
+        addedBy,
+        checkedAt: null,
+        checkedBy: null,
+        createdAt: new Date().toISOString(),
+      };
+      shopping.push(item);
+      return item;
+    },
+    async setShoppingItemChecked(id, checked, by) {
+      shopping = shopping.map((i) =>
+        i.id === id ? { ...i, checkedAt: checked ? new Date().toISOString() : null, checkedBy: checked ? by : null } : i,
+      );
+    },
+    async deleteShoppingItem(id) {
+      shopping = shopping.filter((i) => i.id !== id);
+    },
+    async clearCheckedItems(listId) {
+      shopping = shopping.filter((i) => i.listId !== listId || !i.checkedAt);
+    },
     async listPublicHolidays(_country, _state, from, to) {
       // Sample mode knows only the fixed-date national holidays, without substitute days.
       const dates: string[] = [];
@@ -331,6 +365,17 @@ function sampleRoutines(): Routine[] {
         { id: 'i6', atTime: '18:30', title: 'Dinner', helperMemberId: 'm1' },
       ],
     },
+  ];
+}
+
+function sampleShopping(): ShoppingItem[] {
+  const base = { listId: 'l1', aisle: null, checkedAt: null, checkedBy: null, createdAt: new Date().toISOString() };
+  return [
+    { ...base, id: 's1', name: 'Milk', quantity: '2', addedBy: 'm2' },
+    { ...base, id: 's2', name: 'Bread', quantity: null, addedBy: 'm1' },
+    { ...base, id: 's3', name: 'Bananas', quantity: '6', addedBy: 'm4' },
+    { ...base, id: 's4', name: 'Dog food', quantity: null, addedBy: 'm4' },
+    { ...base, id: 's5', name: 'Nappies', quantity: '1 pack', addedBy: 'm2' },
   ];
 }
 

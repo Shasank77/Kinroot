@@ -6,6 +6,7 @@ import { normaliseInviteCode } from '@/domain/memberInput';
 import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
+import type { ShoppingItem } from '@/domain/shopping';
 import type { CalendarEvent, EventType } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
@@ -561,6 +562,50 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (error) throw friendly(error);
     },
 
+    async listShoppingLists(householdId) {
+      const { data, error } = await client
+        .from('shopping_lists')
+        .select('id, name, store')
+        .eq('household_id', householdId)
+        .order('created_at');
+      if (error) throw friendly(error);
+      return data as { id: string; name: string; store: string | null }[];
+    },
+
+    async listShoppingItems(listId) {
+      const { data, error } = await client.from('shopping_items').select(SHOPPING_COLUMNS).eq('list_id', listId);
+      if (error) throw friendly(error);
+      return (data as ShoppingRow[]).map(toShoppingItem);
+    },
+
+    async addShoppingItem(householdId, listId, input, addedBy) {
+      const { data, error } = await client
+        .from('shopping_items')
+        .insert({ household_id: householdId, list_id: listId, name: input.name.trim(), quantity: input.quantity, aisle: input.aisle, added_by: addedBy })
+        .select(SHOPPING_COLUMNS)
+        .single();
+      if (error) throw friendly(error);
+      return toShoppingItem(data as ShoppingRow);
+    },
+
+    async setShoppingItemChecked(id, checked, by) {
+      const { error } = await client
+        .from('shopping_items')
+        .update({ checked_at: checked ? new Date().toISOString() : null, checked_by: checked ? by : null })
+        .eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async deleteShoppingItem(id) {
+      const { error } = await client.from('shopping_items').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async clearCheckedItems(listId) {
+      const { error } = await client.from('shopping_items').delete().eq('list_id', listId).not('checked_at', 'is', null);
+      if (error) throw friendly(error);
+    },
+
     async listPublicHolidays(country, state, from, to) {
       let query = client
         .from('public_holidays')
@@ -640,6 +685,34 @@ export function toRoutine(row: RoutineRow): Routine {
     items: [...(row.routine_items ?? [])]
       .sort((a, b) => a.sort_order - b.sort_order)
       .map((i) => ({ id: i.id, atTime: i.at_time?.slice(0, 5) ?? null, title: i.title, helperMemberId: i.helper_member_id })),
+  };
+}
+
+interface ShoppingRow {
+  id: string;
+  list_id: string;
+  name: string;
+  quantity: string | null;
+  aisle: string | null;
+  added_by: string | null;
+  checked_at: string | null;
+  checked_by: string | null;
+  created_at: string;
+}
+
+const SHOPPING_COLUMNS = 'id, list_id, name, quantity, aisle, added_by, checked_at, checked_by, created_at';
+
+export function toShoppingItem(row: ShoppingRow): ShoppingItem {
+  return {
+    id: row.id,
+    listId: row.list_id,
+    name: row.name,
+    quantity: row.quantity,
+    aisle: row.aisle,
+    addedBy: row.added_by,
+    checkedAt: row.checked_at,
+    checkedBy: row.checked_by,
+    createdAt: row.created_at,
   };
 }
 
