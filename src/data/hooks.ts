@@ -428,7 +428,24 @@ export function useShoppingActions(listId: string | undefined) {
   const add = useMutation({
     mutationFn: (input: { name: string; quantity: string | null; aisle: string | null }) =>
       repo.addShoppingItem(mine!.household.id, listId!, input, mine?.me.id ?? null),
-    onSuccess: refresh,
+    // Show the item straight away, also when offline; it saves once the phone is back online.
+    onMutate: async (input) => {
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<ShoppingItem[]>(key);
+      const pending: ShoppingItem = {
+        id: `pending-${Date.now()}`,
+        listId: listId!,
+        ...input,
+        addedBy: mine?.me.id ?? null,
+        checkedAt: null,
+        checkedBy: null,
+        createdAt: new Date().toISOString(),
+      };
+      client.setQueryData<ShoppingItem[]>(key, (items) => [...(items ?? []), pending]);
+      return { before };
+    },
+    onError: (_e, _v, context) => client.setQueryData(key, context?.before),
+    onSettled: refresh,
   });
   const toggle = useMutation({
     mutationFn: ({ id, checked }: { id: string; checked: boolean }) => repo.setShoppingItemChecked(id, checked, mine?.me.id ?? null),

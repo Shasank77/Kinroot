@@ -6,6 +6,7 @@ import { isBackendReady } from '@/lib/supabase';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { OfflineBanner } from './OfflineBanner';
 
 interface ScreenProps {
   /** Leave out on stack screens, where the navigation header shows the title. */
@@ -36,7 +37,7 @@ export function Screen({ title, subtitle, children }: ScreenProps) {
             {subtitle ? <AppText muted>{subtitle}</AppText> : null}
           </View>
         ) : null}
-        {isBackendReady ? null : <SampleDataNote />}
+        {isBackendReady ? <OfflineBanner /> : <SampleDataNote />}
         {children}
       </ScrollView>
     </SafeAreaView>

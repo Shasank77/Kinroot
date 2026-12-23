@@ -8,6 +8,7 @@ Kinroot follows the Kinroot system design doc. This page records how the code is
 - **Theme**: `src/theme/tokens.ts` holds colours, spacing, radii and the type scale; `useTheme()` picks light or dark from the phone setting.
 - **Data**: `src/lib/supabase.ts` creates one Supabase client from `EXPO_PUBLIC_` settings, or `null` when they are missing, so screens fall back to sample data.
 - **Rules without UI** live in `src/domain` and have unit tests.
+- **Offline**: `src/data/RepoProvider.tsx` saves successful React Query loads to AsyncStorage (`@tanstack/react-query-persist-client`) for 7 days, keyed to the signed-in person and cleared on sign-out. `src/lib/online.ts` feeds NetInfo into React Query's online state, so saves made offline pause and resume. The rule for clashes is last save wins (`src/data/offline.ts`); ticks are per item and day, so they don't clash.
 - **Morning brief**: `src/domain/brief.ts` builds the brief from the day's timeline, routines, the person's work, income, birthdays and shopping, and plans the phone notifications. `src/data/brief.ts` gathers that data for today and the next 7 days; `src/lib/notifications.ts` schedules local notifications (identifiers start with `kinroot-brief-`, so other notifications are never touched). The `briefs` table stays for a later server-sent brief.
 
 ## Database

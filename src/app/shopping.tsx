@@ -17,17 +17,21 @@ export default function ShoppingScreen() {
   const submit = () => {
     const parsed = parseQuickAdd(text);
     if (!parsed || !list) return;
-    actions.add.mutate({ ...parsed, aisle: null }, { onSuccess: () => setText('') });
+    // Clear straight away: offline, the item waits to save but already shows in the list.
+    actions.add.mutate({ ...parsed, aisle: null });
+    setText('');
   };
 
   const row = (item: ShoppingItem) => {
     const done = !!item.checkedAt;
     const who = item.addedBy ? members.get(item.addedBy) : undefined;
+    const saving = item.id.startsWith('pending-');
     return (
       <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48 }}>
         <Pressable
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: done }}
+          accessibilityState={{ checked: done, disabled: saving }}
+          disabled={saving}
           accessibilityLabel={`${item.quantity ? `${item.quantity} ` : ''}${item.name}`}
           onPress={() => actions.toggle.mutate({ id: item.id, checked: !done })}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>
@@ -46,14 +50,18 @@ export default function ShoppingScreen() {
               {item.quantity ? `${item.quantity} × ` : ''}
               {item.name}
             </AppText>
-            {who ? (
+            {saving ? (
+              <AppText variant="caption" muted>
+                Waiting to save
+              </AppText>
+            ) : who ? (
               <AppText variant="caption" muted>
                 Added by {who.name}
               </AppText>
             ) : null}
           </View>
         </Pressable>
-        {!done ? (
+        {!done && !saving ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Remove ${item.name}`}
