@@ -2,6 +2,7 @@
  * The household timeline: Kinroot calendar events, work times and
  * birthdays for a day or a week, in time order.
  */
+import type { Activity } from './family';
 import { addDays, occurrences, parseRule, startOfDay } from './recurrence';
 
 export type EventType = 'event' | 'birthday' | 'gathering' | 'school';
@@ -35,7 +36,7 @@ export interface TimelineMember {
 
 export interface TimelineItem {
   key: string;
-  kind: 'event' | 'work' | 'birthday';
+  kind: 'event' | 'work' | 'birthday' | 'activity';
   title: string;
   start: Date;
   end: Date | null;
@@ -43,6 +44,9 @@ export interface TimelineItem {
   memberIds: string[];
   colour: string;
   eventId?: string;
+  activityId?: string;
+  /** Who helps, for kids' activities. */
+  helperId?: string | null;
 }
 
 const NEUTRAL = '#64748B';
@@ -51,7 +55,7 @@ const DAY_MS = 86_400_000;
 export function buildTimeline(
   from: Date,
   to: Date,
-  data: { events: CalendarEvent[]; busy: BusyBlock[]; members: TimelineMember[] },
+  data: { events: CalendarEvent[]; busy: BusyBlock[]; members: TimelineMember[]; activities?: Activity[] },
 ): TimelineItem[] {
   const byId = new Map(data.members.map((m) => [m.id, m]));
   const colourFor = (ids: string[]) => (ids.length === 1 ? byId.get(ids[0])?.colour ?? NEUTRAL : NEUTRAL);
@@ -72,6 +76,27 @@ export function buildTimeline(
         memberIds: event.memberIds,
         colour: colourFor(event.memberIds),
         eventId: event.id,
+      });
+    }
+  }
+
+  for (const activity of data.activities ?? []) {
+    const start = new Date(activity.startsAt);
+    const end = activity.endsAt ? new Date(activity.endsAt) : null;
+    const duration = end ? end.getTime() - start.getTime() : 0;
+    const who = byId.get(activity.memberId);
+    for (const when of occurrences(start, duration, parseRule(activity.repeatRule), from, to)) {
+      items.push({
+        key: `activity:${activity.id}:${when.getTime()}`,
+        kind: 'activity',
+        title: who ? `${who.name}: ${activity.title}` : activity.title,
+        start: when,
+        end: end ? new Date(when.getTime() + duration) : null,
+        allDay: false,
+        memberIds: activity.helperMemberId ? [activity.memberId, activity.helperMemberId] : [activity.memberId],
+        colour: who?.colour ?? NEUTRAL,
+        activityId: activity.id,
+        helperId: activity.helperMemberId,
       });
     }
   }

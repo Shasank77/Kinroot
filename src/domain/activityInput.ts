@@ -1,0 +1,80 @@
+/** The activity form: a dependent's regular activity and who helps. */
+import { parseDate, repeatToRule, ruleToRepeat, toDateText, type RepeatChoice } from './eventInput';
+import type { Activity, ActivityInput } from './family';
+
+export interface ActivityDraft {
+  memberId: string;
+  title: string;
+  place: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  repeat: RepeatChoice;
+  helperMemberId: string | null;
+  notes: string;
+}
+
+export type ActivityDraftErrors = Partial<Record<'memberId' | 'title' | 'date' | 'startTime' | 'endTime', string>>;
+
+const TIME = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+
+export function newActivityDraft(day: Date, memberId = ''): ActivityDraft {
+  return {
+    memberId,
+    title: '',
+    place: '',
+    date: toDateText(day),
+    startTime: '15:30',
+    endTime: '16:30',
+    repeat: 'weekly',
+    helperMemberId: null,
+    notes: '',
+  };
+}
+
+export function validateActivityDraft(draft: ActivityDraft): ActivityDraftErrors {
+  const errors: ActivityDraftErrors = {};
+  if (!draft.memberId) errors.memberId = 'Pick who the activity is for.';
+  if (!draft.title.trim()) errors.title = 'Add what the activity is, for example Swimming.';
+  if (!parseDate(draft.date)) errors.date = 'Use the format YYYY-MM-DD.';
+  if (!TIME.test(draft.startTime)) errors.startTime = 'Use a 24-hour time, for example 15:30.';
+  if (draft.endTime && !TIME.test(draft.endTime)) errors.endTime = 'Use a 24-hour time, for example 16:30.';
+  else if (draft.endTime && TIME.test(draft.startTime) && draft.endTime <= draft.startTime.padStart(5, '0')) {
+    errors.endTime = 'The end time needs to be after the start.';
+  }
+  return errors;
+}
+
+export function activityDraftToInput(draft: ActivityDraft): ActivityInput {
+  const day = parseDate(draft.date)!;
+  const at = (time: string) => {
+    const [h, m] = time.split(':').map(Number);
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
+  };
+  return {
+    memberId: draft.memberId,
+    title: draft.title.trim(),
+    place: draft.place.trim() || null,
+    startsAt: at(draft.startTime).toISOString(),
+    endsAt: draft.endTime ? at(draft.endTime).toISOString() : null,
+    repeatRule: repeatToRule(draft.repeat, day),
+    helperMemberId: draft.helperMemberId,
+    notes: draft.notes.trim() || null,
+  };
+}
+
+export function activityToDraft(activity: Activity): ActivityDraft {
+  const start = new Date(activity.startsAt);
+  const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return {
+    memberId: activity.memberId,
+    title: activity.title,
+    place: activity.place ?? '',
+    date: toDateText(start),
+    startTime: hhmm(start),
+    endTime: activity.endsAt ? hhmm(new Date(activity.endsAt)) : '',
+    repeat: ruleToRepeat(activity.repeatRule),
+    helperMemberId: activity.helperMemberId,
+    notes: activity.notes ?? '',
+  };
+}

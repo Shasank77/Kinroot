@@ -1,9 +1,13 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
+import { RoutineCard } from '@/components/family/RoutineCard';
 import { AppText, Avatar, Button, Card, Screen } from '@/components/ui';
-import { useMembers, useMyHousehold } from '@/data/hooks';
+import { errorText, useActivities, useMembers, useMyHousehold, useRoutineChecks, useRoutines, useToggleCheck } from '@/data/hooks';
+import { routinesForDay } from '@/domain/family';
 import { MEMBER_KINDS } from '@/domain/members';
+import { describeRule, parseRule, startOfDay } from '@/domain/recurrence';
+import { formatClock } from '@/domain/timeline';
 import { useTheme } from '@/theme';
 
 const kindLabel = new Map(MEMBER_KINDS.map((k) => [k.kind, k.label]));
@@ -13,6 +17,14 @@ export default function FamilyScreen() {
   const mine = useMyHousehold().data;
   const members = useMembers();
   const isAdult = mine?.me.kind === 'adult';
+  const today = startOfDay(new Date());
+  const routines = useRoutines();
+  const checks = useRoutineChecks(today);
+  const toggle = useToggleCheck(today);
+  const activities = useActivities();
+  const memberById = new Map((members.data ?? []).map((m) => [m.id, m]));
+  const todays = routinesForDay(routines.data ?? [], today);
+  const others = (routines.data ?? []).filter((r) => !todays.includes(r));
 
   return (
     <Screen title="Family" subtitle={mine ? mine.household.name : 'Schedules, routines, events and shopping'}>
@@ -46,6 +58,65 @@ export default function FamilyScreen() {
           </View>
         ) : null}
       </Card>
+      <AppText variant="title">Today’s routines</AppText>
+      {routines.isLoading ? <AppText muted>Loading…</AppText> : null}
+      {!routines.isLoading && todays.length === 0 ? <AppText muted>No routines today.</AppText> : null}
+      {toggle.error ? <AppText colour={theme.colours.danger}>{errorText(toggle.error)}</AppText> : null}
+      {todays.map((routine) => (
+        <RoutineCard
+          key={routine.id}
+          routine={routine}
+          members={memberById}
+          checks={checks.data ?? []}
+          canTick={!!mine}
+          onToggle={(itemId, done) => toggle.mutate({ itemId, done })}
+          onEdit={isAdult ? () => router.push({ pathname: '/routine/[id]', params: { id: routine.id } }) : undefined}
+        />
+      ))}
+      {others.length > 0 ? (
+        <AppText variant="caption" muted>
+          Not today: {others.map((r) => `${memberById.get(r.memberId)?.name ?? 'Someone'}'s ${r.name.toLowerCase()}`).join(', ')}
+        </AppText>
+      ) : null}
+      {isAdult ? <Button label="Add a routine" variant="secondary" onPress={() => router.push('/routine/new')} /> : null}
+
+      <Card>
+        <AppText variant="subtitle">Schedules</AppText>
+        {activities.isLoading ? <AppText muted>Loading…</AppText> : null}
+        {!activities.isLoading && (activities.data ?? []).length === 0 ? (
+          <AppText muted>Add activities like swimming, sport or school pick-ups, and who helps with each.</AppText>
+        ) : null}
+        {(activities.data ?? []).map((activity) => {
+          const who = memberById.get(activity.memberId);
+          const helper = activity.helperMemberId ? memberById.get(activity.helperMemberId)?.name : undefined;
+          return (
+            <Pressable
+              key={activity.id}
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/activity/[id]', params: { id: activity.id } })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48 }}>
+              <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: who?.colour ?? theme.colours.border }} />
+              <View style={{ flex: 1 }}>
+                <AppText>
+                  {who?.name ?? 'Someone'}: {activity.title}
+                </AppText>
+                <AppText variant="caption" muted>
+                  {describeRule(parseRule(activity.repeatRule))} at {formatClock(new Date(activity.startsAt))}
+                  {helper ? ` · ${helper} helps` : ''}
+                </AppText>
+              </View>
+            </Pressable>
+          );
+        })}
+        {mine && (isAdult || mine.me.kind === 'teen') ? (
+          <Button
+            label="Add an activity"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/activity/new', params: isAdult ? {} : { memberId: mine.me.id } })}
+          />
+        ) : null}
+      </Card>
+
       <Card>
         <AppText variant="subtitle">Shopping list</AppText>
         <AppText muted>Milk, bread, dog food and 4 more items.</AppText>

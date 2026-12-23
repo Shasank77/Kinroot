@@ -8,6 +8,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - App foundation, pull request #1 (23 Dec 2026).
 
 ### Added
+- Kids' schedules: regular activities for kids, teens, pets and others, each with the person who helps, shown on the timeline for both of them (23 Dec 2026).
+- Routines for any dependent: daily checklists on chosen days, with a time and helper for each step, ticked off on the Family tab (23 Dec 2026).
+- Database check that activities, routines, steps, ticks and events only name people in the same household (23 Dec 2026).
 - Income estimate (Plus): expected pay per entry, today, this week and each job's pay period, using the hourly rate and optional Saturday, Sunday, night, public holiday and overtime rates (23 Dec 2026).
 - Jobs and clients: employers or clients paid hourly, by day rate or a fixed price per job, with a pay period and colour; archive keeps logged work (23 Dec 2026).
 - Work log on the Work tab: several entries a day across jobs, breaks, overnight shifts, planned or worked, and copy last week (23 Dec 2026).

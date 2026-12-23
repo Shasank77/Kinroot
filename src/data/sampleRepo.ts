@@ -1,4 +1,5 @@
 import { toDateText, type EventInput } from '@/domain/eventInput';
+import type { Activity, Routine, RoutineCheck } from '@/domain/family';
 import type { RateRule } from '@/domain/pay';
 import { canAddDependent, canAddJob, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
@@ -58,6 +59,9 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         ],
   );
   let work: WorkEntry[] = options.empty ? [] : sampleWork(new Date());
+  let activities: Activity[] = options.empty ? [] : sampleActivities(new Date());
+  let routines: Routine[] = options.empty ? [] : sampleRoutines();
+  let checks: RoutineCheck[] = [];
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string }>();
 
   const find = (id: string) => {
@@ -230,6 +234,52 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async saveRateRules(jobId, rules) {
       rates.set(jobId, rules);
     },
+    async listActivities(householdId) {
+      return activities.filter((a) => a.householdId === householdId);
+    },
+    async saveActivity(householdId, id, input) {
+      if (id) {
+        const index = activities.findIndex((a) => a.id === id);
+        if (index < 0) throw new FriendlyError('That activity no longer exists.');
+        activities[index] = { ...activities[index], ...input };
+        return activities[index];
+      }
+      const activity: Activity = { ...input, id: `a${nextId++}`, householdId };
+      activities.push(activity);
+      return activity;
+    },
+    async deleteActivity(id) {
+      activities = activities.filter((a) => a.id !== id);
+    },
+    async listRoutines(householdId) {
+      return routines.filter((r) => r.householdId === householdId);
+    },
+    async saveRoutine(householdId, id, input) {
+      const routine: Routine = {
+        id: id ?? `r${nextId++}`,
+        householdId,
+        memberId: input.memberId,
+        name: input.name,
+        daysOfWeek: input.daysOfWeek,
+        active: true,
+        items: input.items.map((item) => ({ ...item, id: `i${nextId++}` })),
+      };
+      routines = id ? routines.map((r) => (r.id === id ? routine : r)) : [...routines, routine];
+      return routine;
+    },
+    async deleteRoutine(id) {
+      const routine = routines.find((r) => r.id === id);
+      const itemIds = new Set(routine?.items.map((i) => i.id));
+      routines = routines.filter((r) => r.id !== id);
+      checks = checks.filter((c) => !itemIds.has(c.routineItemId));
+    },
+    async listRoutineChecks(_householdId, onDate) {
+      return checks.filter((c) => c.onDate === onDate);
+    },
+    async setRoutineCheck(_householdId, itemId, onDate, done, doneBy) {
+      checks = checks.filter((c) => !(c.routineItemId === itemId && c.onDate === onDate));
+      if (done) checks.push({ routineItemId: itemId, onDate, doneBy });
+    },
     async listPublicHolidays(_country, _state, from, to) {
       // Sample mode knows only the fixed-date national holidays, without substitute days.
       const dates: string[] = [];
@@ -242,6 +292,46 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       return dates;
     },
   };
+}
+
+function sampleActivities(today: Date): Activity[] {
+  const day = startOfDay(today);
+  const base = { householdId: 'h1', notes: null };
+  return [
+    { ...base, id: 'a1', memberId: 'm3', title: 'Swimming lesson', place: 'Aquatic centre', startsAt: at(day, 16), endsAt: at(day, 16, 45), repeatRule: 'FREQ=WEEKLY;BYDAY=WE', helperMemberId: 'm2' },
+    { ...base, id: 'a2', memberId: 'm4', title: 'Homework club', place: 'Library', startsAt: at(day, 15, 30), endsAt: at(day, 17), repeatRule: 'FREQ=WEEKLY;BYDAY=MO', helperMemberId: 'm1' },
+  ];
+}
+
+function sampleRoutines(): Routine[] {
+  return [
+    {
+      id: 'r1',
+      householdId: 'h1',
+      memberId: 'm3',
+      name: 'Morning',
+      daysOfWeek: [1, 2, 3, 4, 5],
+      active: true,
+      items: [
+        { id: 'i1', atTime: '07:00', title: 'Breakfast', helperMemberId: 'm2' },
+        { id: 'i2', atTime: '07:30', title: 'Brush teeth', helperMemberId: 'm2' },
+        { id: 'i3', atTime: '08:15', title: 'Pack daycare bag', helperMemberId: 'm1' },
+      ],
+    },
+    {
+      id: 'r2',
+      householdId: 'h1',
+      memberId: 'm5',
+      name: 'Feeding and walks',
+      daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+      active: true,
+      items: [
+        { id: 'i4', atTime: '07:00', title: 'Breakfast', helperMemberId: 'm4' },
+        { id: 'i5', atTime: '18:00', title: 'Evening walk', helperMemberId: 'm4' },
+        { id: 'i6', atTime: '18:30', title: 'Dinner', helperMemberId: 'm1' },
+      ],
+    },
+  ];
 }
 
 function sampleJobs(): Job[] {
@@ -278,7 +368,6 @@ function sampleEvents(today: Date): CalendarEvent[] {
   return [
     { ...base, id: 'e1', title: 'Daycare drop-off', type: 'school', startsAt: at(day, 8, 30), repeatRule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', memberIds: ['m3', 'm2'] },
     { ...base, id: 'e2', title: 'Football training', type: 'event', startsAt: at(day, 16, 30), endsAt: at(day, 17, 30), repeatRule: 'FREQ=WEEKLY;BYDAY=TU,TH', memberIds: ['m4', 'm1'] },
-    { ...base, id: 'e3', title: 'Walk Biscuit', type: 'event', startsAt: at(day, 18), repeatRule: 'FREQ=DAILY', memberIds: ['m5', 'm4'] },
     { ...base, id: 'e4', title: 'Dinner with Nan', type: 'gathering', startsAt: at(addDays(day, 2), 18, 30), endsAt: at(addDays(day, 2), 20, 30), repeatRule: null, memberIds: [] },
   ];
 }

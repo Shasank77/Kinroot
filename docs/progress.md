@@ -2,6 +2,19 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 23 Dec 2026: Kids' schedules and routines
+
+**Done**
+- Schedules (M9): activities for any dependent (title, place, first date, times, repeat, notes) with the adult or teen who helps. They show on the Today timeline as "Mia: Swimming · Priya helps" and appear in both people's filtered view.
+- Routines (M10): checklists for any dependent on chosen days, each step with an optional time and helper. The Family tab shows today's routines with ticks that save straight away; ticks are per day.
+- Adults manage routines and activities; teens with a login can add their own activities and tick steps.
+- Migration `20261223020000_same_household.sql`: activities, routines, steps, ticks and events can only name people in their own household. Its SQL test caught and fixed an ambiguous column before it shipped.
+- Tests: 76 Jest tests and extended SQL tests.
+
+**Next**
+- Birthdays and yearly events with reminders (M11) and the shared shopping list (M12).
+- Helper reminders arrive with push notifications (F9).
+
 ## 23 Dec 2026: Income estimate
 
 **Done**

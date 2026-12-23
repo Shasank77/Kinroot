@@ -79,6 +79,7 @@ export default function TodayScreen() {
               items={day.items}
               memberName={(id) => names.get(id)}
               onOpenEvent={openEvent}
+              onOpenActivity={(id) => router.push({ pathname: '/activity/[id]', params: { id } })}
               emptyText={isToday ? 'Nothing planned today.' : 'Nothing planned.'}
             />
           </Card>
