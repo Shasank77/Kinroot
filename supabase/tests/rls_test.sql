@@ -236,7 +236,26 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '77777777-7777-7777-7777-777777777777', false);
 select public.join_household('REJOIN01', 'Ravi');
 select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666', false);
+select id as ravi from public.members where name = 'Ravi' \gset
+select id as rita from public.members where name = 'Rita' \gset
+insert into public.tasks (household_id, title, member_ids) values
+  (:'h3', 'Ravi only', array[:'ravi']::uuid[]), (:'h3', 'Both', array[:'ravi', :'rita']::uuid[]);
+insert into public.events (household_id, title, starts_at, member_ids) values (:'h3', 'Dinner', now(), array[:'ravi', :'rita']::uuid[]);
+insert into public.activities (household_id, member_id, title, starts_at, helper_member_id) values
+  (:'h3', :'rita', 'Choir', now(), :'ravi'), (:'h3', :'ravi', 'Football', now(), null);
+insert into public.routines (household_id, member_id, name) values (:'h3', :'rita', 'Evening') returning id as evening \gset
+insert into public.routine_items (household_id, routine_id, title, helper_member_id) values (:'h3', :'evening', 'Dishes', :'ravi');
+insert into public.routines (household_id, member_id, name) values (:'h3', :'ravi', 'Gym');
 update public.members set archived_at = now() where name = 'Ravi';
+do $$ declare rita uuid := (select id from public.members where name = 'Rita'); begin
+  assert (select array_agg(title) from public.tasks) = array['Both'], 'a task only for them goes with them';
+  assert (select member_ids from public.tasks) = array[rita], 'their name comes off shared tasks';
+  assert (select member_ids from public.events) = array[rita], 'and off events';
+  assert (select array_agg(title) from public.activities) = array['Choir'], 'their own activities are hidden';
+  assert (select helper_member_id from public.activities) is null, 'they no longer help with activities';
+  assert (select array_agg(name) from public.routines) = array['Evening'], 'their own routines are hidden';
+  assert (select helper_member_id from public.routine_items where title = 'Dishes') is null, 'they no longer help with routines';
+end $$;
 reset role;
 insert into public.household_invites (household_id, code, kind) values (:'h3', 'REJOIN02', 'adult');
 set role authenticated;
@@ -245,6 +264,8 @@ select public.join_household('REJOIN02', 'Ravi again');
 do $$ begin
   assert (select count(*) from public.members where name = 'Ravi again' and archived_at is null) = 1,
     'a removed adult should be able to rejoin with a new invite';
+  assert (select count(*) from public.activities where title = 'Football') = 1, 'their activities come back when they rejoin';
+  assert (select count(*) from public.routines where name = 'Gym') = 1, 'and their routines';
 end $$;
 
 -- 3. Bringing back a removed dependent still counts toward the Free limit.

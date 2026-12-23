@@ -81,7 +81,7 @@ export default function WorkScreen() {
 
       <Card>
         <AppText variant="subtitle">Hours</AppText>
-        <View style={{ flexDirection: 'row', gap: theme.spacing.xl }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
           <Stat label="Today" value={formatHours(todaySummary.totalHours)} />
           <Stat label={week.getTime() === weekStart(today).getTime() ? 'This week' : 'That week'} value={formatHours(weekSummary.totalHours)} />
         </View>
@@ -198,7 +198,7 @@ export default function WorkScreen() {
           <AppText muted>Working it out…</AppText>
         ) : (
           <>
-            <View style={{ flexDirection: 'row', gap: theme.spacing.xl }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
               <Stat label="Gross today" value={formatMoney(totalIncome(pays, entries, today, addDays(today, 1)).total, currency)} />
               <Stat label={isThisWeek ? 'Gross this week' : 'Gross that week'} value={formatMoney(weekPay, currency)} />
             </View>

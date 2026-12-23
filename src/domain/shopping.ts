@@ -33,18 +33,20 @@ export const AISLES = [
   'Other',
 ] as const;
 
+/** First match wins, so names that hold another aisle's word ("toilet rolls", "peanut butter") come first. */
 const KEYWORDS: [string, RegExp][] = [
-  ['Fruit and veg', /\b(apples?|bananas?|oranges?|lemons?|grapes|berries|strawberr\w*|tomato\w*|potato\w*|onions?|garlic|carrots?|lettuce|spinach|broccoli|avocados?|cucumbers?|capsicums?|mushrooms?|fruit|veg\w*)\b/i],
-  ['Bakery', /\b(bread|rolls?|wraps?|bagels?|muffins?|croissants?|buns?)\b/i],
-  ['Dairy and eggs', /\b(milk|cheese|butter|yoghurt|yogurt|eggs?|cream)\b/i],
+  ['Frozen', /\b(frozen|ice ?creams?|ice blocks?|icy poles?|fish fingers?|peas)\b/i],
+  ['Household', /\b(toilet (paper|rolls?|cleaner)|loo rolls?|paper towels?|kitchen rolls?|tissues?|detergent|laundry|dishwash\w*|washing (up|powder|liquid)|(bin|garbage) (bags?|liners?)|foil|cling ?(wrap|film)|glad ?wrap|baking paper|sponges?|bleach|batter(y|ies)|light ?(bulbs?|globes?))\b/i],
+  ['Pet', /\b(dogs?|cats?|puppy|kitten|pets?|kibble|litter)\b/i],
+  ['Baby', /\b(nappies|nappy|wipes|formula|baby (food|wash|powder|lotion|shampoo))\b/i],
+  ['Personal care', /\b(shampoo|conditioner|soap|toothpaste|toothbrush\w*|deodorant|razors?|sunscreen|(hand|face|shaving) cream|moisturi[sz]er)\b/i],
+  ['Pantry', /\b((peanut|almond|cashew|nut) butter|(coconut|condensed|evaporated) (milk|cream)|cream crackers?|(tomato|bbq|fish|oyster) (sauce|paste)|ketchup|stock|(tinned|canned)|(tins?|cans?) of|(rice|corn) cakes?|(potato|corn) chips|(garlic|onion) powder|cream of \w+|vinegar)\b/i],
+  ['Drinks', /\b(juice|cordial|soft drinks?|(iced )?coffee|tea|cola|lemonade|(sparkling|mineral|spring) water|water|beer|wine)\b/i],
+  ['Fruit and veg', /\b(apples?|bananas?|oranges?|lemons?|limes?|grapes|berries|strawberr\w*|blueberr\w*|tomato\w*|potato\w*|onions?|garlic|carrots?|lettuce|spinach|broccoli|avocados?|cucumbers?|capsicums?|mushrooms?|fruit|veg\w*)\b/i],
   ['Meat and fish', /\b(chicken|beef|mince|lamb|pork|sausages?|bacon|ham|fish|salmon|tuna|prawns?)\b/i],
-  ['Frozen', /\b(frozen|ice ?cream|peas)\b/i],
-  ['Drinks', /\b(juice|water|soft drinks?|coffee|tea|cola)\b/i],
-  ['Baby', /\b(nappies|nappy|wipes|formula|baby)\b/i],
-  ['Pet', /\b(dog|cat|pet|kibble|litter)\b/i],
-  ['Household', /\b(toilet paper|paper towels?|detergent|dishwash\w*|bin bags?|foil|cling ?wrap|sponges?|bleach)\b/i],
-  ['Personal care', /\b(shampoo|conditioner|soap|toothpaste|toothbrush\w*|deodorant|razors?|sunscreen)\b/i],
-  ['Pantry', /\b(rice|pasta|flour|sugar|oil|cereal|oats|beans|sauce|spices?|salt|pepper|honey|jam|biscuits?|chips|noodles|tins?|cans?)\b/i],
+  ['Dairy and eggs', /\b(milk|cheese|butter|yoghurt|yogurt|eggs?|cream)\b/i],
+  ['Bakery', /\b(bread|rolls?|wraps?|bagels?|muffins?|croissants?|buns?)\b/i],
+  ['Pantry', /\b(rice|pasta|flour|sugar|oil|cereal|oats|beans|sauce|spices?|salt|pepper|honey|jam|biscuits?|crackers?|chips|noodles|tins?|cans?)\b/i],
 ];
 
 /** A best guess at the aisle from the item's name, for sorting. */
@@ -53,10 +55,12 @@ export function guessAisle(name: string): string {
   return 'Other';
 }
 
-/** "2 milk" or "milk x2" becomes quantity 2 and name milk. */
+/** "2 milk", "2 x milk" or "milk x2" becomes quantity 2 and name milk. */
 export function parseQuickAdd(text: string): { name: string; quantity: string | null } | null {
   const trimmed = text.trim().replace(/\s+/g, ' ');
   if (!trimmed) return null;
+  const times = /^(\d+)\s?[x×]\s(.+)$/i.exec(trimmed);
+  if (times) return { name: times[2], quantity: times[1] };
   const leading = /^(\d+(?:\.\d+)?\s?(?:kg|g|l|ml|pk|packs?)?)\s+(.+)$/i.exec(trimmed);
   if (leading) return { name: leading[2], quantity: leading[1] };
   const trailing = /^(.+?)\s*[x×]\s?(\d+)$/i.exec(trimmed);

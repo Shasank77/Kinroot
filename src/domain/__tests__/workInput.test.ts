@@ -59,6 +59,9 @@ describe('work entry form', () => {
     expect(validateWorkDraft({ ...draft, jobId: '' }).jobId).toBeDefined();
     expect(validateWorkDraft({ ...draft, startTime: '7am' }).startTime).toBeDefined();
     expect(validateWorkDraft({ ...draft, breakMinutes: '-5' }).breakMinutes).toBeDefined();
+    expect(validateWorkDraft({ ...draft, breakMinutes: '480' }).breakMinutes).toMatch(/shorter/);
+    expect(validateWorkDraft({ ...draft, breakMinutes: '479' })).toEqual({});
+    expect(validateWorkDraft({ ...draft, startTime: '22:00', endTime: '06:00', breakMinutes: '30' })).toEqual({});
     expect(validateWorkDraft({ ...draft, fixedAmount: 'free' }).fixedAmount).toBeDefined();
   });
 

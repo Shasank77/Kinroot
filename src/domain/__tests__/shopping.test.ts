@@ -12,9 +12,31 @@ describe('shopping list', () => {
     expect(guessAisle('Birthday candles')).toBe('Other');
   });
 
+  it.each([
+    ['Toilet rolls', 'Household'],
+    ['Cling wrap', 'Household'],
+    ['Ice cream', 'Frozen'],
+    ['Peanut butter', 'Pantry'],
+    ['Coconut milk', 'Pantry'],
+    ['Tinned tuna', 'Pantry'],
+    ['Orange juice', 'Drinks'],
+    ['Baby wipes', 'Baby'],
+    ['Baby spinach', 'Fruit and veg'],
+    ['Cat litter', 'Pet'],
+    ['Bread rolls', 'Bakery'],
+    ['Wraps', 'Bakery'],
+    ['Butter', 'Dairy and eggs'],
+    ['Chicken', 'Meat and fish'],
+    ['Rice', 'Pantry'],
+  ])('puts %s in %s', (name, aisle) => {
+    expect(guessAisle(name)).toBe(aisle);
+  });
+
   it('reads quantities from quick add', () => {
     expect(parseQuickAdd('2 milk')).toEqual({ name: 'milk', quantity: '2' });
     expect(parseQuickAdd('500g mince')).toEqual({ name: 'mince', quantity: '500g' });
+    expect(parseQuickAdd('2 x milk')).toEqual({ name: 'milk', quantity: '2' });
+    expect(parseQuickAdd('2x 500g mince')).toEqual({ name: '500g mince', quantity: '2' });
     expect(parseQuickAdd('eggs x2')).toEqual({ name: 'eggs', quantity: '2' });
     expect(parseQuickAdd('  bread  ')).toEqual({ name: 'bread', quantity: null });
     expect(parseQuickAdd('   ')).toBeNull();

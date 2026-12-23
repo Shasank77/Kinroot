@@ -12,6 +12,13 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - If Kinroot can't check your sign-in, it says so with a Try again button. It used to show the set-up page, where a second household could be made by mistake (24 Dec 2026).
 - A routine's steps and a job's pay rates save in one go, so a dropped connection part way no longer loses the old ones (24 Dec 2026).
 - Today, Work and Family move on to the new day, or the new week, when the app is left open overnight (24 Dec 2026).
+- Removing someone takes their name off tasks, events, activities and routine steps, and deletes tasks given only to them. Their own routines and activities are hidden, and come back if they rejoin (24 Dec 2026).
+- Routines and activities can be for adults too (24 Dec 2026).
+- The work log refuses a break as long as the shift, and the same hours logged twice at one job (24 Dec 2026).
+- Events and activities can run past midnight, for up to 16 hours (24 Dec 2026).
+- The shopping list puts toilet rolls, cling wrap, ice cream, peanut butter and similar items in the right aisle, and reads "2 x milk" as two milks (24 Dec 2026).
+- On the web, a link straight to an event or other item opens it, on hosts that serve `404.html` for unknown pages (24 Dec 2026).
+- Income totals wrap instead of running off small screens (24 Dec 2026).
 - When someone deletes their account or is removed, their name comes off family tasks and events. A task given only to them is removed with them, and names already left behind are cleared (24 Dec 2026).
 - The web build starts again: pages were loading without the app’s scripts, so nothing could be tapped (23 Dec 2026).
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).

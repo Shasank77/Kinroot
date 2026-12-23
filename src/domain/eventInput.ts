@@ -45,8 +45,8 @@ export function validateEventDraft(draft: EventDraft): EventDraftErrors {
   if (!draft.allDay) {
     if (!TIME.test(draft.startTime)) errors.startTime = 'Use a 24-hour time, for example 16:30.';
     if (draft.endTime && !TIME.test(draft.endTime)) errors.endTime = 'Use a 24-hour time, for example 17:30.';
-    else if (draft.endTime && TIME.test(draft.startTime) && minutes(draft.endTime) <= minutes(draft.startTime)) {
-      errors.endTime = 'The end time needs to be after the start.';
+    else if (draft.endTime && TIME.test(draft.startTime) && !endFits(draft.startTime, draft.endTime)) {
+      errors.endTime = END_TIME_ERROR;
     }
   }
   return errors;
@@ -56,7 +56,7 @@ export function validateEventDraft(draft: EventDraft): EventDraftErrors {
 export function draftToEvent(draft: EventDraft): EventInput {
   const day = parseDate(draft.date)!;
   const start = draft.allDay ? day : atTime(day, draft.startTime);
-  const end = draft.allDay ? null : draft.endTime ? atTime(day, draft.endTime) : null;
+  const end = draft.allDay || !draft.endTime ? null : endAt(day, draft.startTime, draft.endTime);
   return {
     title: draft.title.trim(),
     type: draft.type,
@@ -110,6 +110,23 @@ export function toDateText(date: Date): string {
 
 function toTimeText(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** The longest plan that can run past midnight. Longer is more likely a slip, such as 16:30 to 16:00. */
+const MAX_OVERNIGHT_MINUTES = 16 * 60;
+
+export const END_TIME_ERROR = 'The end time needs to be after the start, or up to 16 hours later if it runs past midnight.';
+
+/** An end time earlier than the start means the next day. */
+export function endFits(startTime: string, endTime: string): boolean {
+  const length = minutes(endTime) - minutes(startTime);
+  return length > 0 || (length < 0 && length + 24 * 60 <= MAX_OVERNIGHT_MINUTES);
+}
+
+/** When a plan that starts on this day ends. */
+export function endAt(day: Date, startTime: string, endTime: string): Date {
+  const nextDay = minutes(endTime) <= minutes(startTime);
+  return atTime(nextDay ? new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1) : day, endTime);
 }
 
 function atTime(day: Date, time: string): Date {

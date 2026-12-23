@@ -100,10 +100,16 @@ export function useUpdateMember() {
 
 export function useRemoveMember() {
   const repo = useRepo();
-  const invalidate = useInvalidateHousehold();
+  const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => repo.removeMember(id),
-    onSuccess: invalidate,
+    // Their name comes off everything they were on.
+    onSuccess: () =>
+      Promise.all(
+        ['my-household', 'members', 'tasks', 'events', 'event', 'activities', 'routines', 'busy'].map((key) =>
+          client.invalidateQueries({ queryKey: [key] }),
+        ),
+      ),
   });
 }
 

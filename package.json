@@ -54,7 +54,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:db": "bash scripts/test-db.sh",
-    "build:web": "expo export --platform web"
+    "build:web": "expo export --platform web && node scripts/web-fallback.mjs"
   },
   "private": true,
   "jest": {
