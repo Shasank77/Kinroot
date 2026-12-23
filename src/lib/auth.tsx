@@ -2,7 +2,9 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { FriendlyError } from '@/data/types';
+import { sendCodeMessage } from '@/domain/signIn';
 
+import { clearPendingSetup } from './pendingSetup';
 import { clearPhoneSettings } from './phoneCalendar';
 import { supabase } from './supabase';
 
@@ -12,10 +14,18 @@ interface AuthState {
   session: Session | null;
   /** True when there is no backend and the app shows sample data. */
   sampleMode: boolean;
-  sendCode(email: string): Promise<void>;
+  /** True once someone without a backend chooses to look around the sample data. */
+  exploring: boolean;
+  explore(): void;
+  /** Leaves the sample data and goes back to the welcome page. */
+  stopExploring(): void;
+  /** Emails a 6-digit code. Only makes a new account when createAccount is true. */
+  sendCode(email: string, options: { createAccount: boolean }): Promise<void>;
   verifyCode(email: string, code: string): Promise<void>;
   signOut(): Promise<void>;
 }
+
+const NOT_CONNECTED = "This copy of Kinroot isn't connected to accounts yet, so signing in won't work.";
 
 const AuthContext = createContext<AuthState | null>(null);
 
@@ -30,6 +40,7 @@ export function isValidEmail(email: string): boolean {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(supabase === null);
+  const [exploring, setExploring] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -51,25 +62,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       session,
       sampleMode: supabase === null,
-      async sendCode(email) {
-        if (!supabase) return;
+      exploring,
+      explore: () => setExploring(supabase === null),
+      stopExploring: () => setExploring(false),
+      async sendCode(email, { createAccount }) {
+        if (!supabase) throw new FriendlyError(NOT_CONNECTED);
         const { error } = await supabase.auth.signInWithOtp({
           email: email.trim(),
-          options: { shouldCreateUser: true },
+          options: { shouldCreateUser: createAccount },
         });
-        if (error) throw new FriendlyError('We could not send the code. Check the email address and try again.');
+        if (error) throw new FriendlyError(sendCodeMessage(error.code, createAccount));
       },
       async verifyCode(email, code) {
-        if (!supabase) return;
+        if (!supabase) throw new FriendlyError(NOT_CONNECTED);
         const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
         if (error) throw new FriendlyError('That code did not work. Check it, or ask for a new one.');
       },
       async signOut() {
+        await clearPendingSetup().catch(() => undefined);
         await clearPhoneSettings().catch(() => undefined);
         await supabase?.auth.signOut();
       },
     }),
-    [ready, session],
+    [ready, session, exploring],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
