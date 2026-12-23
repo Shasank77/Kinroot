@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { canManage } from '@/domain/access';
 
 import { ActivityForm } from '@/components/family/ActivityForm';
 import { AppText, Button, Card, Screen } from '@/components/ui';
@@ -26,8 +27,8 @@ export default function EditActivityScreen() {
     );
   }
 
-  // Adults change any activity; a teen with a login changes their own.
-  const canEdit = me?.kind === 'adult' || me?.id === activity.memberId;
+  // Full access changes any activity; anyone with a sign-in changes their own.
+  const canEdit = canManage(me) || me?.id === activity.memberId;
   const who = members.find((m) => m.id === activity.memberId)?.name ?? 'Someone';
   const helper = members.find((m) => m.id === activity.helperMemberId)?.name;
 

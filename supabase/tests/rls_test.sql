@@ -64,7 +64,9 @@ insert into public.work_entries (household_id, member_id, job_id, starts_at, end
 select j.household_id, j.member_id, j.id, '2026-12-24 12:00+11', '2026-12-24 16:00+11' from public.jobs j;
 
 -- A second adult joins Sam's household with an invite code.
-insert into public.household_invites (household_id, code) values (:'h1', 'JOINME01');
+reset role; -- invites here come from the server; who may invite is tested below
+insert into public.household_invites (household_id, code, access) values (:'h1', 'JOINME01', 'full');
+set role authenticated;
 select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
 select public.join_household('joinme01', 'Priya');
 do $$ begin
@@ -350,7 +352,9 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false);
 select public.create_household('Delete home', 'Ana') as hd \gset
 insert into public.members (household_id, name, kind) values (:'hd', 'Kit', 'kid');
-insert into public.household_invites (household_id, code) values (:'hd', 'DELBEN01');
+reset role; -- invites here come from the server; who may invite is tested below
+insert into public.household_invites (household_id, code, access) values (:'hd', 'DELBEN01', 'full');
+set role authenticated;
 select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', false);
 select public.join_household('DELBEN01', 'Ben');
 insert into public.jobs (household_id, member_id, name)
@@ -359,7 +363,9 @@ insert into public.shopping_items (household_id, list_id, name, added_by)
 select l.household_id, l.id, 'Milk', m.id
   from public.shopping_lists l join public.members m on m.household_id = l.household_id
  where m.user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+reset role; -- invites here come from the server; who may invite is tested below
 insert into public.household_invites (household_id, code) values (:'hd', 'BENSINV1');
+set role authenticated;
 do $$ begin
   assert (select deletes_household from public.account_deletion_preview()) = false,
     'Ben leaving should not delete a household Ana is in';
@@ -402,6 +408,169 @@ do $$ begin
     raise exception 'expected signed-out callers to be refused';
   exception when insufficient_privilege then null;
   end;
+end $$;
+reset role;
+
+-- Access levels set by the primary account holder, and email invites.
+reset role;
+insert into auth.users (id, email) values
+  ('c1111111-1111-1111-1111-111111111111', 'pia@example.com'),
+  ('c2222222-2222-2222-2222-222222222222', 'Quinn@Example.com'),
+  ('c3333333-3333-3333-3333-333333333333', 'rae@example.com'),
+  ('c4444444-4444-4444-4444-444444444444', 'someone@example.com');
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+select public.create_household('Access home', 'Pia') as ha \gset
+insert into public.members (household_id, name, kind, birthday) values (:'ha', 'Kai', 'kid', '2020-05-01');
+insert into public.members (household_id, name, kind) values (:'ha', 'Rae', 'teen') returning id as rae \gset
+reset role; -- invites here come from the server; who may invite is tested below
+insert into public.household_invites (household_id, code, email, access) values (:'ha', 'QUINN001', ' quinn@example.com ', 'family');
+insert into public.household_invites (household_id, code, kind, member_id, access) values (:'ha', 'RAEOWN01', 'teen', :'rae', 'own');
+set role authenticated;
+insert into public.events (household_id, title, starts_at, member_ids) values
+  (:'ha', 'Rae''s recital', '2026-12-28 18:00+11', array[:'rae']::uuid[]),
+  (:'ha', 'Grown-ups dinner', '2026-12-29 19:00+11', '{}');
+do $$ begin
+  assert (select primary_user_id from public.households where name = 'Access home') = 'c1111111-1111-1111-1111-111111111111',
+    'the person who makes the household is its primary account holder';
+  assert (select access from public.members where name = 'Pia') = 'full', 'the primary holder has full access';
+  assert (select email from public.household_invites where code = 'QUINN001') = 'quinn@example.com', 'invite emails are stored in lower case';
+end $$;
+
+-- Someone else can't take an email invite meant for Quinn.
+select set_config('request.jwt.claim.sub', 'c4444444-4444-4444-4444-444444444444', false);
+do $$ begin
+  assert not exists (select 1 from public.my_invites()), 'an invite shows only for its email address';
+  begin
+    perform public.accept_email_invite((select id from public.household_invites where code = 'QUINN001'), 'Not Quinn');
+    raise exception 'expected someone else to be refused the email invite';
+  exception when no_data_found then null;
+  end;
+end $$;
+
+-- Quinn signs in with the invited address and joins with one tap.
+select set_config('request.jwt.claim.sub', 'c2222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select household_name from public.my_invites()) = 'Access home', 'Quinn sees the invite';
+  assert (select invited_by from public.my_invites()) = 'Pia', 'the invite says who sent it';
+  perform public.accept_email_invite((select id from public.my_invites()), 'Quinn');
+  assert (select access from public.members where name = 'Quinn') = 'family', 'Quinn joins with the access in the invite';
+  assert (select count(*) from public.events) = 2, 'family access sees every event';
+  assert (select birthday from public.members where name = 'Kai') = '2020-05-01', 'family access sees dependents';
+  insert into public.shopping_items (household_id, list_id, name)
+  select household_id, id, 'Bread' from public.shopping_lists;
+  begin
+    insert into public.events (household_id, title, starts_at)
+    select household_id, 'Quinn''s party', now() from public.events limit 1;
+    raise exception 'expected family access to be blocked from adding events';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.members set access = 'full' where name = 'Quinn';
+    raise exception 'expected Quinn to be blocked from raising their own access';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Rae joins with the code and own-only access.
+select set_config('request.jwt.claim.sub', 'c3333333-3333-3333-3333-333333333333', false);
+select public.join_household('RAEOWN01', 'Rae');
+do $$ begin
+  assert (select count(*) from public.members) = 1, 'own access sees only their own details';
+  assert (select title from public.events) = 'Rae''s recital', 'own access sees only events they are in';
+  assert (select count(*) from public.shopping_items) = 1, 'own access still sees the shopping list';
+  assert (select count(*) from public.households) = 1, 'own access sees the household name';
+end $$;
+
+-- The primary holder changes access; nobody else can.
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+update public.members set access = 'own' where name = 'Quinn';
+select set_config('request.jwt.claim.sub', 'c2222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select count(*) from public.members) = 1, 'after the change Quinn sees only their own details';
+  assert (select count(*) from public.events) = 0, 'and no events they are not in';
+end $$;
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  begin
+    update public.members set access = 'family' where name = 'Pia';
+    raise exception 'expected the primary holder to keep full access';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.households set primary_user_id = 'c2222222-2222-2222-2222-222222222222' where name = 'Access home';
+    raise exception 'expected the primary role to move only through transfer_primary';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.transfer_primary((select id from public.members where name = 'Rae'));
+    raise exception 'expected the role to go only to an adult';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- A full-access adult who is not the primary holder can't give full access.
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+do $$ begin
+  begin
+    insert into public.household_invites (household_id, code, access)
+    select household_id, 'PRIYAFUL', 'full' from public.members where name = 'Priya';
+    raise exception 'expected only the primary holder to invite with full access';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Pia hands the household to Quinn, who gets full access.
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+select public.transfer_primary((select id from public.members where name = 'Quinn'));
+select set_config('request.jwt.claim.sub', 'c2222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select access from public.members where name = 'Quinn') = 'full', 'the new primary holder has full access';
+  assert (select primary_user_id from public.households where name = 'Access home') = 'c2222222-2222-2222-2222-222222222222',
+    'Quinn is now the primary holder';
+  assert (select deletes_household from public.account_deletion_preview()) = false,
+    'with Pia still there, Quinn leaving does not delete the household';
+end $$;
+
+-- Quinn deletes their account: the role goes back to Pia, the household stays.
+select public.delete_my_account();
+reset role;
+do $$ begin
+  assert (select primary_user_id from public.households where name = 'Access home') = 'c1111111-1111-1111-1111-111111111111',
+    'the primary role passes to the remaining adult';
+  assert exists (select 1 from public.members where name = 'Kai'), 'Kai stays with Pia';
+  assert not exists (select 1 from public.members where name = 'Quinn'), 'Quinn is gone';
+end $$;
+
+-- Inviting people is part of the Family plan (or the launch offer).
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+select set_config('test.h1', :'h1', false);
+do $$ begin
+  assert not public.can_invite(current_setting('test.h1')::uuid), 'Sam is not on the Family plan';
+  begin
+    insert into public.household_invites (household_id) values (current_setting('test.h1')::uuid);
+    raise exception 'expected invites to need the Family plan';
+  exception when check_violation then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set free_access_until = now() + interval '1 day';
+set role authenticated;
+do $$ begin
+  assert public.can_invite(current_setting('test.h1')::uuid), 'during the launch offer anyone can invite';
+  insert into public.household_invites (household_id) values (current_setting('test.h1')::uuid);
+end $$;
+reset role;
+update public.app_settings set free_access_until = now() - interval '1 day';
+insert into public.subscriptions (user_id, plan, status)
+values ('c1111111-1111-1111-1111-111111111111', 'family', 'active');
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+select set_config('test.ha', :'ha', false);
+do $$ begin
+  assert public.can_invite(current_setting('test.ha')::uuid), 'a Family plan lets Pia invite';
+  insert into public.household_invites (household_id, email) values (current_setting('test.ha')::uuid, 'new@example.com');
 end $$;
 reset role;
 

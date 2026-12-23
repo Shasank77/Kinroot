@@ -16,14 +16,25 @@ Kinroot follows the Kinroot system design doc. This page records how the code is
 
 All tables live in Postgres on Supabase and every table has row-level security.
 
+Each household has a **primary account holder** (the adult who made it, until they hand it to another adult). They set an **access level** for each member with a sign-in; Kinroot never uses ages for this:
+
+- **Full:** sees everything shared and manages the household (dependents, events, routines, invites, removing people).
+- **Family:** sees everything shared; adds to shopping, ticks routines, edits their own details and plans.
+- **Own items:** sees only their own details, routines and activities, the events they're in, and the shopping list.
+
 | Data | Who can read | Who can change |
 | --- | --- | --- |
-| Household, members, routines, activities, events | Everyone in the household | Adults; teens change rows about themselves |
-| Shopping items, routine ticks | Everyone in the household | Everyone in the household with a login |
-| Jobs, pay rates, work entries | Only the adult they belong to | Only that adult |
-| Work times on the timeline | Everyone in the household, through `household_busy_blocks()` (times and colour only) | Nobody directly |
+| Household name | Everyone in the household | Full access; only the primary holder deletes it |
+| Members, routines, activities, events | Full and Family; Own items sees only their own and events they're in | Full access; anyone changes rows about themselves |
+| Access levels, primary holder | As members | Only the primary holder (`transfer_primary()` hands the role on) |
+| Shopping items, routine ticks | Everyone in the household (ticks: routines they can see) | Everyone in the household with a login |
+| Jobs, pay rates, work entries | Only the person they belong to | Only that person |
+| Work times on the timeline | Full and Family, through `household_busy_blocks()` (times and colour only); Own items sees their own | Nobody directly |
+| Invites | Full access | Full access, when the primary holder is on the Family plan or the launch offer is on (Free, Plus and Pro are for one person); only the primary holder invites with full access. An invite can carry an email address, and `my_invites()` shows it to whoever signs in with that address |
 | Calendar connections and tokens | Owner (tokens: server only) | Owner |
 | Subscriptions, Family plan | The person themselves | Server only (RevenueCat webhook) |
+
+When someone deletes their account (`delete_my_account()`), their own data and place go at once. If they're the primary holder, the role passes to another adult (one with full access first); with no other adult, the whole household is deleted.
 
 Plan limits are enforced twice: in the app (`src/domain/plans.ts`) for a friendly message, and in the database (`plan_limits` table and triggers) so they hold even if the app is bypassed. A Jest test keeps the two in step.
 

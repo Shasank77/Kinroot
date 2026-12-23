@@ -1,5 +1,6 @@
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
 
+import type { MemberAccess } from '@/domain/access';
 import type { EventInput } from '@/domain/eventInput';
 import type { Activity, ActivityInput, Routine } from '@/domain/family';
 import { normaliseInviteCode } from '@/domain/memberInput';
@@ -23,6 +24,16 @@ interface MemberRow {
   brief_time: string;
   brief_enabled: boolean;
   evening_brief_time: string | null;
+  access: MemberAccess;
+}
+
+interface EmailInviteRow {
+  id: string;
+  household_name: string;
+  invited_by: string | null;
+  kind: 'adult' | 'teen';
+  access: MemberAccess;
+  expires_at: string;
 }
 
 interface DeletionPreviewRow {
@@ -40,6 +51,7 @@ interface HouseholdRow {
   time_zone: string;
   state: string | null;
   country: string;
+  primary_user_id: string | null;
 }
 
 interface EventRow {
@@ -181,7 +193,7 @@ interface PlanRow {
   promo_ends_at: string | null;
 }
 
-const MEMBER_COLUMNS = 'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time';
+const MEMBER_COLUMNS = 'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time, access';
 
 export function toMember(row: MemberRow): Member {
   return {
@@ -195,11 +207,19 @@ export function toMember(row: MemberRow): Member {
     briefTime: row.brief_time.slice(0, 5),
     briefEnabled: row.brief_enabled,
     eveningBriefTime: row.evening_brief_time?.slice(0, 5) ?? null,
+    access: row.access ?? 'family',
   };
 }
 
 function toHousehold(row: HouseholdRow): Household {
-  return { id: row.id, name: row.name, timeZone: row.time_zone, state: row.state, country: row.country };
+  return {
+    id: row.id,
+    name: row.name,
+    timeZone: row.time_zone,
+    state: row.state,
+    country: row.country,
+    primaryUserId: row.primary_user_id ?? null,
+  };
 }
 
 function toRow(patch: MemberPatch): Record<string, unknown> {
@@ -234,7 +254,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (!auth.user) return null;
       const { data, error } = await client
         .from('members')
-        .select(`${MEMBER_COLUMNS}, households (id, name, time_zone, state, country)`)
+        .select(`${MEMBER_COLUMNS}, households (id, name, time_zone, state, country, primary_user_id)`)
         .eq('user_id', auth.user.id)
         .is('archived_at', null)
         .order('created_at')
@@ -312,14 +332,58 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (error) throw friendly(error);
     },
 
-    async createInvite(householdId, kind, memberId) {
+    async createInvite(householdId, kind, memberId, options = {}) {
       const { data, error } = await client
         .from('household_invites')
-        .insert({ household_id: householdId, kind, member_id: memberId ?? null })
+        .insert({
+          household_id: householdId,
+          kind,
+          member_id: memberId ?? null,
+          access: options.access ?? 'family',
+          email: options.email ?? null,
+        })
         .select('code')
         .single();
       if (error) throw friendly(error);
       return (data as { code: string }).code;
+    },
+
+    async canInvite(householdId) {
+      const { data, error } = await client.rpc('can_invite', { hid: householdId });
+      if (error) throw friendly(error);
+      return data === true;
+    },
+
+    async myInvites() {
+      const { data, error } = await client.rpc('my_invites');
+      if (error) throw friendly(error);
+      return ((data ?? []) as EmailInviteRow[]).map((r) => ({
+        id: r.id,
+        householdName: r.household_name,
+        invitedBy: r.invited_by,
+        kind: r.kind,
+        access: r.access,
+        expiresAt: r.expires_at,
+      }));
+    },
+
+    async acceptEmailInvite(inviteId, displayName) {
+      const { data, error } = await client.rpc('accept_email_invite', {
+        invite_id: inviteId,
+        display_name: displayName.trim(),
+      });
+      if (error) throw friendly(error);
+      return data as string;
+    },
+
+    async setMemberAccess(memberId, access) {
+      const { error } = await client.from('members').update({ access }).eq('id', memberId);
+      if (error) throw friendly(error);
+    },
+
+    async transferPrimary(memberId) {
+      const { error } = await client.rpc('transfer_primary', { new_primary_member: memberId });
+      if (error) throw friendly(error);
     },
 
     async listEvents(householdId, from, to) {

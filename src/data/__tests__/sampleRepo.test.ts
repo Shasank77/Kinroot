@@ -185,3 +185,27 @@ describe('sample account deletion', () => {
     await expect(repo.deleteMyAccount()).rejects.toThrow('Sample mode');
   });
 });
+
+describe('sample access', () => {
+  it('lets the primary holder set access and hand over the role', async () => {
+    const repo = createSampleRepo();
+    const mine = await repo.myHousehold();
+    expect(mine?.me.access).toBe('full');
+    const members = await repo.listMembers('h1');
+    const other = members.find((m) => m.kind === 'adult' && m.userId !== 'sample-user')!;
+    await repo.setMemberAccess(other.id, 'own');
+    expect((await repo.listMembers('h1')).find((m) => m.id === other.id)?.access).toBe('own');
+    await expect(repo.setMemberAccess(mine!.me.id, 'family')).rejects.toThrow('full access');
+    await repo.transferPrimary(other.id);
+    expect((await repo.myHousehold())?.household.primaryUserId).toBe(other.userId);
+    expect((await repo.listMembers('h1')).find((m) => m.id === other.id)?.access).toBe('full');
+  });
+
+  it('keeps the access chosen in an invite', async () => {
+    const repo = createSampleRepo({ empty: true });
+    await repo.createHousehold({ name: 'Home', displayName: 'Sam', timeZone: 'Australia/Sydney', state: 'NSW' });
+    const code = await repo.createInvite('h1', 'teen', undefined, { access: 'own', email: 'leo@example.com' });
+    await repo.joinHousehold(code, 'Leo');
+    expect((await repo.listMembers('h1')).find((m) => m.name === 'Leo')?.access).toBe('own');
+  });
+});

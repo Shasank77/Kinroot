@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { canManage } from '@/domain/access';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -88,7 +89,7 @@ export default function TodayScreen() {
         ))
       )}
 
-      {me?.kind === 'adult' ? (
+      {canManage(me) ? (
         <Button
           label="Add to the calendar"
           onPress={() => router.push({ pathname: '/event/new', params: { date: toDateText(view === 'day' ? anchor : from) } })}

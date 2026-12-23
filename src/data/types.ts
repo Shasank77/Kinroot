@@ -1,4 +1,5 @@
 import type { DeletionPreview } from '@/domain/account';
+import type { MemberAccess } from '@/domain/access';
 import type { EventInput } from '@/domain/eventInput';
 import type { Activity, ActivityInput, Routine, RoutineCheck, RoutineInput } from '@/domain/family';
 import type { MemberKind } from '@/domain/members';
@@ -14,6 +15,8 @@ export interface Household {
   timeZone: string;
   state: string | null;
   country: string;
+  /** The primary account holder, who sets everyone's access. */
+  primaryUserId: string | null;
 }
 
 export interface Member {
@@ -28,6 +31,24 @@ export interface Member {
   briefEnabled: boolean;
   /** HH:MM for an evening look at tomorrow, or null when off. */
   eveningBriefTime: string | null;
+  /** What this member can see and do; set by the primary account holder. */
+  access: MemberAccess;
+}
+
+/** An invite made out to the signed-in person's email address. */
+export interface EmailInvite {
+  id: string;
+  householdName: string;
+  invitedBy: string | null;
+  kind: 'adult' | 'teen';
+  access: MemberAccess;
+  expiresAt: string;
+}
+
+export interface InviteOptions {
+  access?: MemberAccess;
+  /** Lets the person join with one tap when they sign in with this address. */
+  email?: string | null;
 }
 
 export type DependentKind = Exclude<MemberKind, 'adult'>;
@@ -78,7 +99,16 @@ export interface HouseholdRepo {
   addDependent(householdId: string, input: NewDependent): Promise<Member>;
   updateMember(id: string, patch: MemberPatch): Promise<Member>;
   removeMember(id: string): Promise<void>;
-  createInvite(householdId: string, kind: 'adult' | 'teen', memberId?: string): Promise<string>;
+  createInvite(householdId: string, kind: 'adult' | 'teen', memberId?: string, options?: InviteOptions): Promise<string>;
+  /** Sending invites is part of the Family plan (or the launch offer). */
+  canInvite(householdId: string): Promise<boolean>;
+  /** Invites made out to the signed-in person's email address. */
+  myInvites(): Promise<EmailInvite[]>;
+  acceptEmailInvite(inviteId: string, displayName: string): Promise<string>;
+  /** Primary account holder only. */
+  setMemberAccess(memberId: string, access: MemberAccess): Promise<void>;
+  /** Primary account holder hands the role to another adult. */
+  transferPrimary(memberId: string): Promise<void>;
 
   /** Kinroot calendar events that could fall in [from, to), repeating ones included. */
   listEvents(householdId: string, from: Date, to: Date): Promise<CalendarEvent[]>;

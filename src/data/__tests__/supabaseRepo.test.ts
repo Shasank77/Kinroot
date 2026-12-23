@@ -14,6 +14,7 @@ describe('supabase mapping', () => {
         brief_time: '06:00:00',
         brief_enabled: true,
         evening_brief_time: '19:30:00',
+        access: 'family',
       }),
     ).toEqual({
       id: 'a',
@@ -26,6 +27,7 @@ describe('supabase mapping', () => {
       briefTime: '06:00',
       briefEnabled: true,
       eveningBriefTime: '19:30',
+      access: 'family',
     });
   });
 

@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { canManage } from '@/domain/access';
 
 import { EventForm } from '@/components/calendar/EventForm';
 import { AppText, Button, Card, Screen } from '@/components/ui';
@@ -29,8 +30,8 @@ export default function EditEventScreen() {
   const value = event.data;
   const start = new Date(value.startsAt);
 
-  // The database lets only adults change the calendar.
-  if (me?.kind !== 'adult') {
+  // The database lets only full access change the calendar.
+  if (!canManage(me)) {
     return (
       <Screen>
         <Stack.Screen options={{ title: value.title }} />

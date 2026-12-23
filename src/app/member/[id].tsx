@@ -1,18 +1,31 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { MemberForm } from '@/components/members/MemberForm';
-import { AppText, Button, Card, Screen } from '@/components/ui';
-import { errorText, useMembers, useMyHousehold, useRemoveMember, useUpdateMember } from '@/data/hooks';
+import { AppText, Button, Card, ChoiceChips, Screen } from '@/components/ui';
+import {
+  errorText,
+  useMembers,
+  useMyHousehold,
+  useRemoveMember,
+  useSetMemberAccess,
+  useTransferPrimary,
+  useUpdateMember,
+} from '@/data/hooks';
+import { ACCESS_LEVELS, ACCESS_ORDER, canManage, isPrimaryHolder, type MemberAccess } from '@/domain/access';
 import { confirm } from '@/lib/confirm';
 import { useTheme } from '@/theme';
 
 export default function EditMemberScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const me = useMyHousehold().data?.me;
+  const mine = useMyHousehold().data;
+  const me = mine?.me;
+  const household = mine?.household;
   const members = useMembers();
   const update = useUpdateMember();
   const remove = useRemoveMember();
+  const setAccess = useSetMemberAccess();
+  const transfer = useTransferPrimary();
   const member = members.data?.find((m) => m.id === id);
 
   if (!member) {
@@ -24,8 +37,12 @@ export default function EditMemberScreen() {
   }
 
   const isMe = me?.id === member.id;
-  const canEdit = me?.kind === 'adult' || isMe;
-  const canRemove = me?.kind === 'adult' && !isMe;
+  const iAmPrimary = isPrimaryHolder(household, me);
+  const theyArePrimary = isPrimaryHolder(household, member);
+  const canEdit = canManage(me) || isMe;
+  const canRemove = canManage(me) && !isMe && !theyArePrimary;
+  // The primary account holder sets what each person with a sign-in can see and do.
+  const canSetAccess = iAmPrimary && !!member.userId && !theyArePrimary;
 
   return (
     <Screen>
@@ -49,10 +66,54 @@ export default function EditMemberScreen() {
         />
       ) : (
         <Card>
-          <AppText>Only adults can change other people’s details.</AppText>
+          <AppText>Only people with full access can change other people’s details.</AppText>
         </Card>
       )}
-      {member.kind === 'teen' && !member.userId && me?.kind === 'adult' ? (
+      {theyArePrimary ? (
+        <Card>
+          <AppText variant="subtitle">Primary account holder</AppText>
+          <AppText muted>Sets what everyone in the household can see and do.</AppText>
+        </Card>
+      ) : null}
+      {canSetAccess ? (
+        <Card style={{ gap: theme.spacing.sm }}>
+          <ChoiceChips<MemberAccess>
+            label={`What ${member.name} can see and do`}
+            value={member.access}
+            onChange={(access) => setAccess.mutate({ memberId: member.id, access })}
+            options={ACCESS_ORDER.map((level) => ({ value: level, label: ACCESS_LEVELS[level].label }))}
+          />
+          <AppText variant="caption" muted>
+            {ACCESS_LEVELS[member.access].description}
+          </AppText>
+          {setAccess.error ? (
+            <AppText variant="caption" colour={theme.colours.danger}>
+              {errorText(setAccess.error)}
+            </AppText>
+          ) : null}
+          {member.kind === 'adult' ? (
+            <Button
+              label={`Make ${member.name} the primary account holder`}
+              variant="secondary"
+              loading={transfer.isPending}
+              onPress={async () => {
+                const ok = await confirm(
+                  `Make ${member.name} the primary account holder?`,
+                  `${member.name} will set what everyone can see and do, and you’ll no longer be able to change access.`,
+                  'Make primary',
+                );
+                if (ok) transfer.mutate(member.id);
+              }}
+            />
+          ) : null}
+          {transfer.error ? (
+            <AppText variant="caption" colour={theme.colours.danger}>
+              {errorText(transfer.error)}
+            </AppText>
+          ) : null}
+        </Card>
+      ) : null}
+      {member.kind === 'teen' && !member.userId && canManage(me) ? (
         <Button
           label={`Give ${member.name} their own login`}
           variant="secondary"

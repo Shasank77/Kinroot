@@ -1,3 +1,4 @@
+import type { MemberAccess } from '@/domain/access';
 import { toDateText, type EventInput } from '@/domain/eventInput';
 import type { Activity, Routine, RoutineCheck } from '@/domain/family';
 import type { RateRule } from '@/domain/pay';
@@ -25,7 +26,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   let nextId = 100;
   let household: Household | null = options.empty
     ? null
-    : { id: 'h1', name: 'Sample household', timeZone: 'Australia/Sydney', state: 'NSW', country: 'AU' };
+    : { id: 'h1', name: 'Sample household', timeZone: 'Australia/Sydney', state: 'NSW', country: 'AU', primaryUserId: 'sample-user' };
   let members: Member[] = options.empty
     ? []
     : sampleMembers.map((m) => ({
@@ -39,6 +40,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefTime: '06:00',
         briefEnabled: true,
         eveningBriefTime: null,
+        access: m.kind === 'adult' ? ('full' as const) : ('family' as const),
       }));
   if (!options.empty) {
     const mia = members.find((m) => m.id === 'm3');
@@ -67,7 +69,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   let routines: Routine[] = options.empty ? [] : sampleRoutines();
   let checks: RoutineCheck[] = [];
   let shopping: ShoppingItem[] = options.empty ? [] : sampleShopping();
-  const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string }>();
+  const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string; access: MemberAccess }>();
 
   const find = (id: string) => {
     const member = members.find((m) => m.id === id);
@@ -81,7 +83,14 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       return household && me ? { household, me } : null;
     },
     async createHousehold(input) {
-      household = { id: 'h1', name: input.name.trim(), timeZone: input.timeZone, state: input.state, country: 'AU' };
+      household = {
+        id: 'h1',
+        name: input.name.trim(),
+        timeZone: input.timeZone,
+        state: input.state,
+        country: 'AU',
+        primaryUserId: 'sample-user',
+      };
       members = [
         {
           id: `m${nextId++}`,
@@ -94,6 +103,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
           briefTime: '06:00',
           briefEnabled: true,
           eveningBriefTime: null,
+          access: 'full',
         },
       ];
       return household.id;
@@ -113,6 +123,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefTime: '06:00',
         briefEnabled: true,
         eveningBriefTime: null,
+        access: invite.access,
       };
       members.push(member);
       return invite.householdId;
@@ -136,6 +147,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefTime: '06:00',
         briefEnabled: true,
         eveningBriefTime: null,
+        access: 'family',
       };
       members.push(member);
       return member;
@@ -153,10 +165,34 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       if (member.userId === 'sample-user') throw new FriendlyError('You cannot remove yourself here.');
       members = members.filter((m) => m.id !== id);
     },
-    async createInvite(householdId, kind, memberId) {
+    async createInvite(householdId, kind, memberId, options = {}) {
       const code = `SAMPLE${String(nextId++).slice(-2)}`;
-      invites.set(code, { householdId, kind, memberId });
+      invites.set(code, { householdId, kind, memberId, access: options.access ?? 'family' });
       return code;
+    },
+    async canInvite() {
+      return true;
+    },
+    async myInvites() {
+      return [];
+    },
+    async acceptEmailInvite() {
+      throw new FriendlyError('Email invites need a signed-in account.');
+    },
+    async setMemberAccess(memberId, access) {
+      const member = find(memberId);
+      if (member.userId && member.userId === household?.primaryUserId) {
+        throw new FriendlyError('The primary account holder always has full access.');
+      }
+      member.access = access;
+    },
+    async transferPrimary(memberId) {
+      const member = find(memberId);
+      if (member.kind !== 'adult' || !member.userId || !household) {
+        throw new FriendlyError('Choose an adult in the household with their own sign-in.');
+      }
+      member.access = 'full';
+      household = { ...household, primaryUserId: member.userId };
     },
     async listEvents(householdId) {
       return events.filter((e) => e.householdId === householdId);

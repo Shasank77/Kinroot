@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/auth';
 
 import { useRepo } from './RepoProvider';
 import { toDateText, type EventInput } from '@/domain/eventInput';
+import type { MemberAccess } from '@/domain/access';
 import type { ActivityInput, RoutineInput } from '@/domain/family';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { ShoppingItem } from '@/domain/shopping';
@@ -14,7 +15,7 @@ import { upcoming } from '@/domain/upcoming';
 import { estimateEntries, type RateRule } from '@/domain/pay';
 import type { JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
-import type { MemberPatch, NewDependent, NewHousehold } from './types';
+import type { InviteOptions, MemberPatch, NewDependent, NewHousehold } from './types';
 
 export const keys = {
   myHousehold: (userId: string | undefined) => ['my-household', userId] as const,
@@ -104,9 +105,56 @@ export function useCreateInvite() {
   const repo = useRepo();
   const household = useMyHousehold().data?.household;
   return useMutation({
-    mutationFn: ({ kind, memberId }: { kind: 'adult' | 'teen'; memberId?: string }) =>
-      repo.createInvite(household!.id, kind, memberId),
+    mutationFn: ({ kind, memberId, ...options }: { kind: 'adult' | 'teen'; memberId?: string } & InviteOptions) =>
+      repo.createInvite(household!.id, kind, memberId, options),
   });
+}
+
+/** Whether this household can send invites: the Family plan, or the launch offer. */
+export function useCanInvite() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['invites', 'allowed', household?.id],
+    queryFn: () => repo.canInvite(household!.id),
+    enabled: !!household,
+  });
+}
+
+/** Invites made out to the signed-in person's email address. */
+export function useMyInvites() {
+  const repo = useRepo();
+  const { session, sampleMode } = useAuth();
+  return useQuery({
+    queryKey: ['invites', 'mine', session?.user.id],
+    queryFn: () => repo.myInvites(),
+    enabled: !sampleMode && !!session,
+  });
+}
+
+export function useAcceptEmailInvite() {
+  const repo = useRepo();
+  const invalidate = useInvalidateHousehold();
+  return useMutation({
+    mutationFn: ({ inviteId, displayName }: { inviteId: string; displayName: string }) =>
+      repo.acceptEmailInvite(inviteId, displayName),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSetMemberAccess() {
+  const repo = useRepo();
+  const invalidate = useInvalidateHousehold();
+  return useMutation({
+    mutationFn: ({ memberId, access }: { memberId: string; access: MemberAccess }) => repo.setMemberAccess(memberId, access),
+    onSuccess: invalidate,
+  });
+}
+
+export function useTransferPrimary() {
+  const repo = useRepo();
+  const invalidate = useInvalidateHousehold();
+  return useMutation({ mutationFn: (memberId: string) => repo.transferPrimary(memberId), onSuccess: invalidate });
 }
 
 /** The message to show for a failed action. */
