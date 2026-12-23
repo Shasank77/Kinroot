@@ -57,6 +57,14 @@ export function buildBrief(input: BriefInput): Brief {
     });
   }
 
+  const mine = input.items.filter((i) => i.kind === 'phone');
+  if (mine.length) {
+    sections.push({
+      heading: 'Your calendar',
+      lines: mine.map((i) => `${i.allDay ? 'All day' : formatClock(i.start)}: ${i.title}`),
+    });
+  }
+
   const family = input.items.filter((i) => i.kind === 'event' || i.kind === 'activity');
   if (family.length) {
     sections.push({
@@ -109,6 +117,7 @@ export function buildBrief(input: BriefInput): Brief {
 
   const parts: string[] = [];
   if (work.length) parts.push(plural(work.length, 'work entry', 'work entries'));
+  if (mine.length) parts.push(plural(mine.length, 'calendar event'));
   if (family.length) parts.push(plural(family.length, 'household plan'));
   if (full && helping.length) parts.push(`helping with ${helping.length}`);
   if (birthdaysToday.length) parts.push(`${birthdaysToday[0].title.replace(/ \(\d+\)$/, '')} today`);

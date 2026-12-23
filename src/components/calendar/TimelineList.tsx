@@ -24,6 +24,7 @@ export function TimelineList({ items, memberName, onOpenEvent, onOpenActivity, e
           item.end && !item.allDay ? `until ${formatClock(item.end)}` : null,
           item.kind === 'event' && names.length ? names.join(', ') : null,
           item.kind === 'activity' && item.helperId ? `${memberName(item.helperId) ?? 'Someone'} helps` : null,
+          item.kind === 'phone' ? item.source : null,
         ]
           .filter(Boolean)
           .join(' · ');

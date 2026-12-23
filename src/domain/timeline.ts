@@ -36,7 +36,7 @@ export interface TimelineMember {
 
 export interface TimelineItem {
   key: string;
-  kind: 'event' | 'work' | 'birthday' | 'activity';
+  kind: 'event' | 'work' | 'birthday' | 'activity' | 'phone';
   title: string;
   start: Date;
   end: Date | null;
@@ -47,6 +47,8 @@ export interface TimelineItem {
   activityId?: string;
   /** Who helps, for kids' activities. */
   helperId?: string | null;
+  /** The phone calendar a phone event came from. */
+  source?: string;
 }
 
 const NEUTRAL = '#64748B';
@@ -136,6 +138,11 @@ export function buildTimeline(
     }
   }
 
+  return sortTimeline(items);
+}
+
+/** All-day items first, then by start time, then by title. */
+export function sortTimeline(items: TimelineItem[]): TimelineItem[] {
   return items.sort(
     (a, b) => Number(b.allDay) - Number(a.allDay) || a.start.getTime() - b.start.getTime() || a.title.localeCompare(b.title),
   );

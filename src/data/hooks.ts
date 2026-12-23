@@ -7,7 +7,9 @@ import { toDateText, type EventInput } from '@/domain/eventInput';
 import type { ActivityInput, RoutineInput } from '@/domain/family';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { ShoppingItem } from '@/domain/shopping';
-import { buildTimeline } from '@/domain/timeline';
+import { phoneEventsToItems, type PhoneCalendarSettings } from '@/domain/phoneCalendar';
+import { buildTimeline, sortTimeline } from '@/domain/timeline';
+import { listPhoneCalendars, listPhoneEvents, loadPhoneSettings, phoneCalendarsSupported, savePhoneSettings } from '@/lib/phoneCalendar';
 import { upcoming } from '@/domain/upcoming';
 import { estimateEntries, type RateRule } from '@/domain/pay';
 import type { JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
@@ -129,14 +131,22 @@ export function useTimeline(from: Date, to: Date) {
     enabled: !!household,
   });
   const activities = useActivities();
+  const me = useMyHousehold().data?.me;
+  const phone = usePhoneEvents(from, to);
   const items =
     events.data && busy.data && members.data && activities.data
-      ? buildTimeline(from, to, {
-          events: events.data,
-          busy: busy.data,
-          activities: activities.data,
-          members: members.data.map((m) => ({ id: m.id, name: m.name, colour: m.colour, birthday: m.birthday })),
-        })
+      ? sortTimeline([
+          ...buildTimeline(from, to, {
+            events: events.data,
+            busy: busy.data,
+            activities: activities.data,
+            members: members.data.map((m) => ({ id: m.id, name: m.name, colour: m.colour, birthday: m.birthday })),
+          }),
+          // Events from this phone's own calendars, for the person signed in on it.
+          ...(me && phone.events && phone.calendars
+            ? phoneEventsToItems(phone.events, phone.calendars, me.id, me.colour)
+            : []),
+        ])
       : undefined;
   return {
     items,
@@ -481,4 +491,35 @@ export function useUpcoming() {
     events.data,
     new Date(),
   );
+}
+
+/** Which phone calendars to show, saved on this phone only. */
+export function usePhoneSettings() {
+  return useQuery({ queryKey: ['phone', 'settings'], queryFn: loadPhoneSettings, enabled: phoneCalendarsSupported });
+}
+
+export function useSavePhoneSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: PhoneCalendarSettings) => savePhoneSettings(settings),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['phone'] }),
+  });
+}
+
+export function usePhoneCalendars(enabled: boolean) {
+  return useQuery({ queryKey: ['phone', 'calendars'], queryFn: listPhoneCalendars, enabled: phoneCalendarsSupported && enabled });
+}
+
+/** Events from the chosen phone calendars, or nothing when they are off. */
+export function usePhoneEvents(from: Date, to: Date) {
+  const settings = usePhoneSettings().data;
+  const on = !!settings?.enabled && settings.calendarIds.length > 0;
+  const calendars = usePhoneCalendars(on);
+  const ids = settings?.calendarIds ?? [];
+  const events = useQuery({
+    queryKey: ['phone', 'events', ids.join(','), from.getTime(), to.getTime()],
+    queryFn: () => listPhoneEvents(ids, from, to),
+    enabled: phoneCalendarsSupported && on,
+  });
+  return on ? { events: events.data, calendars: calendars.data } : { events: [], calendars: [] };
 }

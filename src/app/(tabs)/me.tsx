@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { BriefSettings } from '@/components/brief/BriefSettings';
+import { PhoneCalendarSettings } from '@/components/calendar/PhoneCalendarSettings';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { useMyHousehold } from '@/data/hooks';
 import { formatPrice, PLANS, TRIAL_DAYS, type PlanId } from '@/domain/plans';
@@ -21,6 +22,7 @@ export default function MeScreen() {
         {!sampleMode ? <Button label="Sign out" variant="secondary" onPress={signOut} /> : null}
       </Card>
       {me ? <BriefSettings key={me.id} me={me} /> : null}
+      <PhoneCalendarSettings />
       <Card>
         <AppText variant="subtitle">Plans</AppText>
         <AppText variant="caption" muted>

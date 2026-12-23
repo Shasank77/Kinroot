@@ -41,6 +41,13 @@
         {
           "color": "#0F766E"
         }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Kinroot shows events from your phone calendars on your Today timeline. They stay on your phone.",
+          "remindersPermission": false
+        }
       ]
     ],
     "experiments": {
