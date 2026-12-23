@@ -1,8 +1,4 @@
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-} from '@expo-google-fonts/inter';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -10,6 +6,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { RepoProvider } from '@/data/RepoProvider';
+import { AuthProvider } from '@/lib/auth';
 import { useTheme } from '@/theme';
 
 export { ErrorBoundary } from 'expo-router';
@@ -38,7 +36,13 @@ export default function RootLayout() {
   }, [loaded]);
 
   if (!loaded) return null;
-  return <RootNavigation />;
+  return (
+    <AuthProvider>
+      <RepoProvider>
+        <RootNavigation />
+      </RepoProvider>
+    </AuthProvider>
+  );
 }
 
 function RootNavigation() {
@@ -58,8 +62,13 @@ function RootNavigation() {
         },
       }}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack>
+      <Stack screenOptions={{ headerTitleStyle: { fontFamily: theme.type.title.fontFamily } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Screen name="member/new" options={{ title: 'Add someone', presentation: 'modal' }} />
+        <Stack.Screen name="member/[id]" options={{ title: 'Edit' }} />
+        <Stack.Screen name="invite" options={{ title: 'Invite to the household', presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
   );

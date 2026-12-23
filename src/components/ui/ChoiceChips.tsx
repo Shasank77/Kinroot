@@ -1,0 +1,44 @@
+import { Pressable, View } from 'react-native';
+
+import { useTheme } from '@/theme';
+
+import { AppText } from './AppText';
+
+interface ChoiceChipsProps<T extends string> {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T | null;
+  onChange(value: T): void;
+}
+
+export function ChoiceChips<T extends string>({ label, options, value, onChange }: ChoiceChipsProps<T>) {
+  const theme = useTheme();
+  return (
+    <View style={{ gap: theme.spacing.xs }}>
+      <AppText variant="caption">{label}</AppText>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              onPress={() => onChange(option.value)}
+              style={{
+                minHeight: 44,
+                justifyContent: 'center',
+                paddingHorizontal: theme.spacing.md,
+                borderRadius: theme.radii.pill,
+                borderWidth: 1,
+                borderColor: selected ? theme.colours.primary : theme.colours.border,
+                backgroundColor: selected ? theme.colours.primarySoft : theme.colours.surface,
+              }}>
+              <AppText colour={selected ? theme.colours.primary : theme.colours.text}>{option.label}</AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}

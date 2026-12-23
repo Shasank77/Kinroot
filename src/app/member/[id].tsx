@@ -1,0 +1,83 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+
+import { MemberForm } from '@/components/members/MemberForm';
+import { AppText, Button, Card, Screen } from '@/components/ui';
+import { errorText, useMembers, useMyHousehold, useRemoveMember, useUpdateMember } from '@/data/hooks';
+import { confirm } from '@/lib/confirm';
+import { useTheme } from '@/theme';
+
+export default function EditMemberScreen() {
+  const theme = useTheme();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const me = useMyHousehold().data?.me;
+  const members = useMembers();
+  const update = useUpdateMember();
+  const remove = useRemoveMember();
+  const member = members.data?.find((m) => m.id === id);
+
+  if (!member) {
+    return (
+      <Screen>
+        <AppText muted>{members.isLoading ? 'Loading…' : 'This person is no longer in the household.'}</AppText>
+      </Screen>
+    );
+  }
+
+  const isMe = me?.id === member.id;
+  const canEdit = me?.kind === 'adult' || isMe;
+  const canRemove = me?.kind === 'adult' && !isMe;
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: member.name }} />
+      {canEdit ? (
+        <MemberForm
+          initial={{ name: member.name, kind: member.kind, colour: member.colour, birthday: member.birthday ?? '' }}
+          kinds={member.kind === 'adult' ? ['adult'] : member.userId ? ['teen'] : ['kid', 'teen', 'pet', 'other']}
+          submitLabel="Save"
+          busy={update.isPending}
+          serverError={errorText(update.error)}
+          onSubmit={(draft) =>
+            update.mutate(
+              {
+                id: member.id,
+                patch: { name: draft.name, kind: draft.kind, colour: draft.colour, birthday: draft.birthday || null },
+              },
+              { onSuccess: () => router.back() },
+            )
+          }
+        />
+      ) : (
+        <Card>
+          <AppText>Only adults can change other people’s details.</AppText>
+        </Card>
+      )}
+      {member.kind === 'teen' && !member.userId && me?.kind === 'adult' ? (
+        <Button
+          label={`Give ${member.name} their own login`}
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/invite', params: { kind: 'teen', memberId: member.id } })}
+        />
+      ) : null}
+      {canRemove ? (
+        <Card style={{ gap: theme.spacing.sm }}>
+          <AppText muted>Removing someone hides them and their schedules from the household.</AppText>
+          {remove.error ? (
+            <AppText variant="caption" colour={theme.colours.danger}>
+              {errorText(remove.error)}
+            </AppText>
+          ) : null}
+          <Button
+            label={`Remove ${member.name}`}
+            variant="danger"
+            loading={remove.isPending}
+            onPress={async () => {
+              const ok = await confirm(`Remove ${member.name}?`, 'They will no longer show in the household.', 'Remove');
+              if (ok) remove.mutate(member.id, { onSuccess: () => router.back() });
+            }}
+          />
+        </Card>
+      ) : null}
+    </Screen>
+  );
+}

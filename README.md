@@ -23,9 +23,10 @@ Building the first release. Progress is logged in [docs/progress.md](docs/progre
 ```
 src/
   app/            Screens (Expo Router). (tabs)/ holds Today, Work, Family, Health, Me
-  components/ui/  Shared building blocks: AppText, Card, Avatar, Screen, TierBadge
-  domain/         App rules with no UI: plans and limits, member kinds, sample data
-  lib/            Supabase client and environment settings
+  components/     Shared building blocks (ui/) and feature pieces (members/)
+  data/           Data access: Supabase and sample versions behind one interface, React Query hooks
+  domain/         App rules with no UI: plans and limits, member kinds, input checks
+  lib/            Supabase client, sign-in, environment settings
   theme/          Colours, spacing, type scale, light and dark themes
 supabase/
   migrations/     Database schema, security rules and functions, as SQL

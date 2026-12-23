@@ -74,6 +74,45 @@ do $$ begin
     'Priya should see Sam''s busy block on the timeline';
 end $$;
 
+-- Member guards: a teen with a login cannot promote themselves, and
+-- nobody can link a login or move a member by editing the row.
+select id as leo from public.members where name = 'Leo' \gset
+reset role;
+insert into public.household_invites (household_id, code, kind, member_id) values (:'h1', 'TEENLEO1', 'teen', :'leo');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '44444444-4444-4444-4444-444444444444', false);
+select public.join_household('TEENLEO1', 'Leo');
+do $$ begin
+  update public.members set colour = '#0EA5E9' where name = 'Leo';
+  assert (select colour from public.members where name = 'Leo') = '#0EA5E9', 'a teen can edit their own details';
+  begin
+    update public.members set kind = 'kid' where name = 'Leo';
+    raise exception 'expected a teen to be blocked from changing their kind';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.members set archived_at = now() where name = 'Leo';
+    raise exception 'expected a teen to be blocked from removing themselves';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+do $$ begin
+  begin
+    update public.members set user_id = '55555555-5555-5555-5555-555555555555' where name = 'Mia';
+    raise exception 'expected linking a login by edit to be blocked';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.members set kind = 'adult' where name = 'Mia';
+    raise exception 'expected turning a kid into an adult to be blocked';
+  exception when check_violation then null;
+  end;
+  update public.members set kind = 'other' where name = 'Mia';
+  update public.members set kind = 'kid' where name = 'Mia';
+end $$;
+
 -- Alex, in the other household, sees none of it.
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
 do $$ begin
