@@ -41,3 +41,29 @@ describe('sample household', () => {
     expect((await repo.listMembers(id)).map((m) => m.name)).toEqual(['Ana', 'Ben']);
   });
 });
+
+describe('sample calendar', () => {
+  it('has repeating sample events and work times, and adds, edits and deletes events', async () => {
+    const repo = createSampleRepo();
+    const events = await repo.listEvents('h1', new Date(), new Date());
+    expect(events.length).toBeGreaterThanOrEqual(4);
+    expect((await repo.busyBlocks('h1', new Date(), new Date())).length).toBeGreaterThan(0);
+
+    const input = {
+      title: 'Dentist',
+      type: 'event' as const,
+      startsAt: new Date(2026, 11, 30, 10).toISOString(),
+      endsAt: null,
+      allDay: false,
+      repeatRule: null,
+      memberIds: ['m3'],
+      remindDaysBefore: 1,
+    };
+    const created = await repo.createEvent('h1', input);
+    expect((await repo.getEvent(created.id))?.title).toBe('Dentist');
+    await repo.updateEvent(created.id, { ...input, title: 'Dentist (Mia)' });
+    expect((await repo.getEvent(created.id))?.title).toBe('Dentist (Mia)');
+    await repo.deleteEvent(created.id);
+    expect(await repo.getEvent(created.id)).toBeNull();
+  });
+});

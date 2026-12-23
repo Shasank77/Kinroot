@@ -113,10 +113,26 @@ do $$ begin
   update public.members set kind = 'kid' where name = 'Mia';
 end $$;
 
+-- Calendar: adults add events, everyone in the household reads them, teens cannot change them.
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+insert into public.events (household_id, title, starts_at, repeat_rule)
+values (:'h1', 'Football training', '2026-12-24 16:30+11', 'FREQ=WEEKLY;BYDAY=TU,TH');
+select set_config('request.jwt.claim.sub', '44444444-4444-4444-4444-444444444444', false);
+do $$ begin
+  assert (select count(*) from public.events) = 1, 'a teen in the household can read events';
+  begin
+    insert into public.events (household_id, title, starts_at)
+    select household_id, 'Party', now() from public.events limit 1;
+    raise exception 'expected a teen to be blocked from adding events';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 -- Alex, in the other household, sees none of it.
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
 do $$ begin
   assert (select count(*) from public.members) = 1, 'Alex should only see their own member';
+  assert (select count(*) from public.events) = 0, 'Alex must not see another household''s events';
   assert (select count(*) from public.household_busy_blocks(
     (select id from public.households where name = 'Sam''s home'), '2026-12-24', '2026-12-25')) = 0,
     'Alex must not see Sam''s busy blocks';

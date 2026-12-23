@@ -1,4 +1,6 @@
+import type { EventInput } from '@/domain/eventInput';
 import type { MemberKind } from '@/domain/members';
+import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
 
 export interface Household {
   id: string;
@@ -57,6 +59,15 @@ export interface HouseholdRepo {
   updateMember(id: string, patch: MemberPatch): Promise<Member>;
   removeMember(id: string): Promise<void>;
   createInvite(householdId: string, kind: 'adult' | 'teen', memberId?: string): Promise<string>;
+
+  /** Kinroot calendar events that could fall in [from, to), repeating ones included. */
+  listEvents(householdId: string, from: Date, to: Date): Promise<CalendarEvent[]>;
+  /** Work times for the timeline, without job names or pay. */
+  busyBlocks(householdId: string, from: Date, to: Date): Promise<BusyBlock[]>;
+  getEvent(id: string): Promise<CalendarEvent | null>;
+  createEvent(householdId: string, input: EventInput): Promise<CalendarEvent>;
+  updateEvent(id: string, input: EventInput): Promise<CalendarEvent>;
+  deleteEvent(id: string): Promise<void>;
 }
 
 /** A problem worth showing to the person, in plain words. */

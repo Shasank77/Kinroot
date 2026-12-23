@@ -4,6 +4,7 @@ export { Button } from './Button';
 export { Card } from './Card';
 export { ChoiceChips } from './ChoiceChips';
 export { ColourPicker } from './ColourPicker';
+export { MemberChips } from './MemberChips';
 export { Screen } from './Screen';
 export { TextField } from './TextField';
 export { TierBadge } from './TierBadge';

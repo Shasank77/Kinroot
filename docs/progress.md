@@ -2,6 +2,22 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 23 Dec 2026: Kinroot calendar and household timeline
+
+**Done**
+- Today tab shows the household timeline for a day or a week (weeks start on Monday), with earlier and later buttons and a filter for one person.
+- The timeline merges Kinroot calendar events, each adult's work times (from `household_busy_blocks`, no job names or pay) and birthdays with ages.
+- Kinroot calendar: adults add, edit and delete events: title, kind (event, school or daycare, gathering, birthday), date, all day or start and end times, repeats, who it is for and a reminder.
+- Repeats use a small part of the iCalendar RRULE format (daily, weekly on chosen days, monthly, yearly, every n, until, count), so they can sync with Google and Apple calendars later.
+- Tests: 43 Jest tests, including repeats across months and leap years, timeline order and grouping, and the event form; SQL tests for who can read and change events.
+
+**Next**
+- Jobs and the work log (M5, M6), then hours and income (M7, M8).
+- Viewing Google and Apple calendars (rest of M3) needs a Google Cloud project; Apple works through the phone's calendar.
+
+**Merged**
+- Pull request #1, the app foundation, merged into main on 23 Dec 2026 after its checks passed.
+
 ## 23 Dec 2026: Sign-in, onboarding and household members
 
 **Done**
