@@ -210,4 +210,71 @@ do $$ begin
 end $$;
 reset role;
 
+-- Review fixes (23 Dec 2026), in a household of their own.
+-- 1. Someone removed from a household can rejoin with a new invite.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666', false);
+select public.create_household('Rejoin home', 'Rita') as h3 \gset
+reset role;
+insert into public.household_invites (household_id, code, kind) values (:'h3', 'REJOIN01', 'adult');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '77777777-7777-7777-7777-777777777777', false);
+select public.join_household('REJOIN01', 'Ravi');
+select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666', false);
+update public.members set archived_at = now() where name = 'Ravi';
+reset role;
+insert into public.household_invites (household_id, code, kind) values (:'h3', 'REJOIN02', 'adult');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '77777777-7777-7777-7777-777777777777', false);
+select public.join_household('REJOIN02', 'Ravi again');
+do $$ begin
+  assert (select count(*) from public.members where name = 'Ravi again' and archived_at is null) = 1,
+    'a removed adult should be able to rejoin with a new invite';
+end $$;
+
+-- 3. Bringing back a removed dependent still counts toward the Free limit.
+select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666', false);
+insert into public.members (household_id, name, kind) values
+  (:'h3', 'Kid one', 'kid'), (:'h3', 'Kid two', 'kid'), (:'h3', 'Kid three', 'kid');
+update public.members set archived_at = now() where name = 'Kid three';
+insert into public.members (household_id, name, kind) values (:'h3', 'Kid four', 'kid');
+do $$ begin
+  begin
+    update public.members set archived_at = null where name = 'Kid three';
+    raise exception 'expected bringing back a 4th dependent to be blocked on Free';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.members (household_id, name, kind, archived_at)
+    select household_id, 'Hidden kid', 'kid', now() from public.members where name = 'Kid one';
+    update public.members set archived_at = null where name = 'Hidden kid';
+    raise exception 'expected a dependent added as removed and then restored to be blocked';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- 2. Family plan: the owner and accepted members can read their group.
+reset role;
+insert into public.family_groups (owner_user_id) values ('66666666-6666-6666-6666-666666666666') returning id as fg \gset
+insert into public.family_group_members (group_id, user_id, accepted_at)
+values (:'fg', '77777777-7777-7777-7777-777777777777', now());
+set role authenticated;
+select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666', false);
+do $$ begin
+  assert (select count(*) from public.family_groups) = 1, 'the owner should read their family group';
+  assert (select count(*) from public.family_group_members) = 1, 'the owner should read the group''s members';
+end $$;
+select set_config('request.jwt.claim.sub', '77777777-7777-7777-7777-777777777777', false);
+do $$ begin
+  assert (select count(*) from public.family_groups) = 1, 'a member should read their family group';
+  assert (select count(*) from public.family_group_members) = 1, 'a member should read their own membership';
+end $$;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select count(*) from public.family_groups) = 0, 'others must not read the family group';
+  assert (select count(*) from public.family_group_members) = 0, 'others must not read its members';
+end $$;
+reset role;
+
 select 'All Kinroot RLS tests passed' as result;
