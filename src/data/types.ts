@@ -100,6 +100,8 @@ export interface HouseholdRepo {
   updateMember(id: string, patch: MemberPatch): Promise<Member>;
   removeMember(id: string): Promise<void>;
   createInvite(householdId: string, kind: 'adult' | 'teen', memberId?: string, options?: InviteOptions): Promise<string>;
+  /** Sending invites is part of the Family plan (or the launch offer). */
+  canInvite(householdId: string): Promise<boolean>;
   /** Invites made out to the signed-in person's email address. */
   myInvites(): Promise<EmailInvite[]>;
   acceptEmailInvite(inviteId: string, displayName: string): Promise<string>;

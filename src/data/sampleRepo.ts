@@ -170,6 +170,9 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       invites.set(code, { householdId, kind, memberId, access: options.access ?? 'family' });
       return code;
     },
+    async canInvite() {
+      return true;
+    },
     async myInvites() {
       return [];
     },

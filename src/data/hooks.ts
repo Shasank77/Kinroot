@@ -110,6 +110,17 @@ export function useCreateInvite() {
   });
 }
 
+/** Whether this household can send invites: the Family plan, or the launch offer. */
+export function useCanInvite() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['invites', 'allowed', household?.id],
+    queryFn: () => repo.canInvite(household!.id),
+    enabled: !!household,
+  });
+}
+
 /** Invites made out to the signed-in person's email address. */
 export function useMyInvites() {
   const repo = useRepo();

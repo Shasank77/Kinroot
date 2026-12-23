@@ -30,7 +30,7 @@ Each household has a **primary account holder** (the adult who made it, until th
 | Shopping items, routine ticks | Everyone in the household (ticks: routines they can see) | Everyone in the household with a login |
 | Jobs, pay rates, work entries | Only the person they belong to | Only that person |
 | Work times on the timeline | Full and Family, through `household_busy_blocks()` (times and colour only); Own items sees their own | Nobody directly |
-| Invites | Full access | Full access; only the primary holder invites with full access. An invite can carry an email address, and `my_invites()` shows it to whoever signs in with that address |
+| Invites | Full access | Full access, when the primary holder is on the Family plan or the launch offer is on (Free, Plus and Pro are for one person); only the primary holder invites with full access. An invite can carry an email address, and `my_invites()` shows it to whoever signs in with that address |
 | Calendar connections and tokens | Owner (tokens: server only) | Owner |
 | Subscriptions, Family plan | The person themselves | Server only (RevenueCat webhook) |
 

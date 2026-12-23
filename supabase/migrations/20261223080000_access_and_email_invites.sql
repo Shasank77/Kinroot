@@ -12,6 +12,10 @@
 --                events they are in, and the shopping list.
 --     Nobody's jobs, pay or work log is shared at any level; family and
 --     full see work times on the timeline, as before.
+--   * Inviting people is part of the Family plan: Free, Plus and Pro are
+--     for one person. The household's primary holder needs an active or
+--     trial Family subscription, or the launch offer (everything free until
+--     31 Jan 2027) must be on. People on any plan can be invited in.
 --   * Invites carry the access level, and can be made out to an email
 --     address. Someone who signs in with that address sees the invite and
 --     joins with one tap; the code works as before. Kinroot sends no email
@@ -222,14 +226,39 @@ create trigger households_guard_update
   before update on public.households
   for each row execute function private.guard_household_update();
 
+-- True when the household's primary holder is on the Family plan, or the
+-- launch offer is on.
+create function private.household_can_invite(hid uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+           select 1 from public.app_settings a
+            where a.free_access_until is not null and now() <= a.free_access_until)
+      or exists (
+           select 1 from public.households h
+             join public.subscriptions s on s.user_id = h.primary_user_id
+            where h.id = hid and s.plan = 'family' and s.status in ('trialing', 'active')
+              and (s.current_period_ends_at is null or s.current_period_ends_at > now()));
+$$;
+
+-- For the app, so the invite screen can explain instead of failing.
+create function public.can_invite(hid uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.is_adult(hid) and private.household_can_invite(hid);
+$$;
+
 create function private.guard_invite() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   new.email := nullif(lower(btrim(new.email)), '');
-  if current_user in ('authenticated', 'anon') and new.access = 'full'
-     and not private.is_primary(new.household_id) then
-    raise exception 'Only the primary account holder can invite someone with full access'
-      using errcode = 'insufficient_privilege';
+  if current_user in ('authenticated', 'anon') then
+    if new.access = 'full' and not private.is_primary(new.household_id) then
+      raise exception 'Only the primary account holder can invite someone with full access'
+        using errcode = 'insufficient_privilege';
+    end if;
+    if tg_op = 'INSERT' and not private.household_can_invite(new.household_id) then
+      raise exception 'Inviting people to your household is part of the Family plan'
+        using errcode = 'check_violation';
+    end if;
   end if;
   return new;
 end;
@@ -239,7 +268,9 @@ create trigger household_invites_guard
   before insert or update on public.household_invites
   for each row execute function private.guard_invite();
 
-grant execute on function private.guard_household_update(), private.guard_invite() to authenticated;
+grant execute on function private.guard_household_update(), private.guard_invite(), private.household_can_invite(uuid) to authenticated;
+revoke all on function public.can_invite(uuid) from public, anon;
+grant execute on function public.can_invite(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Making and joining households

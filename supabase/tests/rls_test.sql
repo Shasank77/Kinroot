@@ -64,7 +64,9 @@ insert into public.work_entries (household_id, member_id, job_id, starts_at, end
 select j.household_id, j.member_id, j.id, '2026-12-24 12:00+11', '2026-12-24 16:00+11' from public.jobs j;
 
 -- A second adult joins Sam's household with an invite code.
+reset role; -- invites here come from the server; who may invite is tested below
 insert into public.household_invites (household_id, code, access) values (:'h1', 'JOINME01', 'full');
+set role authenticated;
 select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
 select public.join_household('joinme01', 'Priya');
 do $$ begin
@@ -350,7 +352,9 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false);
 select public.create_household('Delete home', 'Ana') as hd \gset
 insert into public.members (household_id, name, kind) values (:'hd', 'Kit', 'kid');
+reset role; -- invites here come from the server; who may invite is tested below
 insert into public.household_invites (household_id, code, access) values (:'hd', 'DELBEN01', 'full');
+set role authenticated;
 select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', false);
 select public.join_household('DELBEN01', 'Ben');
 insert into public.jobs (household_id, member_id, name)
@@ -359,7 +363,9 @@ insert into public.shopping_items (household_id, list_id, name, added_by)
 select l.household_id, l.id, 'Milk', m.id
   from public.shopping_lists l join public.members m on m.household_id = l.household_id
  where m.user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+reset role; -- invites here come from the server; who may invite is tested below
 insert into public.household_invites (household_id, code) values (:'hd', 'BENSINV1');
+set role authenticated;
 do $$ begin
   assert (select deletes_household from public.account_deletion_preview()) = false,
     'Ben leaving should not delete a household Ana is in';
@@ -417,8 +423,10 @@ select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111
 select public.create_household('Access home', 'Pia') as ha \gset
 insert into public.members (household_id, name, kind, birthday) values (:'ha', 'Kai', 'kid', '2020-05-01');
 insert into public.members (household_id, name, kind) values (:'ha', 'Rae', 'teen') returning id as rae \gset
+reset role; -- invites here come from the server; who may invite is tested below
 insert into public.household_invites (household_id, code, email, access) values (:'ha', 'QUINN001', ' quinn@example.com ', 'family');
 insert into public.household_invites (household_id, code, kind, member_id, access) values (:'ha', 'RAEOWN01', 'teen', :'rae', 'own');
+set role authenticated;
 insert into public.events (household_id, title, starts_at, member_ids) values
   (:'ha', 'Rae''s recital', '2026-12-28 18:00+11', array[:'rae']::uuid[]),
   (:'ha', 'Grown-ups dinner', '2026-12-29 19:00+11', '{}');
@@ -533,5 +541,37 @@ do $$ begin
   assert exists (select 1 from public.members where name = 'Kai'), 'Kai stays with Pia';
   assert not exists (select 1 from public.members where name = 'Quinn'), 'Quinn is gone';
 end $$;
+
+-- Inviting people is part of the Family plan (or the launch offer).
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+select set_config('test.h1', :'h1', false);
+do $$ begin
+  assert not public.can_invite(current_setting('test.h1')::uuid), 'Sam is not on the Family plan';
+  begin
+    insert into public.household_invites (household_id) values (current_setting('test.h1')::uuid);
+    raise exception 'expected invites to need the Family plan';
+  exception when check_violation then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set free_access_until = now() + interval '1 day';
+set role authenticated;
+do $$ begin
+  assert public.can_invite(current_setting('test.h1')::uuid), 'during the launch offer anyone can invite';
+  insert into public.household_invites (household_id) values (current_setting('test.h1')::uuid);
+end $$;
+reset role;
+update public.app_settings set free_access_until = now() - interval '1 day';
+insert into public.subscriptions (user_id, plan, status)
+values ('c1111111-1111-1111-1111-111111111111', 'family', 'active');
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+select set_config('test.ha', :'ha', false);
+do $$ begin
+  assert public.can_invite(current_setting('test.ha')::uuid), 'a Family plan lets Pia invite';
+  insert into public.household_invites (household_id, email) values (current_setting('test.ha')::uuid, 'new@example.com');
+end $$;
+reset role;
 
 select 'All Kinroot RLS tests passed' as result;

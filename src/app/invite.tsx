@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Share } from 'react-native';
 
 import { AppText, Button, Card, ChoiceChips, Screen, TextField } from '@/components/ui';
-import { errorText, useCreateInvite, useMyHousehold } from '@/data/hooks';
+import { errorText, useCanInvite, useCreateInvite, useMyHousehold } from '@/data/hooks';
 import {
   ACCESS_LEVELS,
   ACCESS_ORDER,
@@ -22,6 +22,7 @@ export default function InviteScreen() {
   const me = mine?.me;
   const primary = isPrimaryHolder(mine?.household, me);
   const invite = useCreateInvite();
+  const allowed = useCanInvite().data;
   const [kind, setKind] = useState<'adult' | 'teen'>(params.kind === 'teen' ? 'teen' : 'adult');
   const [access, setAccess] = useState<MemberAccess>(defaultInviteAccess(params.kind === 'teen' ? 'teen' : 'adult', primary));
   const [email, setEmail] = useState('');
@@ -32,6 +33,20 @@ export default function InviteScreen() {
       <Screen>
         <Card>
           <AppText>Ask someone with full access to invite people to the household.</AppText>
+        </Card>
+      </Screen>
+    );
+  }
+
+  if (allowed === false) {
+    return (
+      <Screen>
+        <Card style={{ gap: theme.spacing.sm }}>
+          <AppText variant="subtitle">Sharing is part of the Family plan</AppText>
+          <AppText>
+            Free, Plus and Pro are for one person. With Family, you can invite up to 5 more people, and choose what each of
+            them can see and do. You can see the Family plan under Me.
+          </AppText>
         </Card>
       </Screen>
     );

@@ -348,6 +348,12 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       return (data as { code: string }).code;
     },
 
+    async canInvite(householdId) {
+      const { data, error } = await client.rpc('can_invite', { hid: householdId });
+      if (error) throw friendly(error);
+      return data === true;
+    },
+
     async myInvites() {
       const { data, error } = await client.rpc('my_invites');
       if (error) throw friendly(error);
