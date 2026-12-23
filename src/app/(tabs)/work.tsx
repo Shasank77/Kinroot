@@ -22,6 +22,7 @@ import {
   summariseHours,
 } from '@/domain/work';
 import { formatMoney } from '@/domain/workInput';
+import { useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 /** Monday of the week that holds the day. */
@@ -35,9 +36,12 @@ export default function WorkScreen() {
   const me = useMyHousehold().data?.me;
   const plan = useMyPlan().data ?? 'free';
   const jobs = useJobs();
-  const [week, setWeek] = useState(() => weekStart(new Date()));
+  const today = useToday();
+  // Null follows this week, so the page moves on when a new week starts.
+  const [pickedWeek, setPickedWeek] = useState<Date | null>(null);
+  const week = pickedWeek ?? weekStart(today);
+  const goToWeek = (day: Date) => setPickedWeek(day.getTime() === weekStart(today).getTime() ? null : day);
   const weekEnd = addDays(week, 7);
-  const today = startOfDay(new Date());
 
   // Load from the earliest pay period start so the summaries have what they need.
   const periods = (jobs.data ?? []).map((job) => ({ job, period: payPeriodFor(today, job.payCycle, job.payCycleAnchor) }));
@@ -90,13 +94,13 @@ export default function WorkScreen() {
       </Card>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Earlier week" onPress={() => setWeek(addDays(week, -7))} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Earlier week" onPress={() => goToWeek(addDays(week, -7))} style={{ minHeight: 44, justifyContent: 'center' }}>
           <AppText colour={theme.colours.primary}>‹ Earlier</AppText>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setWeek(weekStart(new Date()))}>
+        <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setPickedWeek(null)}>
           <AppText variant="subtitle">Week of {formatDayLabel(week)}</AppText>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Later week" onPress={() => setWeek(addDays(week, 7))} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Later week" onPress={() => goToWeek(addDays(week, 7))} style={{ minHeight: 44, justifyContent: 'center' }}>
           <AppText colour={theme.colours.primary}>Later ›</AppText>
         </Pressable>
       </View>

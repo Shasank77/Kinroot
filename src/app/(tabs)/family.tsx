@@ -18,9 +18,10 @@ import {
 } from '@/data/hooks';
 import { routinesForDay } from '@/domain/family';
 import { MEMBER_KINDS } from '@/domain/members';
-import { describeRule, parseRule, startOfDay } from '@/domain/recurrence';
+import { describeRule, parseRule } from '@/domain/recurrence';
 import { formatClock, formatDayLabel } from '@/domain/timeline';
 import { countdown } from '@/domain/upcoming';
+import { useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 const kindLabel = new Map(MEMBER_KINDS.map((k) => [k.kind, k.label]));
@@ -30,7 +31,7 @@ export default function FamilyScreen() {
   const mine = useMyHousehold().data;
   const members = useMembers();
   const me = mine?.me;
-  const today = startOfDay(new Date());
+  const today = useToday();
   const routines = useRoutines();
   const checks = useRoutineChecks(today);
   const toggle = useToggleCheck(today);

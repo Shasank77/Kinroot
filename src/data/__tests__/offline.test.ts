@@ -1,4 +1,4 @@
-import { cacheBuster, offlineMessage, shouldPersistQuery } from '../offline';
+import { cacheBuster, deserialiseCache, offlineMessage, serialiseCache, shouldPersistQuery } from '../offline';
 
 describe('offline mode', () => {
   it('saves only loaded data', () => {
@@ -10,7 +10,18 @@ describe('offline mode', () => {
 
   it('keeps each sign-in’s saved data apart', () => {
     expect(cacheBuster('a')).not.toBe(cacheBuster('b'));
-    expect(cacheBuster(null)).toBe('3:signed-out');
+    expect(cacheBuster(null)).toBe('4:signed-out');
+  });
+
+  it('brings maps and sets back as they were saved', () => {
+    const saved = {
+      rates: new Map([['job', [{ kind: 'sunday', multiplier: 2 }]]]),
+      holidays: new Set(['2026-12-25']),
+      nested: new Map([['a', new Set([1])]]),
+      empty: new Map(),
+      plain: [{ id: 'a', note: null }],
+    };
+    expect(deserialiseCache(serialiseCache(saved))).toEqual(saved);
   });
 
   it('explains what is happening', () => {

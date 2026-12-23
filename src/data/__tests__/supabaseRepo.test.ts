@@ -1,3 +1,5 @@
+import { AuthRetryableFetchError, AuthSessionMissingError } from '@supabase/supabase-js';
+
 import { createSupabaseRepo, friendly, toMember, toRateRule } from '../supabaseRepo';
 
 describe('supabase mapping', () => {
@@ -120,5 +122,18 @@ describe('subscription', () => {
       status: 'trialing',
       endsAt: '2027-02-08T00:00:00Z',
     });
+  });
+});
+
+describe('loading the household', () => {
+  const withAuthError = (error: Error) =>
+    createSupabaseRepo({ auth: { getUser: async () => ({ data: { user: null }, error }) } } as never);
+
+  it('fails when the sign-in can’t be checked, so nobody is sent to set up a second household', async () => {
+    await expect(withAuthError(new AuthRetryableFetchError('Failed to fetch', 0)).myHousehold()).rejects.toThrow(/try again/);
+  });
+
+  it('is null when nobody is signed in', async () => {
+    await expect(withAuthError(new AuthSessionMissingError()).myHousehold()).resolves.toBeNull();
   });
 });

@@ -7,7 +7,7 @@ import { autoMinutes, FINISHED_DAYS, type ChallengeInput } from '@/domain/challe
 import { toDateText } from '@/domain/eventInput';
 import { workoutMinutes } from '@/domain/health';
 import { addDays, startOfDay } from '@/domain/recurrence';
-import { useNow } from '@/lib/useNow';
+import { useNow, useToday } from '@/lib/useNow';
 
 import { useHealthSettings, usePhoneHealthChoices, usePhoneHealthDay, useWorkouts } from './health';
 import { useMyHousehold } from './hooks';
@@ -16,7 +16,7 @@ import { useRepo } from './RepoProvider';
 export function useChallenges() {
   const repo = useRepo();
   const householdId = useMyHousehold().data?.household.id;
-  const endingFrom = toDateText(addDays(startOfDay(new Date()), -FINISHED_DAYS));
+  const endingFrom = toDateText(addDays(useToday(), -FINISHED_DAYS));
   return useQuery({
     queryKey: ['challenges', householdId, endingFrom],
     queryFn: () => repo.listChallenges(householdId!, endingFrom),

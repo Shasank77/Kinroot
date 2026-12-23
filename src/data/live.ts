@@ -28,12 +28,15 @@ const TABLES: { table: string; keys: string[] }[] = [
   { table: 'work_entries', keys: ['busy', 'work'] },
 ];
 
+/** Supabase hands back the same channel for a repeated name, and adding to one in use fails. */
+let channelCount = 0;
+
 export function useLiveHousehold(householdId: string | undefined) {
   const client = useQueryClient();
   useEffect(() => {
     if (!supabase || !householdId) return;
     const sb = supabase;
-    const channel = sb.channel(`household:${householdId}`);
+    const channel = sb.channel(`household:${householdId}:${++channelCount}`);
     for (const { table, keys } of TABLES) {
       channel.on(
         'postgres_changes',

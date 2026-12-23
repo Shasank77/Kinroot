@@ -1,4 +1,4 @@
-import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
+import { isAuthSessionMissingError, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
 
 import { ACCESS_PRESETS, matchingAccess, type MemberAccess, type PermissionLevel } from '@/domain/access';
 import type { EventInput } from '@/domain/eventInput';
@@ -353,7 +353,9 @@ export function friendly(error: PostgrestError | { message: string; code?: strin
 export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
   return {
     async myHousehold() {
-      const { data: auth } = await client.auth.getUser();
+      const { data: auth, error: authError } = await client.auth.getUser();
+      // Null means "no household yet" and opens the set-up page, so a failed check must not look like that.
+      if (authError && !isAuthSessionMissingError(authError)) throw friendly(authError);
       if (!auth.user) return null;
       const { data, error } = await client
         .from('members')
@@ -706,12 +708,10 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
     },
 
     async saveRateRules(jobId, rules) {
-      const { error: deleteError } = await client.from('rate_rules').delete().eq('job_id', jobId);
-      if (deleteError) throw friendly(deleteError);
-      if (rules.length === 0) return;
-      const { error } = await client.from('rate_rules').insert(
-        rules.map((r) => ({
-          job_id: jobId,
+      // One database call, so a failed save leaves the old rates as they were.
+      const { error } = await client.rpc('save_rate_rules', {
+        jid: jobId,
+        rules: rules.map((r) => ({
           kind: r.kind,
           multiplier: r.multiplier,
           fixed_rate: r.fixedRate,
@@ -719,7 +719,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
           night_end: r.nightEnd ?? null,
           overtime_after_hours: r.overtimeAfterHours ?? null,
         })),
-      );
+      });
       if (error) throw friendly(error);
     },
 
@@ -788,28 +788,21 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
     },
 
     async saveRoutine(householdId, id, input) {
-      // Saves the routine, then replaces its steps. Steps keep their order through sort_order.
-      const row = { member_id: input.memberId, name: input.name, days_of_week: input.daysOfWeek };
-      const saved = id
-        ? await client.from('routines').update(row).eq('id', id).select('id').single()
-        : await client.from('routines').insert({ household_id: householdId, ...row }).select('id').single();
-      if (saved.error) throw friendly(saved.error);
-      const routineId = (saved.data as { id: string }).id;
-      const removed = await client.from('routine_items').delete().eq('routine_id', routineId);
-      if (removed.error) throw friendly(removed.error);
-      if (input.items.length > 0) {
-        const added = await client.from('routine_items').insert(
-          input.items.map((item, index) => ({
-            household_id: householdId,
-            routine_id: routineId,
-            at_time: item.atTime,
-            title: item.title,
-            helper_member_id: item.helperMemberId,
-            sort_order: index,
-          })),
-        );
-        if (added.error) throw friendly(added.error);
-      }
+      // One database call, so a failed save leaves the old steps as they were.
+      const { data, error } = await client.rpc('save_routine', {
+        hid: householdId,
+        rid: id,
+        mid: input.memberId,
+        routine_name: input.name,
+        days: input.daysOfWeek,
+        steps: input.items.map((item) => ({
+          at_time: item.atTime,
+          title: item.title,
+          helper_member_id: item.helperMemberId,
+        })),
+      });
+      if (error) throw friendly(error);
+      const routineId = data as string;
       const all = await this.listRoutines(householdId);
       return all.find((r) => r.id === routineId)!;
     },

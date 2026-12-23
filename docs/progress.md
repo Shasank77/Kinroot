@@ -2,6 +2,15 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 24 Dec 2026: four bugs from the test report
+
+**Done**
+- The offline cache keeps Maps and Sets, so the app opens again after work is logged. Old caches are dropped once.
+- A failed sign-in check shows "Can't load your household" instead of the set-up page.
+- Routines and pay rates save through `save_routine` and `save_rate_rules`, one transaction each. Migration `20261224070000_save_together.sql`, with SQL tests. The app needs this migration to save them.
+- Each live updates channel has its own name, so opening the tabs twice no longer crashes.
+- `useToday()` moves Today, Work, Family, the brief and the health windows on when the day changes.
+
 ## 24 Dec 2026: My Health
 
 **Done**

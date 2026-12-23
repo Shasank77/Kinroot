@@ -608,6 +608,43 @@ select j.household_id, j.member_id, j.id, '2026-12-24 12:00+11', '2026-12-24 16:
 insert into public.tasks (household_id, title, member_ids) values
   (:'ha', 'For Uma', array[:'uma']::uuid[]), (:'ha', 'For Kai', array[:'kai']::uuid[]);
 
+-- A routine's steps, or a job's rates, are replaced together: when one is refused, the old ones stay.
+select set_config('test.bedtime', :'bedtime', false);
+do $$
+declare
+  ha uuid := current_setting('test.ha'); kai uuid := current_setting('test.kai');
+  bedtime uuid := current_setting('test.bedtime'); clinic uuid; made uuid;
+begin
+  begin
+    perform public.save_routine(ha, bedtime, kai, 'Changed', '{1}', '[{"title": "Story"}, {"title": ""}]');
+    raise exception 'expected an empty step to be refused';
+  exception when check_violation then null;
+  end;
+  assert (select name from public.routines where id = bedtime) = 'Bedtime', 'a failed save keeps the routine';
+  assert (select array_agg(title) from public.routine_items where routine_id = bedtime) = array['Bath'], 'a failed save keeps the steps';
+
+  assert public.save_routine(ha, bedtime, kai, 'Bedtime', '{1,2}', '[{"title": "Bath", "at_time": "18:30"}, {"title": "Story", "at_time": null}]') = bedtime,
+    'saving returns the routine';
+  assert (select array_agg(title order by sort_order) from public.routine_items where routine_id = bedtime) = array['Bath', 'Story'], 'steps keep their order';
+  assert (select at_time from public.routine_items where routine_id = bedtime and title = 'Bath') = '18:30', 'steps keep their time';
+
+  made := public.save_routine(ha, null, kai, 'Morning', '{0,6}', '[]');
+  assert (select days_of_week from public.routines where id = made) = '{0,6}', 'saving can make a new routine';
+  delete from public.routines where id = made;
+
+  select id into clinic from public.jobs where name = 'Clinic';
+  perform public.save_rate_rules(clinic, '[{"kind": "sunday", "multiplier": 1.5}]');
+  begin
+    perform public.save_rate_rules(clinic, '[{"kind": "saturday", "multiplier": 1.25}, {"kind": "sunday"}]');
+    raise exception 'expected a rate with no value to be refused';
+  exception when check_violation then null;
+  end;
+  assert (select array_agg(kind::text) from public.rate_rules where job_id = clinic) = array['sunday'], 'a failed save keeps the rates';
+  perform public.save_rate_rules(clinic, '[{"kind": "night", "fixed_rate": 40, "night_start": "22:00", "night_end": "06:00"}]');
+  assert (select fixed_rate from public.rate_rules where job_id = clinic and night_start = '22:00') = 40, 'saving replaces the rates';
+  perform set_config('test.clinic', clinic::text, false);
+end $$;
+
 -- View: Uma sees everyone's things and can't change them, her own included.
 select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
 do $$ declare n int; begin
@@ -619,6 +656,16 @@ do $$ declare n int; begin
   assert n = 0, 'view can''t tick someone else''s task';
   delete from public.events; get diagnostics n = row_count;
   assert n = 0, 'view deletes no event';
+  begin
+    perform public.save_routine(current_setting('test.ha')::uuid, current_setting('test.bedtime')::uuid, current_setting('test.kai')::uuid, 'Changed', '{1}', '[]');
+    raise exception 'expected view on routines not to save one';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.save_rate_rules(current_setting('test.clinic')::uuid, '[{"kind": "sunday", "multiplier": 3}]');
+    raise exception 'expected pay rates to be saved by their owner only';
+  exception when insufficient_privilege then null;
+  end;
   assert (select count(*) from public.household_busy_blocks(current_setting('test.ha')::uuid, '2026-12-24', '2026-12-25')) = 1,
     'view on work times shows Pia''s busy time';
   begin

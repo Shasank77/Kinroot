@@ -8,6 +8,10 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - App foundation, pull request #1 (23 Dec 2026).
 
 ### Fixed
+- The app opens again after you've logged work: pay rates and public holidays were saved for offline use in a form it couldn't read back (24 Dec 2026).
+- If Kinroot can't check your sign-in, it says so with a Try again button. It used to show the set-up page, where a second household could be made by mistake (24 Dec 2026).
+- A routine's steps and a job's pay rates save in one go, so a dropped connection part way no longer loses the old ones (24 Dec 2026).
+- Today, Work and Family move on to the new day, or the new week, when the app is left open overnight (24 Dec 2026).
 - When someone deletes their account or is removed, their name comes off family tasks and events. A task given only to them is removed with them, and names already left behind are cleared (24 Dec 2026).
 - The web build starts again: pages were loading without the app’s scripts, so nothing could be tapped (23 Dec 2026).
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).

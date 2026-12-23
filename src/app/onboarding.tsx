@@ -2,6 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { LoadFailed } from '@/components/LoadFailed';
 import { AppText, Button, Card, ChoiceChips, Screen, TextField } from '@/components/ui';
 import { errorText, useAcceptEmailInvite, useCreateHousehold, useJoinHousehold, useMyHousehold, useMyInvites } from '@/data/hooks';
 import { ACCESS_LEVELS } from '@/domain/access';
@@ -14,17 +15,19 @@ import { useTheme } from '@/theme';
 type Mode = 'create' | 'join';
 
 export default function OnboardingScreen() {
-  const theme = useTheme();
   const { session } = useAuth();
   const pending = usePendingSetup(session?.user.email);
-  if (pending === undefined) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colours.background }}>
-        <ActivityIndicator color={theme.colours.primary} />
-      </View>
-    );
-  }
+  if (pending === undefined) return <Loading />;
   return <SetupForm pending={pending} />;
+}
+
+function Loading() {
+  const theme = useTheme();
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colours.background }}>
+      <ActivityIndicator color={theme.colours.primary} />
+    </View>
+  );
 }
 
 /** Starts with the name and invitation code typed before signing in, if any. */
@@ -44,6 +47,9 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
 
   if (!sampleMode && !session) return <Redirect href="/welcome" />;
   if (myHousehold.data) return <Redirect href="/" />;
+  // Only offer a new household once it's certain the person has none.
+  if (myHousehold.isLoading) return <Loading />;
+  if (!myHousehold.isSuccess) return <LoadFailed onRetry={() => myHousehold.refetch()} />;
 
   // Leaving this page can come before mutate's own callbacks, so tidy up on the promise.
   const done = () => clearPendingSetup().catch(() => undefined);

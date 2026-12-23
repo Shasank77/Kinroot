@@ -8,7 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { startOnlineTracking } from '@/lib/online';
 import { supabase } from '@/lib/supabase';
 
-import { CACHE_MAX_AGE, CACHE_STORAGE_KEY, cacheBuster, shouldPersistQuery } from './offline';
+import { CACHE_MAX_AGE, CACHE_STORAGE_KEY, cacheBuster, deserialiseCache, serialiseCache, shouldPersistQuery } from './offline';
 import { createSampleRepo } from './sampleRepo';
 import { createSupabaseRepo } from './supabaseRepo';
 import type { HouseholdRepo } from './types';
@@ -37,7 +37,13 @@ export function RepoProvider({ children, repo }: { children: ReactNode; repo?: H
   // Sample mode and tests keep everything in memory.
   const persist = !repo && !sampleMode;
   const [persister] = useState(() =>
-    createAsyncStoragePersister({ storage: AsyncStorage, key: CACHE_STORAGE_KEY, throttleTime: 1_000 }),
+    createAsyncStoragePersister({
+      storage: AsyncStorage,
+      key: CACHE_STORAGE_KEY,
+      throttleTime: 1_000,
+      serialize: serialiseCache,
+      deserialize: deserialiseCache,
+    }),
   );
 
   // Signing out, or another person signing in, wipes what was saved.

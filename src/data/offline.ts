@@ -7,12 +7,32 @@
  */
 
 /** Bump when cached data changes shape, so old caches are dropped. */
-export const CACHE_VERSION = '3';
+export const CACHE_VERSION = '4';
 
 /** How long saved data is kept for offline use. */
 export const CACHE_MAX_AGE = 7 * 24 * 3_600_000;
 
 export const CACHE_STORAGE_KEY = 'kinroot-offline-cache';
+
+const TYPE_TAG = '__kinroot';
+
+/** Turns the cache into text. Plain JSON would save a Map or a Set as an empty object. */
+export function serialiseCache(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) => {
+    if (v instanceof Map) return { [TYPE_TAG]: 'map', values: [...v] };
+    if (v instanceof Set) return { [TYPE_TAG]: 'set', values: [...v] };
+    return v;
+  });
+}
+
+/** Reads what serialiseCache wrote. */
+export function deserialiseCache<T>(text: string): T {
+  return JSON.parse(text, (_key, v) => {
+    if (v?.[TYPE_TAG] === 'map') return new Map(v.values);
+    if (v?.[TYPE_TAG] === 'set') return new Set(v.values);
+    return v;
+  }) as T;
+}
 
 interface QueryLike {
   queryKey: readonly unknown[];

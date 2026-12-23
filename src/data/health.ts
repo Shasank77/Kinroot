@@ -18,9 +18,10 @@ import {
 import { routinesForDay } from '@/domain/family';
 import { NO_PHONE_HEALTH, type PhoneHealthChoices } from '@/domain/phoneHealth';
 import { planIncludes } from '@/domain/plans';
-import { addDays, startOfDay } from '@/domain/recurrence';
+import { addDays } from '@/domain/recurrence';
 import type { TimelineItem } from '@/domain/timeline';
 import { clearPhoneHealthChoices, loadPhoneHealthChoices, phoneHealth, savePhoneHealthChoices } from '@/lib/phoneHealth';
+import { useToday } from '@/lib/useNow';
 
 import { useMyHousehold, useMyPlan, useRoutines, useWorkEntries } from './hooks';
 import { useRepo } from './RepoProvider';
@@ -158,7 +159,7 @@ export function useHealthDay(day: Date) {
 
 /** Sleep windows from last night on, around the person's own work. Undefined while loading. */
 export function useSleepWindows(settings: HealthSettings | null | undefined): SleepWindow[] | undefined {
-  const from = addDays(startOfDay(new Date()), -1);
+  const from = addDays(useToday(), -1);
   const fromTime = from.getTime();
   const work = useWorkEntries(addDays(from, -1), addDays(from, NIGHTS + 2)).data;
   return useMemo(() => {

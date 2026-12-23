@@ -5,6 +5,7 @@ import { AppText, AvatarStack, Button, Card, CheckBox } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useTasks, useToggleTask } from '@/data/hooks';
 import type { Member } from '@/data/types';
 import { canEditTask, canEditTasks, canTickTask, describeDue, isOverdue, joinNames, sortTasks, type FamilyTask } from '@/domain/tasks';
+import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 /** The household's tasks, with who each one is for. */
@@ -14,7 +15,7 @@ export function TasksCard() {
   const members = useMembers().data ?? [];
   const tasks = useTasks();
   const toggle = useToggleTask();
-  const now = new Date();
+  const now = useNow();
   const problem = toggle.error ?? tasks.error;
 
   return (

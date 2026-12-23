@@ -2,6 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 
+import { LoadFailed } from '@/components/LoadFailed';
 import { useBriefNotifications } from '@/data/brief';
 import { useSyncChallengeMinutes } from '@/data/challenges';
 import { useSyncQuietWindows } from '@/data/health';
@@ -46,7 +47,9 @@ export default function TabLayout() {
         </View>
       );
     }
-    if (myHousehold.isSuccess && !myHousehold.data) return <Redirect href="/onboarding" />;
+    if (!myHousehold.data) {
+      return myHousehold.isSuccess ? <Redirect href="/onboarding" /> : <LoadFailed onRetry={() => myHousehold.refetch()} />;
+    }
   }
 
   // Work and Family hide for someone given no access to them.
