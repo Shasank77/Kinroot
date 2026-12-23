@@ -15,6 +15,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Manage users under Me: the primary account holder sets, for each person, No access, Own only, View or Edit for the calendar, activities, routines, shopping list, work times and people. The database enforces it. Family access is now view only for activities and routines, apart from ticking steps you help with (23 Dec 2026).
 - Work tab shows estimated taxable income, tax and income after tax for the full tax year in Australia and the United States (federal tax only); other countries show gross income. Me has location and currency choices, saved on the device (23 Dec 2026).
 - Work tab countdown to your next shift or activity, such as "Your next shift is in 13 hours", with what's on now (23 Dec 2026).
 - The app opens on a welcome page until you sign in, with separate pages to sign in, create an account, or join with an invitation code. The name and code you type are filled in for you after you sign in. A build without Supabase settings opens there too, with a button to look around the sample data (23 Dec 2026).
