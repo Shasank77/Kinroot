@@ -207,7 +207,11 @@ end $$;
 set role anon;
 select set_config('request.jwt.claim.sub', '', false);
 do $$ begin
-  assert (select count(*) from public.households) = 0, 'anon must not see households';
+  begin
+    perform count(*) from public.households;
+    raise exception 'anon must not read households';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 
 reset role;
@@ -1097,5 +1101,188 @@ do $$ begin
 end $$;
 
 reset role;
+
+-- Security review (24 Dec 2026), in a household of their own. Pat is the
+-- primary holder, Mal has full access and is removed, Tee is a teen.
+reset role;
+update public.app_settings set free_access_until = now() + interval '1 day';
+insert into auth.users (id, email) values
+  ('f1111111-1111-1111-1111-111111111111', 'pat@example.com'),
+  ('f2222222-2222-2222-2222-222222222222', 'mal@example.com'),
+  ('f3333333-3333-3333-3333-333333333333', 'tee@example.com'),
+  ('f4444444-4444-4444-4444-444444444444', 'zed@example.com');
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'f1111111-1111-1111-1111-111111111111', false);
+select public.create_household('Secure home', 'Pat') as hs \gset
+select set_config('test.hs', :'hs', false);
+
+-- The app can't choose an invite's code or how long it lasts, or edit it later.
+insert into public.household_invites (household_id, code, access, expires_at)
+values (:'hs', 'A', 'full', '2099-01-01') returning code as fullcode \gset
+do $$ begin
+  assert (select code ~ '^[A-HJ-NP-Z2-9]{8}$' and expires_at <= now() + interval '7 days'
+            from public.household_invites where household_id = current_setting('test.hs')::uuid),
+    'the server picks the code and the 7 days';
+  begin
+    update public.household_invites set expires_at = '2099-01-01';
+    raise exception 'expected invites not to be editable';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'f2222222-2222-2222-2222-222222222222', false);
+select public.join_household(:'fullcode', 'Mal');
+select id as mal from public.members where name = 'Mal' \gset
+insert into public.jobs (household_id, member_id, name) values (:'hs', :'mal', 'Private job') returning id as maljob \gset
+insert into public.work_entries (household_id, member_id, job_id, starts_at, ends_at)
+values (:'hs', :'mal', :'maljob', now(), now() + interval '1 hour');
+insert into public.household_invites (household_id, access) values (:'hs', 'family') returning code as backdoor \gset
+select set_config('test.backdoor', :'backdoor', false);
+
+-- Pat can't wipe Mal's private jobs, but can remove Mal.
+select set_config('request.jwt.claim.sub', 'f1111111-1111-1111-1111-111111111111', false);
+do $$ declare n int; begin
+  assert (select count(*) from public.household_busy_blocks(current_setting('test.hs')::uuid, now() - interval '1 day', now() + interval '1 day')) = 1,
+    'Pat sees when Mal works';
+  delete from public.members where name = 'Mal'; get diagnostics n = row_count;
+  assert n = 0, 'nobody else deletes a person who signs in';
+end $$;
+update public.members set archived_at = now() where name = 'Mal';
+do $$ begin
+  assert (select count(*) from public.household_busy_blocks(current_setting('test.hs')::uuid, now() - interval '1 day', now() + interval '1 day')) = 0,
+    'a removed person''s work times leave the timeline';
+end $$;
+
+-- Mal can't come back with the invite made before being removed, or edit their old details.
+select set_config('request.jwt.claim.sub', 'f2222222-2222-2222-2222-222222222222', false);
+do $$ declare n int; begin
+  assert public.join_household(current_setting('test.backdoor'), 'Mal again') is null, 'an invite ends when its maker is removed';
+  update public.members set name = 'Rude'; get diagnostics n = row_count;
+  assert n = 0, 'a removed person changes nothing';
+  assert (select count(*) from public.events) + (select count(*) from public.jobs) = 0, 'a removed person sees nothing';
+end $$;
+
+-- Wrong codes are counted, and stop at 10 a day even with a right one.
+select set_config('request.jwt.claim.sub', 'f1111111-1111-1111-1111-111111111111', false);
+insert into public.household_invites (household_id) values (:'hs') returning code as goodcode \gset
+select set_config('test.goodcode', :'goodcode', false);
+select set_config('request.jwt.claim.sub', 'f4444444-4444-4444-4444-444444444444', false);
+do $$ begin
+  for i in 1..10 loop
+    assert public.join_household('WRONG' || i, 'Zed') is null, 'a wrong code gives nothing';
+  end loop;
+  begin
+    perform public.join_household(current_setting('test.goodcode'), 'Zed');
+    raise exception 'expected an 11th try to be refused';
+  exception when program_limit_exceeded then null;
+  end;
+end $$;
+
+-- A teen's place is taken once; a second invite for it says so.
+select set_config('request.jwt.claim.sub', 'f1111111-1111-1111-1111-111111111111', false);
+insert into public.members (household_id, name, kind) values (:'hs', 'Tee', 'teen') returning id as tee \gset
+insert into public.household_invites (household_id, kind, member_id, access) values (:'hs', 'teen', :'tee', 'own') returning code as tee1 \gset
+insert into public.household_invites (household_id, kind, member_id, access) values (:'hs', 'teen', :'tee', 'own') returning code as tee2 \gset
+select set_config('test.tee2', :'tee2', false);
+select set_config('request.jwt.claim.sub', 'f3333333-3333-3333-3333-333333333333', false);
+select public.join_household(:'tee1', 'Tee');
+select set_config('request.jwt.claim.sub', 'f2222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  begin
+    perform public.join_household(current_setting('test.tee2'), 'Mal');
+    raise exception 'expected a taken place to be refused';
+  exception when no_data_found then null;
+  end;
+end $$;
+
+-- The teen, with Own items, sees only their own row and no invites, and can't give themselves more.
+select set_config('request.jwt.claim.sub', 'f3333333-3333-3333-3333-333333333333', false);
+do $$ begin
+  assert (select count(*) from public.members) = 1, 'Tee sees only their own row';
+  assert (select count(*) from public.household_invites) = 0, 'Tee sees no invites';
+  begin
+    update public.members set can_people = 'edit';
+    raise exception 'expected Tee not to raise their own access';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.household_invites (household_id, access) values (current_setting('test.hs')::uuid, 'own');
+    raise exception 'expected Tee not to invite anyone';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Changing someone's permissions ends the invites they made; a handover ends the old holder's full invites.
+select set_config('request.jwt.claim.sub', 'f1111111-1111-1111-1111-111111111111', false);
+insert into public.household_invites (household_id, access) values (:'hs', 'full') returning code as mal2 \gset
+select set_config('request.jwt.claim.sub', 'f2222222-2222-2222-2222-222222222222', false);
+select public.join_household(:'mal2', 'Mal');
+insert into public.household_invites (household_id, access) values (:'hs', 'family');
+select set_config('request.jwt.claim.sub', 'f1111111-1111-1111-1111-111111111111', false);
+update public.members set can_calendar = 'view' where name = 'Mal';
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.household_invites
+                      where created_by = 'f2222222-2222-2222-2222-222222222222' and accepted_at is null),
+    'changed permissions end the invites that person made';
+end $$;
+set role authenticated;
+insert into public.household_invites (household_id, access) values (:'hs', 'full');
+select public.transfer_primary(:'mal');
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.household_invites
+                      where household_id = current_setting('test.hs')::uuid and access = 'full' and accepted_at is null),
+    'a handover ends unused full invites';
+end $$;
+
+-- Nothing can be put in, or tied to, someone else's household.
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'f4444444-4444-4444-4444-444444444444', false);
+select public.create_household('Zed home', 'Zed') as hz \gset
+select set_config('test.hz', :'hz', false);
+reset role;
+select set_config('test.hslist', (select id::text from public.shopping_lists where household_id = :'hs'), false);
+update public.app_settings set free_access_until = now() - interval '1 day';
+set role authenticated;
+do $$ begin
+  begin
+    insert into public.calendar_connections (household_id, member_id, provider, share_with_household)
+    select current_setting('test.hs')::uuid, id, 'google', true from public.members where name = 'Zed';
+    raise exception 'expected a calendar link to stay in its own household';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.shopping_items (household_id, list_id, name)
+    values (current_setting('test.hz')::uuid, current_setting('test.hslist')::uuid, 'Milk');
+    raise exception 'expected a shopping item to stay in its own household';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- The Free limit of one job holds when archived jobs are brought back.
+insert into public.jobs (household_id, member_id, name, archived_at)
+select household_id, id, unnest(array['Old one', 'Old two']), now() from public.members where name = 'Zed';
+update public.jobs set archived_at = null where name = 'Old one';
+do $$ begin
+  begin
+    update public.jobs set archived_at = null where name = 'Old two';
+    raise exception 'expected bringing back a 2nd job to be blocked on Free';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- Every table has row-level security, and signed-out visitors have no rights.
+reset role;
+do $$ begin
+  assert not exists (select 1 from pg_class where relkind = 'r' and not relrowsecurity
+                        and relnamespace in ('public'::regnamespace, 'private'::regnamespace)),
+    'every table has row-level security on';
+  assert not exists (select 1 from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'),
+    'signed-out visitors have no rights on tables';
+  assert not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef
+                        and has_function_privilege('anon', p.oid, 'execute')),
+    'signed-out visitors can''t run functions that skip row-level security';
+end $$;
 
 select 'All Kinroot RLS tests passed' as result;

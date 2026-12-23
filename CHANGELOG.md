@@ -7,6 +7,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 ### Merged
 - App foundation, pull request #1 (23 Dec 2026).
 
+### Security
+- Security review before release: unused invites stop working when the person who made them is removed or their permissions change, the server alone picks invite codes (stronger ones) and their 7 days, and 10 wrong codes a day is the limit. Someone who was removed can't edit their old details, and their work times leave the timeline. Nobody else can delete a signed-in person's jobs and pay. The jobs limit also applies when an archived job is brought back. Signed-out visitors have no rights on any table. Android no longer copies the app's saved data to Google's backup, and signing out works offline (24 Dec 2026).
+
 ### Fixed
 - When someone deletes their account or is removed, their name comes off family tasks and events. A task given only to them is removed with them, and names already left behind are cleared (24 Dec 2026).
 - The web build starts again: pages were loading without the app’s scripts, so nothing could be tapped (23 Dec 2026).

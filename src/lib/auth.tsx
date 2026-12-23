@@ -89,7 +89,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await unregisterForPush().catch(() => undefined);
         await clearReminderNotifications().catch(() => undefined);
         await clearMoneySettings().catch(() => undefined);
-        await supabase?.auth.signOut();
+        // Signs out everywhere. Offline that fails and would leave this phone
+        // signed in, so then sign out this device, which needs no connection.
+        const { error } = (await supabase?.auth.signOut()) ?? { error: null };
+        if (error) await supabase?.auth.signOut({ scope: 'local' });
       },
     }),
     [ready, session, exploring],
