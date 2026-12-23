@@ -1,0 +1,27 @@
+# Architecture
+
+Kinroot follows the Kinroot system design doc. This page records how the code is laid out and the rules it keeps.
+
+## App
+
+- **Routing**: Expo Router, file-based, in `src/app`. The `(tabs)` group holds Today (index), Work, Family, Health and Me. On screens 1024 px and wider the tabs move to a left sidebar.
+- **Theme**: `src/theme/tokens.ts` holds colours, spacing, radii and the type scale; `useTheme()` picks light or dark from the phone setting.
+- **Data**: `src/lib/supabase.ts` creates one Supabase client from `EXPO_PUBLIC_` settings, or `null` when they are missing, so screens fall back to sample data.
+- **Rules without UI** live in `src/domain` and have unit tests.
+
+## Database
+
+All tables live in Postgres on Supabase and every table has row-level security.
+
+| Data | Who can read | Who can change |
+| --- | --- | --- |
+| Household, members, routines, activities, events | Everyone in the household | Adults; teens change rows about themselves |
+| Shopping items, routine ticks | Everyone in the household | Everyone in the household with a login |
+| Jobs, pay rates, work entries | Only the adult they belong to | Only that adult |
+| Work times on the timeline | Everyone in the household, through `household_busy_blocks()` (times and colour only) | Nobody directly |
+| Calendar connections and tokens | Owner (tokens: server only) | Owner |
+| Subscriptions, Family plan | The person themselves | Server only (RevenueCat webhook) |
+
+Plan limits are enforced twice: in the app (`src/domain/plans.ts`) for a friendly message, and in the database (`plan_limits` table and triggers) so they hold even if the app is bypassed. A Jest test keeps the two in step.
+
+Later migrations add the tables for later features (job costs, invoices, chores, fitness, and the tax helper in version 2).

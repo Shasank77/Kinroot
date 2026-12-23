@@ -1,0 +1,107 @@
+-- Row-level security and plan-limit tests. Run after the migrations:
+--   psql -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
+-- Each block raises an exception if a check fails.
+
+\set ON_ERROR_STOP 1
+
+-- Two separate households, each made by its own adult.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+select public.create_household('Sam''s home', 'Sam') as h1 \gset
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+select public.create_household('Other home', 'Alex') as h2 \gset
+
+-- Sam sees only their own household.
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select count(*) from public.households) = 1, 'Sam should see exactly one household';
+  assert (select count(*) from public.members) = 1, 'Sam should see only their own members';
+  assert (select count(*) from public.shopping_lists) = 1, 'create_household makes a shopping list';
+end $$;
+
+-- Sam adds three dependents; the fourth is over the Free limit.
+insert into public.members (household_id, name, kind) values
+  (:'h1', 'Mia', 'kid'), (:'h1', 'Leo', 'teen'), (:'h1', 'Biscuit', 'pet');
+do $$ begin
+  begin
+    insert into public.members (household_id, name, kind)
+    select household_id, 'Nan', 'other' from public.members limit 1;
+    raise exception 'expected the dependent limit to block a 4th dependent';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- Sam cannot add members to someone else's household.
+select set_config('test.h2', :'h2', false);
+do $$ begin
+  begin
+    insert into public.members (household_id, name, kind)
+    values (current_setting('test.h2')::uuid, 'Intruder', 'kid');
+    raise exception 'expected RLS to block writing into another household';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Jobs: Free allows one; work stays private to its owner.
+insert into public.jobs (household_id, member_id, name, base_rate)
+select household_id, id, 'Corner Cafe', 29.50 from public.members where kind = 'adult';
+do $$ begin
+  begin
+    insert into public.jobs (household_id, member_id, name)
+    select household_id, id, 'Second job' from public.members where kind = 'adult';
+    raise exception 'expected the Free plan to allow only one job';
+  exception when check_violation then null;
+  end;
+end $$;
+
+insert into public.rate_rules (job_id, kind, multiplier)
+select id, 'sunday', 1.5 from public.jobs;
+
+insert into public.work_entries (household_id, member_id, job_id, starts_at, ends_at)
+select j.household_id, j.member_id, j.id, '2026-12-24 12:00+11', '2026-12-24 16:00+11' from public.jobs j;
+
+-- A second adult joins Sam's household with an invite code.
+insert into public.household_invites (household_id, code) values (:'h1', 'JOINME01');
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+select public.join_household('joinme01', 'Priya');
+do $$ begin
+  assert (select count(*) from public.members) = 5, 'Priya should see all 5 household members';
+  assert (select count(*) from public.jobs) = 0, 'Priya must not see Sam''s jobs';
+  assert (select count(*) from public.work_entries) = 0, 'Priya must not see Sam''s work entries';
+  assert (select count(*) from public.rate_rules) = 0, 'Priya must not see Sam''s pay rates';
+  assert (select count(*) from public.household_busy_blocks(
+    (select household_id from public.members limit 1), '2026-12-24', '2026-12-25')) = 1,
+    'Priya should see Sam''s busy block on the timeline';
+end $$;
+
+-- Alex, in the other household, sees none of it.
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select count(*) from public.members) = 1, 'Alex should only see their own member';
+  assert (select count(*) from public.household_busy_blocks(
+    (select id from public.households where name = 'Sam''s home'), '2026-12-24', '2026-12-25')) = 0,
+    'Alex must not see Sam''s busy blocks';
+end $$;
+
+-- A Plus subscription (written by the server) lifts the job limit to 5.
+reset role;
+insert into public.subscriptions (user_id, plan, status)
+values ('11111111-1111-1111-1111-111111111111', 'plus', 'trialing');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+insert into public.jobs (household_id, member_id, name)
+select household_id, id, 'Harbour St bathroom' from public.members
+ where user_id = '11111111-1111-1111-1111-111111111111';
+do $$ begin
+  assert (select count(*) from public.jobs) = 2, 'Plus should allow a second job';
+end $$;
+
+-- Anonymous visitors see nothing.
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  assert (select count(*) from public.households) = 0, 'anon must not see households';
+end $$;
+
+reset role;
+select 'All Kinroot RLS tests passed' as result;
