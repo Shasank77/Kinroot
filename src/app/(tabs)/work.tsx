@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppText, Button, Card, Screen, TierBadge } from '@/components/ui';
-import { errorText, useAddWork, useIncome, useJobs, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
+import { TaxEstimate } from '@/components/work/TaxEstimateCard';
+import { errorText, useAddWork, useIncome, useJobs, useMoney, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { totalIncome } from '@/domain/pay';
 import { canAddJob, planIncludes } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
+import { taxCountryOf } from '@/domain/tax';
 import { formatClock, formatDayLabel } from '@/domain/timeline';
 import {
   copyEntriesForward,
@@ -44,6 +46,8 @@ export default function WorkScreen() {
   const add = useAddWork();
   const showIncome = planIncludes(plan, 'plus');
   const pays = useIncome(showIncome ? work.data : undefined, loadFrom, loadTo);
+  const { country, currency } = useMoney();
+  const showTax = taxCountryOf(country) !== null;
   const payById = new Map((pays ?? []).map((p) => [p.entryId, p.amount]));
 
   if (me && me.kind !== 'adult') {
@@ -63,6 +67,8 @@ export default function WorkScreen() {
   const todaySummary = summariseHours(entries, today, addDays(today, 1));
   const weekSummary = summariseHours(entries, week, weekEnd);
   const jobCount = jobs.data?.length ?? 0;
+  const isThisWeek = week.getTime() === weekStart(today).getTime();
+  const weekPay = totalIncome(pays ?? [], entries, week, weekEnd).total;
 
   return (
     <Screen title="Work" subtitle="Jobs, clients, hours and income">
@@ -101,7 +107,7 @@ export default function WorkScreen() {
           const job = jobById.get(entry.jobId);
           const start = new Date(entry.startsAt);
           const estimate = payById.get(entry.id);
-          const amount = estimate !== undefined ? formatMoney(estimate) : entry.fixedAmount !== null ? formatMoney(entry.fixedAmount) : null;
+          const amount = estimate !== undefined ? formatMoney(estimate, currency) : entry.fixedAmount !== null ? formatMoney(entry.fixedAmount, currency) : null;
           return (
             <Pressable
               key={entry.id}
@@ -157,7 +163,7 @@ export default function WorkScreen() {
               <AppText>{job.name}</AppText>
               <AppText variant="caption" muted>
                 {job.kind === 'client' ? 'Client' : 'Employer'} · {PAY_TYPE_LABELS[job.payType]}
-                {job.baseRate ? ` · ${formatMoney(job.baseRate)}${job.payType === 'hourly' ? ' an hour' : ''}` : ''}
+                {job.baseRate ? ` · ${formatMoney(job.baseRate, currency)}${job.payType === 'hourly' ? ' an hour' : ''}` : ''}
               </AppText>
             </View>
           </Pressable>
@@ -176,27 +182,28 @@ export default function WorkScreen() {
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <AppText variant="subtitle">Income estimate</AppText>
+          <AppText variant="subtitle">{showTax ? 'Estimated taxable income' : 'Estimated gross income'}</AppText>
           {showIncome ? null : <TierBadge tier="plus" />}
         </View>
         {!showIncome ? (
-          <AppText muted>Plus shows expected pay per job, per day and per pay period, with weekend, night and holiday rates.</AppText>
+          <AppText muted>Plus shows your expected gross income, with weekend, night and holiday rates. In Australia and the United States it also shows your estimated taxable income, tax and income after tax.</AppText>
         ) : !pays ? (
           <AppText muted>Working it out…</AppText>
         ) : (
           <>
             <View style={{ flexDirection: 'row', gap: theme.spacing.xl }}>
-              <Stat label="Today" value={formatMoney(totalIncome(pays, entries, today, addDays(today, 1)).total)} />
-              <Stat label="This week" value={formatMoney(totalIncome(pays, entries, week, weekEnd).total)} />
+              <Stat label="Gross today" value={formatMoney(totalIncome(pays, entries, today, addDays(today, 1)).total, currency)} />
+              <Stat label={isThisWeek ? 'Gross this week' : 'Gross that week'} value={formatMoney(weekPay, currency)} />
             </View>
             {periods.map(({ job, period }) => (
               <AppText key={job.id} variant="caption" muted>
-                {job.name}: {formatMoney(totalIncome(pays.filter((p) => p.jobId === job.id), entries, period.start, period.end).total)} this pay period
+                {job.name}: {formatMoney(totalIncome(pays.filter((p) => p.jobId === job.id), entries, period.start, period.end).total, currency)} this pay period
               </AppText>
             ))}
             <AppText variant="caption" muted>
-              Estimates before tax, from your rates and the hours logged. Check your payslip for what you are actually paid.
+              Gross income, before tax, from your rates and the hours logged. Check your payslip for what you are actually paid.
             </AppText>
+            <TaxEstimate weekEnd={addDays(weekStart(today), 7)} weekPay={isThisWeek ? weekPay : 0} />
           </>
         )}
       </Card>

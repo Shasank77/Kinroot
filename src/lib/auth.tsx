@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { FriendlyError } from '@/data/types';
 
+import { clearMoneySettings } from './moneySettings';
 import { clearPhoneSettings } from './phoneCalendar';
 import { supabase } from './supabase';
 
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async signOut() {
         await clearPhoneSettings().catch(() => undefined);
+        await clearMoneySettings().catch(() => undefined);
         await supabase?.auth.signOut();
       },
     }),

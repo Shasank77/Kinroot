@@ -7,12 +7,14 @@ import { PLANS } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { groupByDay } from '@/domain/timeline';
 import { payPeriodFor } from '@/domain/work';
+import { currencySymbol } from '@/domain/moneySettings';
 import { scheduleBriefNotifications } from '@/lib/notifications';
 
 import {
   useIncome,
   useJobs,
   useMembers,
+  useMoney,
   useMyHousehold,
   useMyPlan,
   useRoutines,
@@ -47,6 +49,7 @@ export function useDayBriefs(): DayBrief[] | undefined {
   const jobList = isAdult ? jobs.data : [];
 
   // Work from the earliest pay period start, so income so far adds up.
+  const { currency } = useMoney();
   const periods = (jobList ?? []).map((job) => ({ job, period: payPeriodFor(today, job.payCycle, job.payCycleAnchor) }));
   const workFrom = new Date(Math.min(from.getTime(), ...periods.map((p) => p.period.start.getTime())));
   const work = useWorkEntries(workFrom, to);
@@ -95,6 +98,7 @@ export function useDayBriefs(): DayBrief[] | undefined {
         jobs: jobList,
         // Income and the shopping list are only known for today.
         incomeThisPeriod: index === 0 ? income : undefined,
+        incomeSymbol: currencySymbol(currency),
         upcoming: upcomingList
           .map((u) => ({ ...u, daysAway: u.daysAway - index }))
           .filter((u) => u.daysAway >= 0),

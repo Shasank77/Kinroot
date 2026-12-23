@@ -2,7 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { JobForm } from '@/components/work/JobForm';
 import { AppText, Button, Card, Screen } from '@/components/ui';
-import { errorText, useArchiveJob, useJobs, useRateRules, useSaveJob } from '@/data/hooks';
+import { errorText, useArchiveJob, useJobs, useMoney, useRateRules, useSaveJob } from '@/data/hooks';
 import { jobDraftToInput, jobToDraft, ratesToRules, rulesToRates } from '@/domain/workInput';
 import { confirm } from '@/lib/confirm';
 import { useTheme } from '@/theme';
@@ -11,15 +11,16 @@ export default function EditJobScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const jobs = useJobs();
+  const { currency, settings } = useMoney();
   const save = useSaveJob();
   const archive = useArchiveJob();
   const job = jobs.data?.find((j) => j.id === id);
   const rates = useRateRules(id ? [id] : []);
 
-  if (!job || !rates.data) {
+  if (!job || !rates.data || !settings) {
     return (
       <Screen>
-        <AppText muted>{jobs.isLoading || rates.isLoading ? 'Loading…' : 'This job is no longer in your list.'}</AppText>
+        <AppText muted>{jobs.isLoading || rates.isLoading || !settings ? 'Loading…' : 'This job is no longer in your list.'}</AppText>
       </Screen>
     );
   }
@@ -28,7 +29,7 @@ export default function EditJobScreen() {
     <Screen>
       <Stack.Screen options={{ title: job.name }} />
       <JobForm
-        initial={jobToDraft(job)}
+        initial={{ ...jobToDraft(job), currency }}
         initialRates={rulesToRates(rates.data.get(job.id) ?? [])}
         submitLabel="Save"
         busy={save.isPending}

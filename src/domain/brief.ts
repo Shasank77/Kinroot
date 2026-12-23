@@ -23,6 +23,8 @@ export interface BriefInput {
   jobs: Job[];
   /** Plus: estimated income so far this pay period, across jobs. */
   incomeThisPeriod?: number;
+  /** Currency symbol for the income, A$ unless given. */
+  incomeSymbol?: string;
   upcoming: UpcomingItem[];
   shoppingToBuy: number;
 }
@@ -107,7 +109,7 @@ export function buildBrief(input: BriefInput): Brief {
   if (full && input.incomeThisPeriod !== undefined) {
     sections.push({
       heading: 'Income so far',
-      lines: [`About A$${input.incomeThisPeriod.toFixed(0)} this pay period, before tax.`],
+      lines: [`About ${input.incomeSymbol ?? 'A$'}${input.incomeThisPeriod.toFixed(0)} this pay period, before tax.`],
     });
   }
 
