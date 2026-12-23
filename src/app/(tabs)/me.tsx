@@ -1,8 +1,8 @@
 import { View } from 'react-native';
 
+import { BriefSettings } from '@/components/brief/BriefSettings';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { useMyHousehold } from '@/data/hooks';
-import { formatTime } from '@/domain/time';
 import { formatPrice, PLANS, TRIAL_DAYS, type PlanId } from '@/domain/plans';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/theme';
@@ -20,13 +20,7 @@ export default function MeScreen() {
         <AppText muted>{sampleMode ? 'Sample mode: nothing is saved.' : session?.user.email}</AppText>
         {!sampleMode ? <Button label="Sign out" variant="secondary" onPress={signOut} /> : null}
       </Card>
-      <Card>
-        <AppText variant="subtitle">Morning brief</AppText>
-        <AppText muted>
-          {me && !me.briefEnabled ? 'Turned off.' : `Every day at ${formatTime(me?.briefTime ?? '06:00')}.`} You can
-          change the time or turn it off.
-        </AppText>
-      </Card>
+      {me ? <BriefSettings key={me.id} me={me} /> : null}
       <Card>
         <AppText variant="subtitle">Plans</AppText>
         <AppText variant="caption" muted>

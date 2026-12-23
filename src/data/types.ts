@@ -25,6 +25,8 @@ export interface Member {
   birthday: string | null;
   briefTime: string; // HH:MM
   briefEnabled: boolean;
+  /** HH:MM for an evening look at tomorrow, or null when off. */
+  eveningBriefTime: string | null;
 }
 
 export type DependentKind = Exclude<MemberKind, 'adult'>;
@@ -36,7 +38,7 @@ export interface NewDependent {
   birthday: string | null;
 }
 
-export type MemberPatch = Partial<Pick<Member, 'name' | 'kind' | 'colour' | 'birthday' | 'briefTime' | 'briefEnabled'>>;
+export type MemberPatch = Partial<Pick<Member, 'name' | 'kind' | 'colour' | 'birthday' | 'briefTime' | 'briefEnabled' | 'eveningBriefTime'>>;
 
 export interface NewHousehold {
   name: string;

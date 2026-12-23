@@ -8,6 +8,8 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - App foundation, pull request #1 (23 Dec 2026).
 
 ### Added
+- Morning brief on Today: your work, the household's plans and, on Plus, who you're helping, birthdays this week, income so far and the shopping list (23 Dec 2026).
+- Brief reminders on the phone at your chosen time, plus an optional evening look at tomorrow, set in Me (23 Dec 2026).
 - Birthdays and yearly events: a Coming up list on the Family tab with ages and a countdown, highlighted a week ahead (23 Dec 2026).
 - Shared shopping list: quick add with quantities, grouped by aisle, tick off, who added what, and clear ticked items (23 Dec 2026).
 - Live sync: changes from anyone in the household appear on other phones through Supabase Realtime (23 Dec 2026).

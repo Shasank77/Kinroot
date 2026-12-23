@@ -5,7 +5,7 @@ Nothing here is needed to run the app on sample data. Each account below is need
 | Account | Needed for | Status |
 | --- | --- | --- |
 | Supabase project | Sign-in, database, live sync, morning brief jobs | To do |
-| Expo account | Cloud builds (EAS Build) and push notifications | To do |
+| Expo account | Cloud builds (EAS Build) and server push notifications (the brief itself uses local notifications and needs no account) | To do |
 | Google Cloud project | Google sign-in and Google Calendar | To do |
 | Apple Developer Program | iPhone builds, Apple sign-in, App Store | To do |
 | Google Play Console | Android release | To do |

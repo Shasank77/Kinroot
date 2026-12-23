@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { BriefCard } from '@/components/brief/BriefCard';
 import { TimelineList } from '@/components/calendar/TimelineList';
 import { AppText, Button, Card, ChoiceChips, MemberChips, Screen } from '@/components/ui';
-import { errorText, useMembers, useMyHousehold, useTimeline } from '@/data/hooks';
+import { useDayBriefs } from '@/data/brief';
+import { errorText, useMembers, useMyHousehold, useMyPlan, useTimeline } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { addDays, startOfDay } from '@/domain/recurrence';
-import { formatTime } from '@/domain/time';
+import { PLANS } from '@/domain/plans';
 import { filterByMember, formatDayLabel, groupByDay } from '@/domain/timeline';
 import { useTheme } from '@/theme';
 
@@ -19,6 +21,8 @@ export default function TodayScreen() {
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
   const [person, setPerson] = useState<string[]>([]);
   const me = useMyHousehold().data?.me;
+  const plan = useMyPlan().data ?? 'free';
+  const dayBriefs = useDayBriefs();
   const memberQuery = useMembers();
   const members = useMemo(() => memberQuery.data ?? [], [memberQuery.data]);
 
@@ -36,14 +40,12 @@ export default function TodayScreen() {
 
   return (
     <Screen title="Today" subtitle="Your morning brief and the household's day">
-      <Card style={{ backgroundColor: theme.colours.primary, borderColor: theme.colours.primary }}>
-        <AppText variant="caption" colour={theme.colours.primaryText}>
-          MORNING BRIEF
-        </AppText>
-        <AppText colour={theme.colours.primaryText}>
-          Your brief will show here each morning at {formatTime(me?.briefTime ?? '06:00')}.
-        </AppText>
-      </Card>
+      <BriefCard
+        brief={dayBriefs?.[0]?.brief}
+        enabled={me?.briefEnabled ?? true}
+        briefTime={me?.briefTime ?? '06:00'}
+        full={PLANS[plan].tier !== 'free'}
+      />
 
       <ChoiceChips<View_>
         label="Show"

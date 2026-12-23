@@ -2,6 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 
+import { useBriefNotifications } from '@/data/brief';
 import { useMyHousehold } from '@/data/hooks';
 import { useLiveHousehold } from '@/data/live';
 import { useAuth } from '@/lib/auth';
@@ -24,6 +25,7 @@ export default function TabLayout() {
   const { ready, session, sampleMode } = useAuth();
   const myHousehold = useMyHousehold();
   useLiveHousehold(myHousehold.data?.household.id);
+  useBriefNotifications();
 
   // With a backend: sign in first, then create or join a household.
   if (!sampleMode) {

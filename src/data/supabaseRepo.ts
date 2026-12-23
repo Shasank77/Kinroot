@@ -22,6 +22,7 @@ interface MemberRow {
   birthday: string | null;
   brief_time: string;
   brief_enabled: boolean;
+  evening_brief_time: string | null;
 }
 
 interface HouseholdRow {
@@ -163,7 +164,7 @@ function workRow(input: WorkEntryInput) {
   };
 }
 
-const MEMBER_COLUMNS = 'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled';
+const MEMBER_COLUMNS = 'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time';
 
 export function toMember(row: MemberRow): Member {
   return {
@@ -176,6 +177,7 @@ export function toMember(row: MemberRow): Member {
     birthday: row.birthday,
     briefTime: row.brief_time.slice(0, 5),
     briefEnabled: row.brief_enabled,
+    eveningBriefTime: row.evening_brief_time?.slice(0, 5) ?? null,
   };
 }
 
@@ -191,6 +193,7 @@ function toRow(patch: MemberPatch): Record<string, unknown> {
   if (patch.birthday !== undefined) row.birthday = patch.birthday;
   if (patch.briefTime !== undefined) row.brief_time = patch.briefTime;
   if (patch.briefEnabled !== undefined) row.brief_enabled = patch.briefEnabled;
+  if (patch.eveningBriefTime !== undefined) row.evening_brief_time = patch.eveningBriefTime;
   return row;
 }
 
