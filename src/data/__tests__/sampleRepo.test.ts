@@ -244,4 +244,20 @@ describe('sample tasks', () => {
     expect(await repo.listWorkouts('m1', from, to)).toEqual([]);
     expect(await repo.getHealthDay('m1', '2026-12-24')).toEqual({ energy: null, habits: [] });
   });
+
+  it('starts challenges on Pro only, and takes back phone minutes with the health data', async () => {
+    const input = { title: 'Walk', goalMinutes: 100, startsOn: '2026-12-20', endsOn: '2026-12-26' };
+    await expect(createSampleRepo().saveChallenge('h1', 'm1', null, input)).rejects.toThrow('part of Pro');
+    const repo = createSampleRepo({ plan: 'pro', empty: true });
+    await repo.saveChallenge('h1', 'm1', null, input);
+    const [{ id }] = await repo.listChallenges('h1', '2026-12-26');
+    expect(await repo.listChallenges('h1', '2026-12-27')).toEqual([]);
+    await repo.addChallengeMinutes({ householdId: 'h1', challengeId: id, memberId: 'm3', addedBy: 'm1', onDate: '2026-12-21', minutes: 20 });
+    await repo.setAutoMinutes(id, 'm1', '2026-12-21', 30);
+    await repo.setAutoMinutes(id, 'm1', '2026-12-21', 45);
+    const minutes = async () => (await repo.listChallenges('h1', '2026-12-20'))[0].minutes.map((m) => [m.memberId, m.minutes, m.source]);
+    expect(await minutes()).toEqual([['m3', 20, 'manual'], ['m1', 45, 'auto']]);
+    await repo.deleteHealthData('m1');
+    expect(await minutes()).toEqual([['m3', 20, 'manual']]);
+  });
 });

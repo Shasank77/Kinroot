@@ -3,6 +3,7 @@ import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
 import { ACCESS_PRESETS, matchingAccess, type MemberAccess, type PermissionLevel } from '@/domain/access';
 import type { EventInput } from '@/domain/eventInput';
 import type { Activity, ActivityInput, Routine } from '@/domain/family';
+import type { Challenge, ChallengeMinutes } from '@/domain/challenges';
 import type { EnergyLevel, Habit, Workout } from '@/domain/health';
 import { normaliseInviteCode } from '@/domain/memberInput';
 import type { MemberKind } from '@/domain/members';
@@ -191,6 +192,35 @@ function workRow(input: WorkEntryInput) {
     fixed_amount: input.fixedAmount,
     status: input.status,
     notes: input.notes,
+  };
+}
+
+interface ChallengeRow {
+  id: string;
+  title: string;
+  goal_minutes: number;
+  starts_on: string;
+  ends_on: string;
+  challenge_minutes: { id: string; member_id: string; on_date: string; minutes: number; source: ChallengeMinutes['source'] }[];
+}
+
+const CHALLENGE_COLUMNS =
+  'id, title, goal_minutes, starts_on, ends_on, challenge_minutes (id, member_id, on_date, minutes, source)';
+
+export function toChallenge(row: ChallengeRow): Challenge {
+  return {
+    id: row.id,
+    title: row.title,
+    goalMinutes: row.goal_minutes,
+    startsOn: row.starts_on,
+    endsOn: row.ends_on,
+    minutes: row.challenge_minutes.map((m) => ({
+      id: m.id,
+      memberId: m.member_id,
+      onDate: m.on_date,
+      minutes: m.minutes,
+      source: m.source,
+    })),
   };
 }
 
@@ -905,6 +935,52 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
             .from('energy_checks')
             .upsert({ household_id: householdId, member_id: memberId, on_date: onDate, level: energy }, { onConflict: 'member_id,on_date' })
         : await client.from('energy_checks').delete().eq('member_id', memberId).eq('on_date', onDate);
+      if (error) throw friendly(error);
+    },
+
+    async listChallenges(householdId, endingFrom) {
+      const { data, error } = await client
+        .from('challenges')
+        .select(CHALLENGE_COLUMNS)
+        .eq('household_id', householdId)
+        .gte('ends_on', endingFrom)
+        .order('ends_on');
+      if (error) throw friendly(error);
+      return (data as ChallengeRow[]).map(toChallenge);
+    },
+
+    async saveChallenge(householdId, createdBy, id, input) {
+      const row = { title: input.title, goal_minutes: input.goalMinutes, starts_on: input.startsOn, ends_on: input.endsOn };
+      const { error } = id
+        ? await client.from('challenges').update(row).eq('id', id)
+        : await client.from('challenges').insert({ ...row, household_id: householdId, created_by: createdBy });
+      if (error) throw friendly(error);
+    },
+
+    async deleteChallenge(id) {
+      const { error } = await client.from('challenges').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async addChallengeMinutes(input) {
+      const { error } = await client.from('challenge_minutes').insert({
+        household_id: input.householdId,
+        challenge_id: input.challengeId,
+        member_id: input.memberId,
+        added_by: input.addedBy,
+        on_date: input.onDate,
+        minutes: input.minutes,
+      });
+      if (error) throw friendly(error);
+    },
+
+    async deleteChallengeMinutes(id) {
+      const { error } = await client.from('challenge_minutes').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async setAutoMinutes(challengeId, memberId, onDate, minutes) {
+      const { error } = await client.rpc('set_auto_minutes', { cid: challengeId, mid: memberId, day: onDate, amount: minutes });
       if (error) throw friendly(error);
     },
 

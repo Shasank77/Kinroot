@@ -20,7 +20,12 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.kinroot.app"
+      "package": "com.kinroot.app",
+      "permissions": [
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_SLEEP",
+        "android.permission.health.READ_EXERCISE"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -48,6 +53,23 @@
         {
           "calendarPermission": "Kinroot shows events from your phone calendars on your Today timeline. They stay on your phone.",
           "remindersPermission": false
+        }
+      ],
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "background": false,
+          "NSHealthShareUsageDescription": "Kinroot shows your steps, sleep and active minutes to you on the Health tab. They stay on this phone unless you choose to add your active minutes to a family challenge.",
+          "NSHealthUpdateUsageDescription": "Kinroot doesn't add anything to Apple Health."
+        }
+      ],
+      "react-native-health-connect",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
         }
       ]
     ],

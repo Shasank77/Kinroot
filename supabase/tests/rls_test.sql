@@ -950,6 +950,83 @@ do $$ begin
        + (select count(*) from public.habit_checks) + (select count(*) from public.quiet_windows) = 0, 'all health data goes';
 end $$;
 
+-- Family challenges: everyone sees them, editors on Pro start them.
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+select id as hol from public.members where user_id = auth.uid() and household_id = :'ht' \gset
+select set_config('test.hol', :'hol', false), set_config('test.ht', :'ht', false);
+reset role;
+update public.app_settings set free_access_until = now() - interval '1 day';
+set role authenticated;
+do $$ begin
+  begin
+    insert into public.challenges (household_id, title, goal_minutes, starts_on, ends_on, created_by)
+    values (current_setting('test.ht')::uuid, 'Free try', 100, current_date - 2, current_date + 4, current_setting('test.hol')::uuid);
+    raise exception 'expected starting a challenge to need Pro';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.app_settings set free_access_until = now() + interval '1 day';
+set role authenticated;
+insert into public.challenges (household_id, title, goal_minutes, starts_on, ends_on, created_by)
+  values (:'ht', 'Move together', 100, current_date - 2, current_date + 4, :'hol') returning id as ch \gset
+select set_config('test.ch', :'ch', false);
+insert into public.challenge_minutes (challenge_id, household_id, member_id, on_date, minutes, added_by)
+  values (:'ch', :'ht', :'will', current_date, 20, :'hol');
+do $$ begin
+  begin
+    insert into public.challenge_minutes (challenge_id, household_id, member_id, on_date, minutes, added_by)
+    values (current_setting('test.ch')::uuid, current_setting('test.ht')::uuid, current_setting('test.hol')::uuid, current_date - 3, 20, current_setting('test.hol')::uuid);
+    raise exception 'expected no minutes before the challenge starts';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.set_auto_minutes(current_setting('test.ch')::uuid, current_setting('test.will')::uuid, current_date, 30);
+    raise exception 'expected no phone minutes for someone else';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Will can only see activities, so he adds his own minutes and nobody else's.
+update public.members set can_schedules = 'view' where id = :'will';
+select set_config('request.jwt.claim.sub', 'd2222222-2222-2222-2222-222222222222', false);
+do $$
+declare
+  ch uuid := current_setting('test.ch'); ht uuid := current_setting('test.ht');
+  will uuid := current_setting('test.will'); hol uuid := current_setting('test.hol');
+begin
+  assert (select count(*) from public.challenges where id = ch) = 1, 'everyone sees the challenge';
+  insert into public.challenge_minutes (challenge_id, household_id, member_id, on_date, minutes, added_by) values (ch, ht, will, current_date, 15, will);
+  begin
+    insert into public.challenge_minutes (challenge_id, household_id, member_id, on_date, minutes, added_by) values (ch, ht, hol, current_date, 15, will);
+    raise exception 'expected Will to add only his own minutes';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.set_auto_minutes(ch, will, current_date, 30);
+    raise exception 'expected phone minutes to need My Health';
+  exception when insufficient_privilege then null;
+  end;
+  update public.challenges set goal_minutes = 10 where id = ch;
+  delete from public.challenges where id = ch;
+  assert (select goal_minutes from public.challenges where id = ch) = 100, 'only editors change a challenge';
+
+  insert into public.health_settings (member_id, household_id) values (will, ht);
+  perform public.set_auto_minutes(ch, will, current_date, 30);
+  perform public.set_auto_minutes(ch, will, current_date, 40);
+  assert (select array_agg(minutes) from public.challenge_minutes where source = 'auto') = array[40], 'one phone total a day';
+  delete from public.health_settings;
+  assert (select count(*) from public.challenge_minutes where source = 'auto') = 0, 'phone minutes go with the health data';
+  assert (select sum(minutes) from public.challenge_minutes) = 35, 'typed minutes stay';
+end $$;
+
+-- Another household sees nothing.
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select count(*) from public.challenges where household_id = current_setting('test.ht')::uuid)
+       + (select count(*) from public.challenge_minutes where household_id = current_setting('test.ht')::uuid) = 0, 'challenges stay in the household';
+end $$;
+
 reset role;
 
 select 'All Kinroot RLS tests passed' as result;

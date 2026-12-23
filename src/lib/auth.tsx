@@ -7,6 +7,7 @@ import { sendCodeMessage } from '@/domain/signIn';
 import { clearMoneySettings } from './moneySettings';
 import { clearPendingSetup } from './pendingSetup';
 import { clearPhoneSettings } from './phoneCalendar';
+import { clearPhoneHealthChoices } from './phoneHealth';
 import { unregisterForPush } from './push';
 import { supabase } from './supabase';
 
@@ -83,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signOut() {
         await clearPendingSetup().catch(() => undefined);
         await clearPhoneSettings().catch(() => undefined);
+        await clearPhoneHealthChoices().catch(() => undefined);
         await unregisterForPush().catch(() => undefined);
         await clearMoneySettings().catch(() => undefined);
         await supabase?.auth.signOut();

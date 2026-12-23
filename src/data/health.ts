@@ -16,9 +16,11 @@ import {
   type WorkoutInput,
 } from '@/domain/health';
 import { routinesForDay } from '@/domain/family';
+import { NO_PHONE_HEALTH, type PhoneHealthChoices } from '@/domain/phoneHealth';
 import { planIncludes } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { TimelineItem } from '@/domain/timeline';
+import { clearPhoneHealthChoices, loadPhoneHealthChoices, phoneHealth, savePhoneHealthChoices } from '@/lib/phoneHealth';
 
 import { useMyHousehold, useMyPlan, useRoutines, useWorkEntries } from './hooks';
 import { useRepo } from './RepoProvider';
@@ -26,6 +28,9 @@ import { useRepo } from './RepoProvider';
 /** How many nights ahead sleep is worked out, for muting. */
 const NIGHTS = 14;
 const NONE: Interval[] = [];
+const PHONE_CHOICES_KEY = ['phone', 'health', 'choices'];
+/** How often steps are read again while the tab is open. */
+const PHONE_REFRESH = 5 * 60_000;
 
 /** Null until the person turns My Health on. */
 export function useHealthSettings() {
@@ -59,10 +64,16 @@ export function useDeleteHealthData() {
   const me = useMyHousehold().data?.me;
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => repo.deleteHealthData(me!.id),
+    mutationFn: async () => {
+      // First, so nothing from the phone is added again afterwards.
+      await clearPhoneHealthChoices();
+      await repo.deleteHealthData(me!.id);
+    },
     onSuccess: () => {
       // Drop it from this phone's saved copy too.
       client.removeQueries({ queryKey: ['health'] });
+      client.setQueryData(PHONE_CHOICES_KEY, NO_PHONE_HEALTH);
+      client.invalidateQueries({ queryKey: ['challenges'] });
       return client.invalidateQueries({ queryKey: ['health'] });
     },
   });
@@ -204,4 +215,45 @@ export function useBusyTimes(items: TimelineItem[] | undefined, from: Date, days
     helpingTimes(day, routinesForDay(routines, day).flatMap((r) => r.items), me.id),
   );
   return [...busyTimes(items, me.id), ...helping];
+}
+
+/** Whether this phone has Apple Health or Health Connect to read. */
+export function useHealthStore() {
+  return useQuery({ queryKey: ['phone', 'health', 'store'], queryFn: () => phoneHealth.store() });
+}
+
+export function usePhoneHealthChoices() {
+  return useQuery({ queryKey: PHONE_CHOICES_KEY, queryFn: loadPhoneHealthChoices });
+}
+
+/** Saves on this phone only. */
+export function useSavePhoneHealthChoices() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (patch: Partial<PhoneHealthChoices>) => {
+      const next = { ...(await loadPhoneHealthChoices()), ...patch };
+      await savePhoneHealthChoices(next);
+      return next;
+    },
+    onSuccess: (next) => {
+      client.setQueryData(PHONE_CHOICES_KEY, next);
+      return client.invalidateQueries({ queryKey: ['phone', 'health', 'day'] });
+    },
+  });
+}
+
+/** Steps, sleep and active minutes for a day, read on the phone and never saved. Part of Pro, and off until turned on. */
+export function usePhoneHealthDay(day: Date, wanted = true) {
+  const plan = useMyPlan().data;
+  const choices = usePhoneHealthChoices().data;
+  const settings = useHealthSettings().data;
+  const on = wanted && !!choices?.enabled && !!settings && planIncludes(plan ?? 'free', 'pro');
+  const query = useQuery({
+    queryKey: ['phone', 'health', 'day', toDateText(day)],
+    queryFn: () => phoneHealth.read(day),
+    enabled: on,
+    refetchInterval: PHONE_REFRESH,
+  });
+  const loading = !plan || !choices || settings === undefined || (on && !query.data);
+  return { on, loading, day: on ? query.data : undefined };
 }

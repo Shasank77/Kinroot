@@ -1,10 +1,11 @@
 import { ACCESS_PRESETS, matchingAccess, type MemberAccess } from '@/domain/access';
 import { toDateText, type EventInput } from '@/domain/eventInput';
+import type { Challenge } from '@/domain/challenges';
 import type { Activity, Routine, RoutineCheck } from '@/domain/family';
 import type { HealthDay, HealthSettings, Workout } from '@/domain/health';
 import type { RateRule } from '@/domain/pay';
 import type { ShoppingItem } from '@/domain/shopping';
-import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, type PlanId } from '@/domain/plans';
+import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, planIncludes, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { FamilyTask, Notice } from '@/domain/tasks';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
@@ -75,6 +76,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   let notices: Notice[] = options.empty ? [] : [{ id: 'n1', title: 'Priya gave you a task', body: 'Book the car service' }];
   let healthSettings: HealthSettings | null = null;
   let workouts: Workout[] = [];
+  let challenges: Challenge[] = options.empty ? [] : sampleChallenges(new Date());
   const healthDays = new Map<string, HealthDay>();
   let shopping: ShoppingItem[] = options.empty ? [] : sampleShopping();
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string; access: MemberAccess }>();
@@ -406,6 +408,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       healthSettings = null;
       workouts = [];
       healthDays.clear();
+      challenges = challenges.map((c) => ({ ...c, minutes: c.minutes.filter((m) => m.source !== 'auto') }));
     },
     async listWorkouts(memberId, from, to) {
       return workouts
@@ -423,6 +426,33 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     },
     async deleteWorkout(id) {
       workouts = workouts.filter((w) => w.id !== id);
+    },
+    async listChallenges(_householdId, endingFrom) {
+      return challenges.filter((c) => c.endsOn >= endingFrom).sort((a, b) => a.endsOn.localeCompare(b.endsOn));
+    },
+    async saveChallenge(_householdId, _createdBy, id, input) {
+      if (!id && !planIncludes(plan, 'pro')) throw new FriendlyError('Starting a family challenge is part of Pro.');
+      challenges = id
+        ? challenges.map((c) => (c.id === id ? { ...c, ...input } : c))
+        : [...challenges, { ...input, id: `x${nextId++}`, minutes: [] }];
+    },
+    async deleteChallenge(id) {
+      challenges = challenges.filter((c) => c.id !== id);
+    },
+    async addChallengeMinutes({ challengeId, memberId, onDate, minutes }) {
+      const row = { id: `x${nextId++}`, memberId, onDate, minutes, source: 'manual' as const };
+      challenges = challenges.map((c) => (c.id === challengeId ? { ...c, minutes: [...c.minutes, row] } : c));
+    },
+    async deleteChallengeMinutes(id) {
+      challenges = challenges.map((c) => ({ ...c, minutes: c.minutes.filter((m) => m.id !== id) }));
+    },
+    async setAutoMinutes(challengeId, memberId, onDate, minutes) {
+      const row = { id: `x${nextId++}`, memberId, onDate, minutes, source: 'auto' as const };
+      challenges = challenges.map((c) => {
+        if (c.id !== challengeId) return c;
+        const others = c.minutes.filter((m) => !(m.source === 'auto' && m.memberId === memberId && m.onDate === onDate));
+        return { ...c, minutes: minutes > 0 ? [...others, row] : others };
+      });
     },
     async getHealthDay(_memberId, onDate) {
       return healthDays.get(onDate) ?? { energy: null, habits: [] };
@@ -528,6 +558,22 @@ function sampleTasks(today: Date): FamilyTask[] {
     { ...base, id: 't1', title: 'Tidy the lounge before Nan comes', dueOn: toDateText(today), dueTime: '17:00', memberIds: ['m1', 'm2', 'm4'], createdBy: 'm1' },
     { ...base, id: 't2', title: 'Wrap the presents', dueOn: toDateText(addDays(today, 1)), memberIds: ['m2', 'm3'], createdBy: 'm1' },
     { ...base, id: 't3', title: 'Book the car service', dueOn: null, memberIds: ['m1'], createdBy: 'm2' },
+  ];
+}
+
+/** Halfway through a week, with everyone but the pet taking part. */
+function sampleChallenges(today: Date): Challenge[] {
+  const day = (n: number) => toDateText(addDays(today, n));
+  const row = (id: string, memberId: string, n: number, minutes: number) => ({ id, memberId, onDate: day(n), minutes, source: 'manual' as const });
+  return [
+    {
+      id: 'c1',
+      title: 'Move together',
+      goalMinutes: 560,
+      startsOn: day(-3),
+      endsOn: day(3),
+      minutes: [row('cm1', 'm1', -3, 30), row('cm2', 'm2', -2, 45), row('cm3', 'm3', -2, 60), row('cm4', 'm4', -1, 50), row('cm5', 'm3', -1, 40), row('cm6', 'm1', -1, 25)],
+    },
   ];
 }
 

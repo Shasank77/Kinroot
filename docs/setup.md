@@ -77,6 +77,15 @@ Being given a task sends a push to the person's phones. Until this is set up, ne
 
 Leave "Enhanced security for push notifications" off in Expo: the database sends without an access token.
 
+### Steps and sleep from the phone
+
+Reading Apple Health and Health Connect is built into the app itself, so it needs a new build. It doesn't work in a browser or in Expo Go.
+
+1. **Android:** run the Android test build again and install it. Android 14 and later have Health Connect built in; on older phones install it from Google Play. Connect an app that records steps or sleep to it, then open Health in Kinroot and press Connect Health Connect.
+2. **iPhone:** needs the Apple Developer Program. The build turns on HealthKit for the app.
+3. **Before the Google Play release:** fill in the health apps declaration in Play Console for steps, sleep and exercise. Google has to approve it.
+4. **Before either store release:** the privacy policy must say what health information Kinroot reads and saves.
+
 ## Later
 
 Google Cloud, Apple, Google Play, RevenueCat and Stripe setup steps will be added here when those features are built.

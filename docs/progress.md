@@ -7,6 +7,8 @@ Newest first. The live progress report and work tracker are kept in the Kinroot 
 **Done**
 - Health tab for adults: workout gaps (B16), weekly workouts, energy tap, habits (N27) and the sleep window (N26, Plus). Migration `20261224040000_health.sql`, with SQL tests that nobody else, the primary holder included, can read or change any of it.
 - The person agrees before anything is saved, and can delete it all from the tab.
+- Steps, sleep and active minutes from Apple Health and Health Connect (B42, Pro), read on the phone only. Checked with stand-in data; not yet run on a phone.
+- Family challenges on active minutes (B43, Pro to start). Migration `20261224050000_family_challenges.sql`, with SQL tests.
 
 **Not covered**
 - Nap times: routine steps have no end time, so a nap doesn't count as a gap.
@@ -14,7 +16,7 @@ Newest first. The live progress report and work tracker are kept in the Kinroot 
 
 **Next**
 - The privacy policy page needs to say that Kinroot saves health information, before this goes to the stores.
-- Steps and sleep from the phone, and family challenges.
+- Make a new Android build and test Health Connect on a real phone. iPhone needs the Apple Developer Program. See [setup.md](setup.md).
 
 ## 23 Dec 2026: Family tasks
 
