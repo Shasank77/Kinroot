@@ -5,6 +5,7 @@ import { errorText, useAccountDeletionPreview, useDeleteMyAccount } from '@/data
 import { deletionMessage } from '@/domain/account';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
+import { DELETE_ACCOUNT_URL, openPage } from '@/lib/links';
 import { useTheme } from '@/theme';
 
 /** Me tab: delete your account and data for good (needed for the app stores too). */
@@ -34,10 +35,17 @@ export function DeleteAccountCard() {
       <AppText variant="subtitle">Delete account</AppText>
       <AppText muted>
         Deletes your profile and your own data straight away. Shared plans stay for the other adults in your household.
-        If you are the last adult, the whole household is deleted.
+        If you’re the primary account holder, another adult takes over; if no other adult is left, the whole household is
+        deleted.
       </AppText>
       {remove.error ? <AppText colour={theme.colours.danger}>{errorText(remove.error)}</AppText> : null}
       {preview.error ? <AppText colour={theme.colours.danger}>{errorText(preview.error)}</AppText> : null}
+      <Button
+        label="More about deleting your account"
+        variant="secondary"
+        accessibilityRole="link"
+        onPress={() => openPage(DELETE_ACCOUNT_URL)}
+      />
       <Button label="Delete account" variant="danger" loading={remove.isPending || preview.isFetching} onPress={start} />
     </Card>
   );
