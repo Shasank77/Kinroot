@@ -13,10 +13,11 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
 
 ### Changed
-- The Health tab is hidden until its release, so the app has four tabs: Today, Work, Family and Me. The primary account holder can give someone no work times, which hides their Work tab, and Family hides for someone who can see none of the calendar, activities, routines or shopping list (their tasks show on Today). The Family plan card shows the price per person (24 Dec 2026).
+- The primary account holder can give someone no work times, which hides their Work tab, and Family hides for someone who can see none of the calendar, activities, routines or shopping list (their tasks show on Today). The Family plan card shows the price per person (24 Dec 2026).
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Health tab for adults, private to each person: free gaps for a 20 to 45 minute workout around shifts, sleep and family plans, added in one tap; this week's workouts with "2 of 3 done"; a High, Steady or Low energy tap, where Low suggests a 15 minute walk or stretch; water, stretch and sleep habits; and, on Plus, a sleep window that moves around shifts and can mute task alerts and hold the morning brief until you wake. You turn it on yourself and can delete everything in it (24 Dec 2026).
 - Manage users under Me: the primary account holder sets, for each person, No access, Own only, View or Edit for the calendar, activities, routines, tasks, shopping list, work times and people. The database enforces it. Family access is now view only for activities and routines, apart from ticking steps you help with (23 Dec 2026).
 - Family tasks: assign a task to one or more people under Family, with an optional date, time and notes. Each person with a sign-in gets a notification, and the task shows in their day and week brief until someone ticks it off. Push to the phone needs the Expo setup in docs/setup.md (23 Dec 2026).
 - The people involved show as avatars in their colours beside tasks, routine steps and activities on the Family tab (23 Dec 2026).

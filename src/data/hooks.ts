@@ -8,6 +8,7 @@ import { toDateText, type EventInput } from '@/domain/eventInput';
 import type { Permissions } from '@/domain/access';
 import type { ActivityInput, RoutineInput } from '@/domain/family';
 import { addDays, startOfDay } from '@/domain/recurrence';
+import { workoutsToItems } from '@/domain/health';
 import type { ShoppingItem } from '@/domain/shopping';
 import { phoneEventsToItems, type PhoneCalendarSettings } from '@/domain/phoneCalendar';
 import type { FamilyTask, TaskInput } from '@/domain/tasks';
@@ -197,6 +198,12 @@ export function useTimeline(from: Date, to: Date) {
   const activities = useActivities();
   const me = useMyHousehold().data?.me;
   const phone = usePhoneEvents(from, to);
+  // The person's own workouts. The timeline still shows if they can't be loaded.
+  const workouts = useQuery({
+    queryKey: ['health', 'workouts', me?.id, from.getTime(), to.getTime()],
+    queryFn: () => repo.listWorkouts(me!.id, from, to),
+    enabled: me?.kind === 'adult',
+  }).data;
   const items =
     events.data && busy.data && members.data && activities.data
       ? sortTimeline([
@@ -210,6 +217,7 @@ export function useTimeline(from: Date, to: Date) {
           ...(me && phone.events && phone.calendars
             ? phoneEventsToItems(phone.events, phone.calendars, me.id, me.colour)
             : []),
+          ...(me && workouts ? workoutsToItems(workouts, me.colour) : []),
         ])
       : undefined;
   return {

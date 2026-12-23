@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { buildBrief, buildWeekBrief, planBriefNotifications, type Brief, type BriefInput, type DayBrief } from '@/domain/brief';
 import { routinesForDay } from '@/domain/family';
+import { muteDuringSleep } from '@/domain/health';
 import { totalIncome } from '@/domain/pay';
 import { PLANS } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
@@ -11,6 +12,7 @@ import { payPeriodFor } from '@/domain/work';
 import { currencySymbol } from '@/domain/moneySettings';
 import { scheduleBriefNotifications } from '@/lib/notifications';
 
+import { useQuietWindows } from './health';
 import {
   useIncome,
   useJobs,
@@ -138,9 +140,14 @@ export function useBrief(view: 'day' | 'week', from: Date): Brief | undefined {
 export function useBriefNotifications(): void {
   const me = useMyHousehold().data?.me;
   const days = useDayBriefs();
+  // Undefined while the sleep windows load, so a brief is never planned into someone's sleep.
+  const quiet = useQuietWindows();
   const planned =
-    me && days
-      ? planBriefNotifications(days, { enabled: me.briefEnabled, morning: me.briefTime, evening: me.eveningBriefTime }, new Date())
+    me && days && quiet
+      ? muteDuringSleep(
+          planBriefNotifications(days, { enabled: me.briefEnabled, morning: me.briefTime, evening: me.eveningBriefTime }, new Date()),
+          quiet,
+        )
       : undefined;
   // Only reschedule when what would be shown actually changes.
   const signature = planned?.map((p) => `${p.identifier}|${p.at.getTime()}|${p.body}`).join('\n');

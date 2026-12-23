@@ -12,6 +12,7 @@ Kinroot follows the Kinroot system design doc. This page records how the code is
 - **Phone calendars**: `src/lib/phoneCalendar.ts` reads the phone's calendars with expo-calendar (read only). `src/domain/phoneCalendar.ts` turns events into timeline items of kind `phone` for the signed-in person. They are merged in `useTimeline`, never sent to Supabase and left out of the offline cache.
 - **Tax estimate**: `src/domain/tax.ts` holds the Australian and US rates by tax year and works out taxable income, tax and after-tax income from logged pay. Add new rates there each year (Australia by 1 July, US by 1 January). Location, currency and tax details are in `src/domain/moneySettings.ts`, saved on the device by `src/lib/moneySettings.ts` and cleared on sign-out.
 - **Morning brief**: `src/domain/brief.ts` builds the brief from the day's timeline, routines, the person's work, income, birthdays and shopping, and plans the phone notifications. `src/data/brief.ts` gathers that data for the day or week picked on Today, and for today and the next 7 days for notifications; `src/lib/notifications.ts` schedules local notifications (identifiers start with `kinroot-brief-`, so other notifications are never touched). The `briefs` table stays for a later server-sent brief.
+- **My Health**: `src/domain/health.ts` finds workout gaps (`findWorkoutGaps`) and sleep windows (`sleepWindows`) on the device from the person's timeline, routines and shifts. Workouts are merged into that person's own timeline in `useTimeline` as kind `workout`. With muting on, `useSyncQuietWindows` saves the next 14 sleep windows to `quiet_windows`, `private.push_notification()` sends nothing during them, and `muteDuringSleep` moves the phone's own brief reminders.
 - **Tasks and push**: assigning a task writes a row in `notifications` for each newly assigned person with a sign-in (`private.notify_task_people()`), and `private.push_notification()` sends it to their registered `devices` through Expo's push service with pg_net. The task's title and due time pass through Expo, Apple and Google to reach the phone. `src/lib/push.ts` registers the phone and takes it off the list on sign-out; `NoticesCard` shows unread notifications on Today, with or without push.
 
 ## Database
@@ -33,6 +34,7 @@ Each household has a **primary account holder** (the adult who made it, until th
 | Shopping | Shopping: View | Shopping: Edit |
 | Tasks | Tasks: View; anyone assigned a task, at every level | Tasks: Edit; anyone keeps tasks only for themselves, and people assigned can tick (`private.sees_tasks()`, `private.edits_tasks()`) |
 | Jobs, pay rates, work entries | Only the person they belong to | Only that person |
+| My Health: settings, workouts, energy, habits, quiet times | Only the person they belong to, never the primary holder | Only that person, adults only. Nothing saves until they turn My Health on (`health_settings`), and deleting that row deletes the rest |
 | Work times on the timeline | Work times: View, through `household_busy_blocks()` (times and colour only); Own only sees their own; None hides the Work tab and blocks adding or changing jobs and work entries | Nobody directly |
 | Invites | Whoever made it, and the primary holder | People: Edit, never giving more than they have, when the primary holder is on the Family plan or the launch offer is on (Free, Plus and Pro are for one person); only the primary holder invites with full access. An invite can carry an email address, and `my_invites()` shows it to whoever signs in with that address |
 | Calendar connections and tokens | Owner (tokens: server only) | Owner |
@@ -42,4 +44,4 @@ When someone deletes their account (`delete_my_account()`), their own data and p
 
 Plan limits are enforced twice: in the app (`src/domain/plans.ts`) for a friendly message, and in the database (`plan_limits` table and triggers) so they hold even if the app is bypassed. A Jest test keeps the two in step.
 
-Later migrations add the tables for later features (job costs, invoices, chores, fitness, and the tax helper in version 2).
+Later migrations add the tables for later features (job costs, invoices, chores, and the tax helper in version 2).

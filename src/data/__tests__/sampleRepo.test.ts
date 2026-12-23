@@ -229,4 +229,19 @@ describe('sample tasks', () => {
     await repo.markNoticesRead(notices.map((n) => n.id));
     expect(await repo.listNotices('m1')).toEqual([]);
   });
+
+  it('keeps health off until it is turned on, and deletes it all when turned off', async () => {
+    const repo = createSampleRepo();
+    const from = new Date(Date.now() - 8 * 86_400_000);
+    const to = new Date(Date.now() + 8 * 86_400_000);
+    expect(await repo.getHealthSettings('m1')).toBeNull();
+    await repo.saveHealthSettings('h1', 'm1', { bedtime: '22:30', sleepMinutes: 480, muteWhileAsleep: false });
+    expect((await repo.listWorkouts('m1', from, to)).length).toBeGreaterThan(0);
+    await repo.setEnergy('h1', 'm1', '2026-12-24', 'low');
+    await repo.setHabit('h1', 'm1', '2026-12-24', 'water', true);
+    expect(await repo.getHealthDay('m1', '2026-12-24')).toEqual({ energy: 'low', habits: ['water'] });
+    await repo.deleteHealthData('m1');
+    expect(await repo.listWorkouts('m1', from, to)).toEqual([]);
+    expect(await repo.getHealthDay('m1', '2026-12-24')).toEqual({ energy: null, habits: [] });
+  });
 });

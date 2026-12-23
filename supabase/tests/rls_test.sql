@@ -888,6 +888,68 @@ do $$ begin
   assert (select count(*) from public.jobs where name = 'Paper round') = 1, 'with her own work times, Pia adds a job';
 end $$;
 
+-- My Health is private to the person, also from the primary account holder.
+select set_config('request.jwt.claim.sub', 'd2222222-2222-2222-2222-222222222222', false);
+select id as will from public.members where name = 'Will' \gset
+do $$ begin
+  begin
+    insert into public.workouts (household_id, member_id, title, starts_at, ends_at)
+    select household_id, id, 'Too soon', now(), now() + interval '30 minutes' from public.members where name = 'Will';
+    raise exception 'expected nothing to save before My Health is on';
+  exception when foreign_key_violation then null;
+  end;
+end $$;
+insert into public.health_settings (member_id, household_id, mute_while_asleep) values (:'will', :'ht', true);
+insert into public.workouts (household_id, member_id, title, starts_at, ends_at)
+  values (:'ht', :'will', 'Run', now(), now() + interval '30 minutes');
+insert into public.energy_checks (household_id, member_id, on_date, level) values (:'ht', :'will', '2026-12-24', 'low');
+insert into public.habit_checks (household_id, member_id, on_date, habit) values (:'ht', :'will', '2026-12-24', 'water');
+select public.set_quiet_windows(:'will', jsonb_build_array(
+  jsonb_build_object('starts_at', now() - interval '1 hour', 'ends_at', now() + interval '7 hours')));
+select public.set_quiet_windows(:'will', jsonb_build_array(
+  jsonb_build_object('starts_at', now() - interval '2 hours', 'ends_at', now() + interval '6 hours')));
+do $$ begin
+  assert (select count(*) from public.quiet_windows) = 1, 'new quiet times replace the old ones';
+end $$;
+
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+select set_config('test.will', :'will', false);
+do $$ begin
+  assert (select count(*) from public.health_settings) = 0, 'the primary holder sees no health settings';
+  assert (select count(*) from public.workouts) = 0, 'the primary holder sees no workouts';
+  assert (select count(*) from public.energy_checks) = 0, 'the primary holder sees no energy checks';
+  assert (select count(*) from public.habit_checks) = 0, 'the primary holder sees no habits';
+  assert (select count(*) from public.quiet_windows) = 0, 'the primary holder sees no sleep times';
+  delete from public.workouts;
+  perform public.set_quiet_windows(current_setting('test.will')::uuid, '[]');
+  begin
+    insert into public.energy_checks (household_id, member_id, on_date, level)
+    select household_id, id, '2026-12-25', 'high' from public.members where name = 'Will';
+    raise exception 'expected the primary holder to be blocked from writing someone''s health';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform private.is_quiet_now(current_setting('test.will')::uuid);
+    raise exception 'expected nobody to be able to ask when someone sleeps';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- A task given during someone's sleep still leaves its notice.
+insert into public.tasks (household_id, title, member_ids) values (:'ht', 'While Will sleeps', array[:'will'::uuid]);
+select set_config('request.jwt.claim.sub', 'd2222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert exists (select 1 from public.notifications where body = 'While Will sleeps'), 'the notice waits on Today';
+  assert (select count(*) from public.workouts) = 1 and (select count(*) from public.quiet_windows) = 1, 'nobody else changed Will''s health';
+end $$;
+
+-- Turning it off deletes everything in it.
+delete from public.health_settings;
+do $$ begin
+  assert (select count(*) from public.workouts) + (select count(*) from public.energy_checks)
+       + (select count(*) from public.habit_checks) + (select count(*) from public.quiet_windows) = 0, 'all health data goes';
+end $$;
+
 reset role;
 
 select 'All Kinroot RLS tests passed' as result;

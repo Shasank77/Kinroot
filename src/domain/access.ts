@@ -4,6 +4,8 @@
  * The database holds the same rules (20261223110000_member_permissions.sql).
  */
 
+import type { MemberKind } from './members';
+
 /** Each level includes the ones before it. */
 export type PermissionLevel = 'none' | 'own' | 'view' | 'edit';
 
@@ -200,18 +202,17 @@ export function normaliseEmail(value: string): string | null {
 
 export type TabName = 'index' | 'work' | 'family' | 'health' | 'me';
 
-/** Health waits for a later release, so its tab stays hidden for now. */
-export const HEALTH_TAB_READY = false;
-
 /**
  * Which tabs to show this person. Today and Me always show. Work hides when
  * the primary account holder gave them no work times; Family hides when they
  * can see none of the calendar, activities, routines or shopping list (their
- * tasks then show on Today). The primary account holder sees every tab.
+ * tasks then show on Today). Health is for adults, and nobody else can turn it
+ * off, because only they see what is in it. The primary account holder sees
+ * every tab.
  */
-export function visibleTabs(member: { permissions: Permissions } | null | undefined, isPrimary: boolean): Set<TabName> {
-  const tabs = new Set<TabName>(['index', 'work', 'family', 'me']);
-  if (HEALTH_TAB_READY) tabs.add('health');
+export function visibleTabs(member: { kind: MemberKind; permissions: Permissions } | null | undefined, isPrimary: boolean): Set<TabName> {
+  const tabs = new Set<TabName>(['index', 'work', 'family', 'health', 'me']);
+  if (member && member.kind !== 'adult') tabs.delete('health');
   if (!member || isPrimary) return tabs;
   if (!can(member, 'workTimes', 'own')) tabs.delete('work');
   const seesFamily =

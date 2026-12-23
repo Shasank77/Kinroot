@@ -2,6 +2,20 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 24 Dec 2026: My Health
+
+**Done**
+- Health tab for adults: workout gaps (B16), weekly workouts, energy tap, habits (N27) and the sleep window (N26, Plus). Migration `20261224040000_health.sql`, with SQL tests that nobody else, the primary holder included, can read or change any of it.
+- The person agrees before anything is saved, and can delete it all from the tab.
+
+**Not covered**
+- Nap times: routine steps have no end time, so a nap doesn't count as a gap.
+- Quiet times are worked out by the app for the next 14 days, so muting stops if the app isn't opened for longer than that.
+
+**Next**
+- The privacy policy page needs to say that Kinroot saves health information, before this goes to the stores.
+- Steps and sleep from the phone, and family challenges.
+
 ## 23 Dec 2026: Family tasks
 
 **Done**

@@ -1,6 +1,7 @@
 import { ACCESS_PRESETS, matchingAccess, type MemberAccess } from '@/domain/access';
 import { toDateText, type EventInput } from '@/domain/eventInput';
 import type { Activity, Routine, RoutineCheck } from '@/domain/family';
+import type { HealthDay, HealthSettings, Workout } from '@/domain/health';
 import type { RateRule } from '@/domain/pay';
 import type { ShoppingItem } from '@/domain/shopping';
 import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, type PlanId } from '@/domain/plans';
@@ -72,6 +73,9 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   let checks: RoutineCheck[] = [];
   let tasks: FamilyTask[] = options.empty ? [] : sampleTasks(new Date());
   let notices: Notice[] = options.empty ? [] : [{ id: 'n1', title: 'Priya gave you a task', body: 'Book the car service' }];
+  let healthSettings: HealthSettings | null = null;
+  let workouts: Workout[] = [];
+  const healthDays = new Map<string, HealthDay>();
   let shopping: ShoppingItem[] = options.empty ? [] : sampleShopping();
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string; access: MemberAccess }>();
 
@@ -391,6 +395,47 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async markNoticesRead(ids) {
       notices = notices.filter((n) => !ids.includes(n.id));
     },
+    async getHealthSettings() {
+      return healthSettings;
+    },
+    async saveHealthSettings(_householdId, memberId, settings) {
+      if (!healthSettings && !options.empty) workouts = sampleWorkouts(memberId, new Date());
+      healthSettings = settings;
+    },
+    async deleteHealthData() {
+      healthSettings = null;
+      workouts = [];
+      healthDays.clear();
+    },
+    async listWorkouts(memberId, from, to) {
+      return workouts
+        .filter((w) => w.memberId === memberId && new Date(w.startsAt) < to && new Date(w.endsAt) > from)
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    },
+    async getWorkout(id) {
+      return workouts.find((w) => w.id === id) ?? null;
+    },
+    async saveWorkout(_householdId, memberId, id, input) {
+      if (id && !workouts.some((w) => w.id === id)) throw new FriendlyError('That workout no longer exists.');
+      const workout: Workout = { ...input, memberId, id: id ?? `x${nextId++}` };
+      workouts = id ? workouts.map((w) => (w.id === id ? workout : w)) : [...workouts, workout];
+      return workout;
+    },
+    async deleteWorkout(id) {
+      workouts = workouts.filter((w) => w.id !== id);
+    },
+    async getHealthDay(_memberId, onDate) {
+      return healthDays.get(onDate) ?? { energy: null, habits: [] };
+    },
+    async setEnergy(_householdId, memberId, onDate, energy) {
+      healthDays.set(onDate, { ...(await this.getHealthDay(memberId, onDate)), energy });
+    },
+    async setHabit(_householdId, memberId, onDate, habit, done) {
+      const day = await this.getHealthDay(memberId, onDate);
+      const others = day.habits.filter((h) => h !== habit);
+      healthDays.set(onDate, { ...day, habits: done ? [...others, habit] : others });
+    },
+    async saveQuietWindows() {},
     async listShoppingLists(householdId) {
       return household && household.id === householdId ? [{ id: 'l1', name: 'Shopping', store: null }] : [];
     },
@@ -484,6 +529,22 @@ function sampleTasks(today: Date): FamilyTask[] {
     { ...base, id: 't2', title: 'Wrap the presents', dueOn: toDateText(addDays(today, 1)), memberIds: ['m2', 'm3'], createdBy: 'm1' },
     { ...base, id: 't3', title: 'Book the car service', dueOn: null, memberIds: ['m1'], createdBy: 'm2' },
   ];
+}
+
+/** One done and one planned this week, never on today, so today shows a free gap. */
+function sampleWorkouts(memberId: string, today: Date): Workout[] {
+  const day = startOfDay(today);
+  const sinceMonday = (day.getDay() + 6) % 7;
+  const list: Workout[] = [];
+  if (sinceMonday > 0) {
+    const past = addDays(day, -1);
+    list.push({ id: 'x1', memberId, title: 'Run', startsAt: at(past, 18), endsAt: at(past, 18, 30), doneAt: at(past, 18, 30) });
+  }
+  if (sinceMonday < 6) {
+    const next = addDays(day, 1);
+    list.push({ id: 'x2', memberId, title: 'Strength', startsAt: at(next, 17), endsAt: at(next, 17, 30), doneAt: null });
+  }
+  return list;
 }
 
 function sampleShopping(): ShoppingItem[] {

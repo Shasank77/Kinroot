@@ -9,10 +9,11 @@ interface TimelineListProps {
   memberName(id: string): string | undefined;
   onOpenEvent(id: string): void;
   onOpenActivity?: (id: string) => void;
+  onOpenWorkout?: (id: string) => void;
   emptyText?: string;
 }
 
-export function TimelineList({ items, memberName, onOpenEvent, onOpenActivity, emptyText = 'Nothing planned.' }: TimelineListProps) {
+export function TimelineList({ items, memberName, onOpenEvent, onOpenActivity, onOpenWorkout, emptyText = 'Nothing planned.' }: TimelineListProps) {
   const theme = useTheme();
   if (items.length === 0) return <AppText muted>{emptyText}</AppText>;
   return (
@@ -25,6 +26,7 @@ export function TimelineList({ items, memberName, onOpenEvent, onOpenActivity, e
           item.kind === 'event' && names.length ? names.join(', ') : null,
           item.kind === 'activity' && item.helperId ? `${memberName(item.helperId) ?? 'Someone'} helps` : null,
           item.kind === 'phone' ? item.source : null,
+          item.kind === 'workout' ? 'Only you see this' : null,
         ]
           .filter(Boolean)
           .join(' · ');
@@ -48,7 +50,9 @@ export function TimelineList({ items, memberName, onOpenEvent, onOpenActivity, e
           ? () => onOpenEvent(item.eventId!)
           : item.activityId && onOpenActivity
             ? () => onOpenActivity(item.activityId!)
-            : null;
+            : item.workoutId && onOpenWorkout
+              ? () => onOpenWorkout(item.workoutId!)
+              : null;
         return open ? (
           <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.title}, ${time}`} onPress={open}>
             {content}
