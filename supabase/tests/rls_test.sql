@@ -85,6 +85,8 @@ select public.join_household('TEENLEO1', 'Leo');
 do $$ begin
   update public.members set colour = '#0EA5E9' where name = 'Leo';
   assert (select colour from public.members where name = 'Leo') = '#0EA5E9', 'a teen can edit their own details';
+  update public.members set brief_time = '06:45', evening_brief_time = '20:00' where name = 'Leo';
+  assert (select evening_brief_time from public.members where name = 'Leo') = '20:00', 'a teen can set their own brief times';
   begin
     update public.members set kind = 'kid' where name = 'Leo';
     raise exception 'expected a teen to be blocked from changing their kind';

@@ -2,6 +2,19 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 23 Dec 2026: Morning brief
+
+**Done**
+- Morning brief (M4) at the top of Today, built on the phone from the household's own data, so it needs no server job and works without a connection to the brief service. Free shows your work and the household's plans. Plus and Pro add who you are helping (activities and routine steps), birthdays and events this week, income so far this pay period, and the shopping list count.
+- Phone reminders: local notifications for the next 8 days at each person's brief time (default 6:00 am), rescheduled whenever plans or settings change. Only Kinroot's own brief notifications are replaced.
+- Evening look at tomorrow (N3, folded into M4): an optional evening time in Me. Migration `20261223030000_evening_brief.sql` adds `members.evening_brief_time`.
+- Me tab: turn reminders on or off, set the morning time and the optional evening time (typed like "6:30 am" or "18:30"). Saving asks the phone for permission to notify; if it is blocked, the brief still shows on Today. The web shows the brief on Today only.
+- Tests: 101 Jest tests and an SQL check that people set their own brief times.
+
+**Next**
+- Push notifications from the server (F9) for helper and birthday reminders, which need an Expo account and push keys.
+- Offline mode and conflict rules for live sync (rest of F8).
+
 ## 23 Dec 2026: Birthdays, shopping list and live sync
 
 **Done**

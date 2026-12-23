@@ -36,6 +36,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         birthday: null,
         briefTime: '06:00',
         briefEnabled: true,
+        eveningBriefTime: null,
       }));
   if (!options.empty) {
     const mia = members.find((m) => m.id === 'm3');
@@ -90,6 +91,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
           birthday: null,
           briefTime: '06:00',
           briefEnabled: true,
+          eveningBriefTime: null,
         },
       ];
       return household.id;
@@ -108,6 +110,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         birthday: null,
         briefTime: '06:00',
         briefEnabled: true,
+        eveningBriefTime: null,
       };
       members.push(member);
       return invite.householdId;
@@ -130,6 +133,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         birthday: input.birthday,
         briefTime: '06:00',
         briefEnabled: true,
+        eveningBriefTime: null,
       };
       members.push(member);
       return member;

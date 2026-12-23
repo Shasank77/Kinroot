@@ -13,6 +13,7 @@ describe('supabase mapping', () => {
         birthday: '2023-04-09',
         brief_time: '06:00:00',
         brief_enabled: true,
+        evening_brief_time: '19:30:00',
       }),
     ).toEqual({
       id: 'a',
@@ -24,6 +25,7 @@ describe('supabase mapping', () => {
       birthday: '2023-04-09',
       briefTime: '06:00',
       briefEnabled: true,
+      eveningBriefTime: '19:30',
     });
   });
 

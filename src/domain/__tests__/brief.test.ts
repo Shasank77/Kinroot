@@ -1,0 +1,136 @@
+import { buildBrief, planBriefNotifications, type BriefInput } from '../brief';
+
+const d = (h: number, m = 0) => new Date(2026, 11, 23, h, m);
+
+const input: BriefInput = {
+  tier: 'plus',
+  meId: 'sam',
+  names: new Map([
+    ['sam', 'Sam'],
+    ['priya', 'Priya'],
+    ['mia', 'Mia'],
+    ['biscuit', 'Biscuit'],
+  ]),
+  items: [
+    {
+      key: 'a',
+      kind: 'activity',
+      title: 'Mia: Swimming',
+      start: d(16),
+      end: d(16, 45),
+      allDay: false,
+      memberIds: ['mia', 'sam'],
+      colour: '#F59E0B',
+      activityId: 'a1',
+      helperId: 'sam',
+    },
+    { key: 'e', kind: 'event', title: 'Dinner with Nan', start: d(18, 30), end: null, allDay: false, memberIds: [], colour: '#64748B', eventId: 'e1' },
+    { key: 'w', kind: 'work', title: 'Sam at work', start: d(12), end: d(16), allDay: false, memberIds: ['sam'], colour: '#0F766E' },
+  ],
+  routines: [
+    {
+      id: 'r',
+      householdId: 'h',
+      memberId: 'biscuit',
+      name: 'Feeding',
+      daysOfWeek: [3],
+      active: true,
+      items: [
+        { id: 'i2', atTime: '18:00', title: 'Evening walk', helperMemberId: 'sam' },
+        { id: 'i1', atTime: '07:00', title: 'Breakfast', helperMemberId: 'priya' },
+      ],
+    },
+  ],
+  myWork: [
+    {
+      id: 'w1',
+      jobId: 'cafe',
+      memberId: 'sam',
+      kind: 'shift',
+      startsAt: d(12).toISOString(),
+      endsAt: d(16).toISOString(),
+      breakMinutes: 30,
+      fixedAmount: null,
+      status: 'planned',
+      notes: null,
+    },
+  ],
+  jobs: [
+    {
+      id: 'cafe',
+      householdId: 'h',
+      memberId: 'sam',
+      name: 'Corner Cafe',
+      kind: 'employer',
+      payType: 'hourly',
+      baseRate: 30,
+      currency: 'AUD',
+      payCycle: 'weekly',
+      payCycleAnchor: null,
+      colour: '#0F766E',
+    },
+  ],
+  incomeThisPeriod: 412.5,
+  upcoming: [{ key: 'b', title: "Mia's birthday", date: new Date(2026, 11, 28), daysAway: 5, remindNow: true, memberId: 'mia', age: 3 }],
+  shoppingToBuy: 7,
+};
+
+describe('morning brief', () => {
+  it('builds the full brief on Plus', () => {
+    const brief = buildBrief(input);
+    expect(brief.headline).toBe("1 work entry, 2 household plans, helping with 2, Mia's birthday in 5 days");
+    expect(brief.sections.map((s) => s.heading)).toEqual([
+      'Your work',
+      'Household today',
+      'You are helping with',
+      'Birthdays and events this week',
+      'Income so far',
+      'Shopping',
+    ]);
+    expect(brief.sections[0].lines).toEqual(['12:00 pm to 4:00 pm: Corner Cafe']);
+    expect(brief.sections[1].lines[0]).toBe('4:00 pm: Mia: Swimming (Sam helps)');
+    expect(brief.sections[2].lines).toEqual(['4:00 pm: Mia: Swimming', '6:00 pm: Biscuit, evening walk']);
+    expect(brief.sections[3].lines).toEqual(["In 5 days: Mia's birthday (3)"]);
+    expect(brief.sections[4].lines[0]).toBe('About A$413 this pay period, before tax.');
+  });
+
+  it('keeps the Free brief to the essentials', () => {
+    const brief = buildBrief({ ...input, tier: 'free' });
+    expect(brief.headline).toBe('1 work entry, 2 household plans');
+    expect(brief.sections.map((s) => s.heading)).toEqual(['Your work', 'Household today']);
+    expect(brief.sections[1].lines[0]).toBe('4:00 pm: Mia: Swimming');
+  });
+
+  it('says so when the day is clear', () => {
+    const brief = buildBrief({
+      ...input,
+      items: [],
+      routines: [],
+      myWork: [],
+      upcoming: [],
+      shoppingToBuy: 0,
+      incomeThisPeriod: undefined,
+    });
+    expect(brief.headline).toBe('A clear day. Nothing planned yet.');
+    expect(brief.sections).toEqual([]);
+  });
+});
+
+describe('brief notifications', () => {
+  const day = (n: number, headline: string) => ({ date: new Date(2026, 11, 23 + n), brief: { headline, sections: [] } });
+  const days = [day(0, 'Today stuff'), day(1, 'Tomorrow stuff'), day(2, 'Later stuff')];
+
+  it('plans morning and evening notifications from now on', () => {
+    const planned = planBriefNotifications(days, { enabled: true, morning: '06:00', evening: '20:00' }, new Date(2026, 11, 23, 9));
+    expect(planned.map((p) => [p.identifier, p.at.getHours(), p.body])).toEqual([
+      ['kinroot-brief-evening-2026-12-23', 20, 'Tomorrow stuff'],
+      ['kinroot-brief-morning-2026-12-24', 6, 'Tomorrow stuff'],
+      ['kinroot-brief-evening-2026-12-24', 20, 'Later stuff'],
+      ['kinroot-brief-morning-2026-12-25', 6, 'Later stuff'],
+    ]);
+  });
+
+  it('plans nothing when the brief is off', () => {
+    expect(planBriefNotifications(days, { enabled: false, morning: '06:00', evening: null }, new Date(2026, 11, 23))).toEqual([]);
+  });
+});

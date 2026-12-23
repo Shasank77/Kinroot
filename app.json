@@ -35,6 +35,12 @@
           "resizeMode": "contain",
           "backgroundColor": "#F0FDFA"
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0F766E"
+        }
       ]
     ],
     "experiments": {
