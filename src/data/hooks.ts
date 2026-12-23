@@ -543,3 +543,14 @@ export function useRedeemPromoCode() {
     onSuccess: () => client.invalidateQueries({ queryKey: ['plan'] }),
   });
 }
+
+/** What deleting your account would do, for the warning on the Me tab. */
+export function useAccountDeletionPreview(enabled: boolean) {
+  const repo = useRepo();
+  return useQuery({ queryKey: ['account', 'deletion-preview'], queryFn: () => repo.accountDeletionPreview(), enabled });
+}
+
+export function useDeleteMyAccount() {
+  const repo = useRepo();
+  return useMutation({ mutationFn: () => repo.deleteMyAccount() });
+}

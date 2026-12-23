@@ -25,6 +25,15 @@ interface MemberRow {
   evening_brief_time: string | null;
 }
 
+interface DeletionPreviewRow {
+  household_id: string;
+  household_name: string;
+  deletes_household: boolean;
+  other_adults: number;
+  teens_with_login: number;
+  dependents: number;
+}
+
 interface HouseholdRow {
   id: string;
   name: string;
@@ -393,6 +402,26 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (error) throw friendly(error);
       const row = (data as { plan: PlanId; plan_starts_at: string; plan_ends_at: string }[] | null)?.[0];
       return row ? { plan: row.plan, startsAt: row.plan_starts_at, endsAt: row.plan_ends_at } : null;
+    },
+
+    async accountDeletionPreview() {
+      const { data, error } = await client.rpc('account_deletion_preview');
+      if (error) throw friendly(error);
+      return ((data ?? []) as DeletionPreviewRow[]).map((r) => ({
+        householdId: r.household_id,
+        householdName: r.household_name,
+        deletesHousehold: r.deletes_household,
+        otherAdults: r.other_adults,
+        teensWithLogin: r.teens_with_login,
+        dependents: r.dependents,
+      }));
+    },
+
+    async deleteMyAccount() {
+      const { error } = await client.rpc('delete_my_account');
+      if (error) throw friendly(error);
+      // The login no longer exists, so only the session on this device is left to clear.
+      await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
     },
 
     async listJobs(memberId) {

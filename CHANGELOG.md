@@ -11,6 +11,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
 
 ### Added
+- Delete account under Me: deletes your profile and your own data at once; the household and shared items stay for other adults, and the last adult's deletion removes the whole household, with a warning first (23 Dec 2026).
 - Launch offer: everything free until 31 Jan 2027; promo codes giving 3 months of Pro, redeemed under Me > Your plan; yearly prices for Plus, Pro and Family (23 Dec 2026).
 - Public holiday dates for every state and territory for 2026 and 2027, from the Fair Work Ombudsman, so holiday pay rates work in the income estimate (23 Dec 2026).
 - Phone calendars: show events from the calendars on your phone (Apple, and Google or Outlook accounts on the phone) on Today and in your brief; they stay on the phone (23 Dec 2026).
