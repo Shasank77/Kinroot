@@ -34,7 +34,7 @@ export function TasksCard() {
           people={members.filter((m) => task.memberIds.includes(m.id))}
           now={now}
           canTick={canTickTask(task, me)}
-          canEdit={canEditTask(task, me)}
+          canOpen={canEditTask(task, me) || canTickTask(task, me)}
           onToggle={() => toggle.mutate({ id: task.id, done: !task.doneAt })}
         />
       ))}
@@ -50,11 +50,12 @@ interface TaskRowProps {
   people: Member[];
   now: Date;
   canTick: boolean;
-  canEdit: boolean;
+  /** People on a task open it for their own reminder, even when they can't change it. */
+  canOpen: boolean;
   onToggle(): void;
 }
 
-function TaskRow({ task, people, now, canTick, canEdit, onToggle }: TaskRowProps) {
+function TaskRow({ task, people, now, canTick, canOpen, onToggle }: TaskRowProps) {
   const theme = useTheme();
   const done = !!task.doneAt;
   const names = joinNames(people.map((m) => m.name));
@@ -88,10 +89,10 @@ function TaskRow({ task, people, now, canTick, canEdit, onToggle }: TaskRowProps
         style={{ minWidth: 44, minHeight: 48, justifyContent: 'center', opacity: canTick ? 1 : 0.5 }}>
         <CheckBox on={done} />
       </Pressable>
-      {canEdit ? (
+      {canOpen ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityHint="Opens the task to change it"
+          accessibilityHint="Opens the task"
           onPress={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}
           style={row}>
           {details}

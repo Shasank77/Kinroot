@@ -2,6 +2,16 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 24 Dec 2026: Activity reminders
+
+**Done**
+- Yes or no, and minutes before, on events, activities and tasks with a time. The maker's choice is the start for everyone on it; each person can change their own, also on plans they can only view. Migration `20261224030000_activity_reminders.sql`, with SQL tests.
+- Me has a switch for all activity reminders and the usual time before (15 minutes to begin with).
+
+**Next**
+- Try them on real phones: scheduling is tested in code only.
+- Work shifts and routine steps have no reminders yet.
+
 ## 23 Dec 2026: Family tasks
 
 **Done**

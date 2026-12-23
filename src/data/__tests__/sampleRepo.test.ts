@@ -230,3 +230,16 @@ describe('sample tasks', () => {
     expect(await repo.listNotices('m1')).toEqual([]);
   });
 });
+
+describe('sample reminders', () => {
+  it('keeps one choice per plan', async () => {
+    const repo = createSampleRepo();
+    await repo.setReminder('h1', 'm1', { eventId: 'e1' }, { enabled: true, minutesBefore: 30 });
+    await repo.setReminder('h1', 'm1', { activityId: 'a1' }, { enabled: true, minutesBefore: null });
+    await repo.setReminder('h1', 'm1', { eventId: 'e1' }, { enabled: false, minutesBefore: null });
+    expect(await repo.listReminders('m1')).toEqual([
+      { eventId: null, activityId: 'a1', taskId: null, enabled: true, minutesBefore: null },
+      { eventId: 'e1', activityId: null, taskId: null, enabled: false, minutesBefore: null },
+    ]);
+  });
+});

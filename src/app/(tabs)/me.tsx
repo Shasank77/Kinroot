@@ -5,6 +5,7 @@ import { ManageUsersCard } from '@/components/account/ManageUsersCard';
 import { BriefSettings } from '@/components/brief/BriefSettings';
 import { PhoneCalendarSettings } from '@/components/calendar/PhoneCalendarSettings';
 import { PlansCard } from '@/components/plans/PlansCard';
+import { ReminderSettings } from '@/components/reminders/ReminderSettings';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { useMyHousehold } from '@/data/hooks';
 import { useAuth } from '@/lib/auth';
@@ -13,7 +14,7 @@ export default function MeScreen() {
   const { session, sampleMode, signOut, stopExploring } = useAuth();
   const me = useMyHousehold().data?.me;
   return (
-    <Screen title="Me" subtitle="Your profile, brief time, location, calendars and plan">
+    <Screen title="Me" subtitle="Your profile, brief time, reminders, location, calendars and plan">
       <Card>
         <AppText variant="subtitle">{me?.name ?? 'You'}</AppText>
         <AppText muted>{sampleMode ? 'Sample mode: nothing is saved.' : session?.user.email}</AppText>
@@ -25,6 +26,7 @@ export default function MeScreen() {
       </Card>
       <ManageUsersCard />
       {me ? <BriefSettings key={me.id} me={me} /> : null}
+      {me ? <ReminderSettings key={`reminders-${me.id}`} me={me} /> : null}
       <LocationCard />
       <PhoneCalendarSettings />
       <PlansCard />

@@ -20,13 +20,19 @@ export default function NewTaskScreen() {
   return (
     <Screen>
       <TaskForm
+        isNew
         initial={newTaskDraft(canAssign ? [] : [me.id])}
         members={members}
         canAssign={canAssign}
         submitLabel={canAssign ? 'Assign task' : 'Add task'}
         busy={save.isPending}
         serverError={errorText(save.error)}
-        onSubmit={(draft) => save.mutate({ input: draftToTask(draft, new Date()) }, { onSuccess: () => router.back() })}
+        onSubmit={(draft, reminder) =>
+          save.mutate(
+            { input: { ...draftToTask(draft, new Date()), reminder: reminder.shared }, myReminder: reminder.mine },
+            { onSuccess: () => router.back() },
+          )
+        }
       />
     </Screen>
   );

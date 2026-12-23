@@ -7,6 +7,7 @@ import { normaliseInviteCode } from '@/domain/memberInput';
 import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
+import type { ReminderSetting } from '@/domain/reminders';
 import type { ShoppingItem } from '@/domain/shopping';
 import { DONE_TASK_DAYS, type FamilyTask, type Notice } from '@/domain/tasks';
 import type { CalendarEvent, EventType } from '@/domain/timeline';
@@ -25,6 +26,8 @@ interface MemberRow {
   brief_time: string;
   brief_enabled: boolean;
   evening_brief_time: string | null;
+  reminders_enabled: boolean;
+  reminder_minutes: number;
   access: MemberAccess;
   can_people: PermissionLevel;
   can_calendar: PermissionLevel;
@@ -62,7 +65,21 @@ interface HouseholdRow {
   primary_user_id: string | null;
 }
 
-interface EventRow {
+/** The reminder columns events, activities and tasks share. */
+interface RemindColumns {
+  remind: boolean | null;
+  remind_minutes: number | null;
+}
+
+function toReminder(row: RemindColumns): ReminderSetting | null {
+  return row.remind === null ? null : { enabled: row.remind, minutesBefore: row.remind_minutes };
+}
+
+function remindColumns(reminder: ReminderSetting | null | undefined): RemindColumns {
+  return { remind: reminder?.enabled ?? null, remind_minutes: reminder?.minutesBefore ?? null };
+}
+
+interface EventRow extends RemindColumns {
   id: string;
   household_id: string;
   title: string;
@@ -75,7 +92,7 @@ interface EventRow {
   remind_days_before: number;
 }
 
-const EVENT_COLUMNS = 'id, household_id, title, type, starts_at, ends_at, all_day, repeat_rule, member_ids, remind_days_before';
+const EVENT_COLUMNS = 'id, household_id, title, type, starts_at, ends_at, all_day, repeat_rule, member_ids, remind_days_before, remind, remind_minutes';
 
 export function toEvent(row: EventRow): CalendarEvent {
   return {
@@ -89,6 +106,7 @@ export function toEvent(row: EventRow): CalendarEvent {
     repeatRule: row.repeat_rule,
     memberIds: row.member_ids ?? [],
     remindDaysBefore: row.remind_days_before,
+    reminder: toReminder(row),
   };
 }
 
@@ -102,6 +120,7 @@ function eventRow(input: EventInput) {
     repeat_rule: input.repeatRule,
     member_ids: input.memberIds,
     remind_days_before: input.remindDaysBefore,
+    ...remindColumns(input.reminder),
   };
 }
 
@@ -209,7 +228,7 @@ interface SubscriptionRow {
 }
 
 const MEMBER_COLUMNS =
-  'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time, access, can_people, can_calendar, can_schedules, can_routines, can_tasks, can_shopping, can_work_times';
+  'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time, reminders_enabled, reminder_minutes, access, can_people, can_calendar, can_schedules, can_routines, can_tasks, can_shopping, can_work_times';
 
 export function toMember(row: MemberRow): Member {
   return {
@@ -223,6 +242,8 @@ export function toMember(row: MemberRow): Member {
     briefTime: row.brief_time.slice(0, 5),
     briefEnabled: row.brief_enabled,
     eveningBriefTime: row.evening_brief_time?.slice(0, 5) ?? null,
+    remindersEnabled: row.reminders_enabled,
+    reminderMinutes: row.reminder_minutes,
     access: row.access,
     permissions: {
       people: row.can_people,
@@ -256,6 +277,8 @@ function toRow(patch: MemberPatch): Record<string, unknown> {
   if (patch.briefTime !== undefined) row.brief_time = patch.briefTime;
   if (patch.briefEnabled !== undefined) row.brief_enabled = patch.briefEnabled;
   if (patch.eveningBriefTime !== undefined) row.evening_brief_time = patch.eveningBriefTime;
+  if (patch.remindersEnabled !== undefined) row.reminders_enabled = patch.remindersEnabled;
+  if (patch.reminderMinutes !== undefined) row.reminder_minutes = patch.reminderMinutes;
   return row;
 }
 
@@ -672,6 +695,35 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (error) throw friendly(error);
     },
 
+    async listReminders(memberId) {
+      const { data, error } = await client
+        .from('activity_reminders')
+        .select('event_id, activity_id, task_id, enabled, minutes_before')
+        .eq('member_id', memberId);
+      if (error) throw friendly(error);
+      return (data as { event_id: string | null; activity_id: string | null; task_id: string | null; enabled: boolean; minutes_before: number | null }[]).map((r) => ({
+        eventId: r.event_id,
+        activityId: r.activity_id,
+        taskId: r.task_id,
+        enabled: r.enabled,
+        minutesBefore: r.minutes_before,
+      }));
+    },
+
+    async setReminder(householdId, memberId, target, setting) {
+      const { column, id } =
+        'eventId' in target
+          ? { column: 'event_id', id: target.eventId }
+          : 'activityId' in target
+            ? { column: 'activity_id', id: target.activityId }
+            : { column: 'task_id', id: target.taskId };
+      const { error } = await client.from('activity_reminders').upsert(
+        { household_id: householdId, member_id: memberId, [column]: id, enabled: setting.enabled, minutes_before: setting.minutesBefore },
+        { onConflict: `member_id,${column}` },
+      );
+      if (error) throw friendly(error);
+    },
+
     async listRoutines(householdId) {
       const { data, error } = await client
         .from('routines')
@@ -758,6 +810,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
         due_on: input.dueOn,
         due_time: input.dueTime,
         member_ids: input.memberIds,
+        ...remindColumns(input.reminder),
       };
       const query = id
         ? client.from('tasks').update(row).eq('id', id)
@@ -857,7 +910,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
   };
 }
 
-interface ActivityRow {
+interface ActivityRow extends RemindColumns {
   id: string;
   household_id: string;
   member_id: string;
@@ -870,7 +923,7 @@ interface ActivityRow {
   notes: string | null;
 }
 
-const ACTIVITY_COLUMNS = 'id, household_id, member_id, title, place, starts_at, ends_at, repeat_rule, helper_member_id, notes';
+const ACTIVITY_COLUMNS = 'id, household_id, member_id, title, place, starts_at, ends_at, repeat_rule, helper_member_id, notes, remind, remind_minutes';
 
 export function toActivity(row: ActivityRow): Activity {
   return {
@@ -884,6 +937,7 @@ export function toActivity(row: ActivityRow): Activity {
     repeatRule: row.repeat_rule,
     helperMemberId: row.helper_member_id,
     notes: row.notes,
+    reminder: toReminder(row),
   };
 }
 
@@ -897,12 +951,13 @@ function activityRow(input: ActivityInput) {
     repeat_rule: input.repeatRule,
     helper_member_id: input.helperMemberId,
     notes: input.notes,
+    ...remindColumns(input.reminder),
   };
 }
 
-const TASK_COLUMNS = 'id, household_id, title, notes, due_on, due_time, member_ids, created_by, done_at, done_by';
+const TASK_COLUMNS = 'id, household_id, title, notes, due_on, due_time, member_ids, created_by, done_at, done_by, remind, remind_minutes';
 
-interface TaskRow {
+interface TaskRow extends RemindColumns {
   id: string;
   household_id: string;
   title: string;
@@ -927,6 +982,7 @@ export function toTask(row: TaskRow): FamilyTask {
     createdBy: row.created_by,
     doneAt: row.done_at,
     doneBy: row.done_by,
+    reminder: toReminder(row),
   };
 }
 

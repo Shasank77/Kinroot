@@ -2,11 +2,12 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { can } from '@/domain/access';
 
 import { EventForm } from '@/components/calendar/EventForm';
+import { ReminderCard } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, Screen } from '@/components/ui';
-import { errorText, useDeleteEvent, useEvent, useMembers, useMyHousehold, useUpdateEvent } from '@/data/hooks';
+import { errorText, useDeleteEvent, useEvent, useMembers, useMyHousehold, useSaveEvent } from '@/data/hooks';
 import { draftToEvent, eventToDraft } from '@/domain/eventInput';
 import { describeRule, parseRule } from '@/domain/recurrence';
-import { formatClock } from '@/domain/timeline';
+import { formatClock, isMine } from '@/domain/timeline';
 import { confirm } from '@/lib/confirm';
 import { useTheme } from '@/theme';
 
@@ -16,7 +17,7 @@ export default function EditEventScreen() {
   const me = useMyHousehold().data?.me;
   const members = useMembers().data ?? [];
   const event = useEvent(id);
-  const update = useUpdateEvent();
+  const update = useSaveEvent();
   const remove = useDeleteEvent();
 
   if (!event.data) {
@@ -29,6 +30,17 @@ export default function EditEventScreen() {
 
   const value = event.data;
   const start = new Date(value.startsAt);
+
+  const myReminder = value.allDay ? null : (
+    <ReminderCard
+      target={{ eventId: value.id }}
+      plan={{
+        reminder: value.reminder,
+        repeats: !!value.repeatRule,
+        mine: (meId) => isMine({ kind: 'event', memberIds: value.memberIds }, meId),
+      }}
+    />
+  );
 
   // The database holds the same rule.
   if (!can(me, 'calendar', 'edit')) {
@@ -43,6 +55,7 @@ export default function EditEventScreen() {
           </AppText>
           <AppText muted>{describeRule(parseRule(value.repeatRule))}</AppText>
         </Card>
+        {myReminder}
       </Screen>
     );
   }
@@ -56,13 +69,15 @@ export default function EditEventScreen() {
         </AppText>
       ) : null}
       <EventForm
+        savedReminder={value.reminder}
         initial={eventToDraft(value)}
         members={members}
         submitLabel="Save"
         busy={update.isPending}
         serverError={errorText(update.error)}
-        onSubmit={(draft) => update.mutate({ id: value.id, input: draftToEvent(draft) }, { onSuccess: () => router.back() })}
+        onSubmit={(draft, reminder) => update.mutate({ id: value.id, input: { ...draftToEvent(draft), reminder: reminder.shared } }, { onSuccess: () => router.back() })}
       />
+      {myReminder}
       <Card style={{ gap: theme.spacing.sm }}>
         {remove.error ? (
           <AppText variant="caption" colour={theme.colours.danger}>

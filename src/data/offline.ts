@@ -7,7 +7,7 @@
  */
 
 /** Bump when cached data changes shape, so old caches are dropped. */
-export const CACHE_VERSION = '2';
+export const CACHE_VERSION = '3';
 
 /** How long saved data is kept for offline use. */
 export const CACHE_MAX_AGE = 7 * 24 * 3_600_000;

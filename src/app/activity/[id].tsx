@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { can } from '@/domain/access';
 
 import { ActivityForm } from '@/components/family/ActivityForm';
+import { ReminderCard } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { errorText, useActivities, useDeleteActivity, useMembers, useMyHousehold, useSaveActivity } from '@/data/hooks';
 import { activityDraftToInput, activityToDraft } from '@/domain/activityInput';
@@ -31,6 +32,17 @@ export default function EditActivityScreen() {
   const who = members.find((m) => m.id === activity.memberId)?.name ?? 'Someone';
   const helper = members.find((m) => m.id === activity.helperMemberId)?.name;
 
+  const myReminder = (
+    <ReminderCard
+      target={{ activityId: activity.id }}
+      plan={{
+        reminder: activity.reminder,
+        repeats: !!activity.repeatRule,
+        mine: (meId) => activity.memberId === meId || activity.helperMemberId === meId,
+      }}
+    />
+  );
+
   if (!canEdit) {
     return (
       <Screen>
@@ -43,6 +55,7 @@ export default function EditActivityScreen() {
           {activity.place ? <AppText muted>{activity.place}</AppText> : null}
           <AppText muted>{helper ? `${helper} helps` : 'No helper set'}</AppText>
         </Card>
+        {myReminder}
       </Screen>
     );
   }
@@ -51,13 +64,15 @@ export default function EditActivityScreen() {
     <Screen>
       <Stack.Screen options={{ title: activity.title }} />
       <ActivityForm
+        savedReminder={activity.reminder}
         initial={activityToDraft(activity)}
         members={members}
         submitLabel="Save"
         busy={save.isPending}
         serverError={errorText(save.error)}
-        onSubmit={(draft) => save.mutate({ id: activity.id, input: activityDraftToInput(draft) }, { onSuccess: () => router.back() })}
+        onSubmit={(draft, reminder) => save.mutate({ id: activity.id, input: { ...activityDraftToInput(draft), reminder: reminder.shared } }, { onSuccess: () => router.back() })}
       />
+      {myReminder}
       <Card style={{ gap: theme.spacing.sm }}>
         {remove.error ? <AppText variant="caption" colour={theme.colours.danger}>{errorText(remove.error)}</AppText> : null}
         <Button

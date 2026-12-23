@@ -839,6 +839,75 @@ select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222
 do $$ begin
   assert (select count(*) from public.tasks) = 0, 'tasks stay inside the household';
 end $$;
+-- Activity reminders: Dot (view or own only) sets their own on something they
+-- can't change, nobody else sees it, and it can't cross households.
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+insert into public.events (household_id, title, starts_at, member_ids)
+select :'ht', 'Dentist', '2026-12-28 09:00+11', array_agg(id) from public.members where name in ('Will', 'Dot');
+select id as dentist from public.events where title = 'Dentist' \gset
+select id as will from public.members where name = 'Will' \gset
+select set_config('test.dentist', :'dentist', false), set_config('test.will', :'will', false), set_config('test.ht', :'ht', false);
+select set_config('request.jwt.claim.sub', 'd3333333-3333-3333-3333-333333333333', false);
+insert into public.activity_reminders (household_id, member_id, event_id, enabled, minutes_before)
+select household_id, id, :'dentist', true, 25 from public.members where name = 'Dot';
+insert into public.activity_reminders (household_id, member_id, event_id, enabled, minutes_before)
+select household_id, id, :'dentist', false, null from public.members where name = 'Dot'
+on conflict (member_id, event_id) do update set enabled = excluded.enabled, minutes_before = excluded.minutes_before;
+update public.members set reminders_enabled = false, reminder_minutes = 45 where name = 'Dot';
+do $$ begin
+  assert (select not enabled and minutes_before is null from public.activity_reminders), 'saving again changes the one reminder';
+  assert (select reminder_minutes from public.members where name = 'Dot') = 45, 'people set their own usual time';
+  begin
+    insert into public.activity_reminders (household_id, member_id, event_id, enabled)
+    values (current_setting('test.ht')::uuid, current_setting('test.will')::uuid, current_setting('test.dentist')::uuid, true);
+    raise exception 'expected no reminders for someone else';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.activity_reminders set minutes_before = 2000;
+    raise exception 'expected the longest reminder to be a day';
+  exception when check_violation then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select count(*) from public.activity_reminders) = 0, 'reminders are private to each person';
+end $$;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  begin
+    insert into public.activity_reminders (household_id, member_id, event_id, enabled)
+    select household_id, id, current_setting('test.dentist')::uuid, true from public.members where user_id = auth.uid();
+    raise exception 'expected no reminders on another household''s event';
+  exception when check_violation then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+delete from public.events where title = 'Dentist';
+reset role;
+do $$ begin
+  assert (select count(*) from public.activity_reminders) = 0, 'reminders go with the event';
+end $$;
+set role authenticated;
+
+-- A task's reminder for everyone is set by whoever edits tasks. Dot, who can
+-- only tick it, sets just their own.
+insert into public.tasks (household_id, title, due_on, due_time, member_ids, remind, remind_minutes)
+select :'ht', 'Post the parcel', '2026-12-28', '17:00', array[id], true, 30 from public.members where name = 'Dot';
+select set_config('request.jwt.claim.sub', 'd3333333-3333-3333-3333-333333333333', false);
+do $$ begin
+  begin
+    update public.tasks set remind = false where title = 'Post the parcel';
+    raise exception 'expected only task editors to change the reminder for everyone';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+insert into public.activity_reminders (household_id, member_id, task_id, enabled)
+select t.household_id, m.id, t.id, false from public.tasks t, public.members m where t.title = 'Post the parcel' and m.name = 'Dot';
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+update public.tasks set remind_minutes = 45 where title = 'Post the parcel';
+delete from public.tasks where title = 'Post the parcel';
+
 -- Dot deletes their account: their name comes off tasks and events, and a
 -- task given only to Dot goes with them.
 select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
