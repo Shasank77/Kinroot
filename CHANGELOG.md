@@ -11,6 +11,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
 
 ### Added
+- Kinroot's logo, the K mark (a teal lowercase k with an amber dot on pale mint), as the app icon, Android adaptive and themed icons, splash screen, web favicon and the wordmark on the sign-in screen. Sources are in assets/brand (23 Dec 2026).
 - The household's primary account holder sets what each member can see and do (Full, Family or Own items), and can hand the role to another adult. Invites can be by code or made out to an email address, so the person joins with one tap when they sign in. Sending invites is part of the Family plan; Free, Plus and Pro are for one person (open to everyone during the launch offer) (23 Dec 2026).
 - Delete account under Me: deletes your profile and your own data at once; the household and shared items stay for other adults, and the last adult's deletion removes the whole household, with a warning first (23 Dec 2026).
 - Launch offer: everything free until 31 Jan 2027; promo codes giving 3 months of Pro, redeemed under Me > Your plan; yearly prices for Plus, Pro and Family (23 Dec 2026).

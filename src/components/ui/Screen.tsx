@@ -12,11 +12,13 @@ interface ScreenProps {
   /** Leave out on stack screens, where the navigation header shows the title. */
   title?: string;
   subtitle?: string;
+  /** Shown in place of the title text, such as the Kinroot wordmark. */
+  header?: ReactNode;
   children: ReactNode;
 }
 
 /** A tab screen: title, optional subtitle and scrolling content, centred on wide web screens. */
-export function Screen({ title, subtitle, children }: ScreenProps) {
+export function Screen({ title, subtitle, header, children }: ScreenProps) {
   const theme = useTheme();
   return (
     <SafeAreaView edges={title ? ['top'] : []} style={{ flex: 1, backgroundColor: theme.colours.background }}>
@@ -31,9 +33,11 @@ export function Screen({ title, subtitle, children }: ScreenProps) {
         }}>
         {title ? (
           <View style={{ gap: theme.spacing.xs }}>
-            <AppText variant="display" accessibilityRole="header">
-              {title}
-            </AppText>
+            {header ?? (
+              <AppText variant="display" accessibilityRole="header">
+                {title}
+              </AppText>
+            )}
             {subtitle ? <AppText muted>{subtitle}</AppText> : null}
           </View>
         ) : null}
