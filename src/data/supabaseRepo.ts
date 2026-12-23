@@ -199,6 +199,13 @@ interface PlanRow {
   promo_ends_at: string | null;
 }
 
+interface SubscriptionRow {
+  plan: PlanId;
+  status: 'trialing' | 'active';
+  trial_ends_at: string | null;
+  current_period_ends_at: string | null;
+}
+
 const MEMBER_COLUMNS =
   'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time, access, can_people, can_calendar, can_schedules, can_routines, can_shopping, can_work_times';
 
@@ -492,6 +499,24 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
             ? { plan: row.promo_plan, startsAt: row.promo_starts_at, endsAt: row.promo_ends_at }
             : null,
       };
+    },
+
+    async mySubscription() {
+      // Row-level security returns only the person's own row.
+      const { data, error } = await client
+        .from('subscriptions')
+        .select('plan, status, trial_ends_at, current_period_ends_at')
+        .in('status', ['trialing', 'active'])
+        .maybeSingle();
+      if (error) throw friendly(error);
+      const row = data as SubscriptionRow | null;
+      return row
+        ? {
+            plan: row.plan,
+            status: row.status,
+            endsAt: row.status === 'trialing' ? (row.trial_ends_at ?? row.current_period_ends_at) : row.current_period_ends_at,
+          }
+        : null;
     },
 
     async redeemPromoCode(code) {

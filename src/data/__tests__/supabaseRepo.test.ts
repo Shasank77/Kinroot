@@ -97,3 +97,23 @@ describe('account deletion', () => {
     expect(calls).toEqual(['delete_my_account', 'signOut:local']);
   });
 });
+
+describe('subscription', () => {
+  function clientReturning(row: unknown) {
+    const query = { select: () => query, in: () => query, maybeSingle: async () => ({ data: row, error: null }) };
+    return { from: () => query } as unknown as Parameters<typeof createSupabaseRepo>[0];
+  }
+
+  it('is null when nothing is paid for', async () => {
+    expect(await createSupabaseRepo(clientReturning(null)).mySubscription()).toBeNull();
+  });
+
+  it('shows when a trial ends', async () => {
+    const row = { plan: 'plus', status: 'trialing', trial_ends_at: '2027-02-08T00:00:00Z', current_period_ends_at: null };
+    expect(await createSupabaseRepo(clientReturning(row)).mySubscription()).toEqual({
+      plan: 'plus',
+      status: 'trialing',
+      endsAt: '2027-02-08T00:00:00Z',
+    });
+  });
+});

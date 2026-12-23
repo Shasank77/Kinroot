@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Share } from 'react-native';
 
@@ -49,8 +49,9 @@ export default function InviteScreen() {
           <AppText variant="subtitle">Sharing is part of the Family plan</AppText>
           <AppText>
             Free, Plus and Pro are for one person. With Family, you can invite up to 5 more people, and choose what each of
-            them can see and do. You can see the Family plan under Me.
+            them can see and do.
           </AppText>
+          <Button label="Compare plans" onPress={() => router.push('/plans')} />
         </Card>
       </Screen>
     );
