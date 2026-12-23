@@ -2,6 +2,16 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 23 Dec 2026: Public holiday dates
+
+**Done**
+- Public holidays (D1): migration `20261223040000_public_holidays.sql` loads every state's and territory's 2026 and 2027 public holidays from the Fair Work Ombudsman's lists, including additional days when a holiday falls on a weekend. The income estimate now pays holiday rates for real households, not just the sample.
+- Left out on purpose, because the estimate pays the holiday rate for the whole day: evening-only holidays (Christmas Eve and New Year's Eve in NT, QLD and SA), holidays for part of a state (Royal Queensland Show, and the Hobart Regatta, Hobart Show and Recreation Day in Tasmania), Easter Tuesday in Tasmania, and Victoria's 2027 AFL Grand Final Friday, which isn't set yet.
+- SQL tests check the data loads for all 8 states and territories.
+
+**Next**
+- Add 2028 in a new migration once Fair Work publishes it, and the 2027 AFL Grand Final Friday once it's set.
+
 ## 23 Dec 2026: Phone calendars
 
 **Done**
