@@ -8,7 +8,11 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - App foundation, pull request #1 (23 Dec 2026).
 
 ### Fixed
+- The web build starts again: pages were loading without the app’s scripts, so nothing could be tapped (23 Dec 2026).
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
+
+### Changed
+- On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
 - Me tab links to the privacy policy and the delete account page on gurkstudio.com.au, with the contact email; the Delete account card links to how deleting works and says the primary role passes to another adult (23 Dec 2026).
