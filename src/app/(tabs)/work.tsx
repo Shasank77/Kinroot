@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppText, Button, Card, Screen, TierBadge } from '@/components/ui';
-import { errorText, useAddWork, useJobs, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
+import { errorText, useAddWork, useIncome, useJobs, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
+import { totalIncome } from '@/domain/pay';
 import { canAddJob, planIncludes } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { formatClock, formatDayLabel } from '@/domain/timeline';
@@ -41,6 +42,9 @@ export default function WorkScreen() {
   const loadTo = new Date(Math.max(weekEnd.getTime(), ...periods.map((p) => p.period.end.getTime())));
   const work = useWorkEntries(loadFrom, loadTo);
   const add = useAddWork();
+  const showIncome = planIncludes(plan, 'plus');
+  const pays = useIncome(showIncome ? work.data : undefined, loadFrom, loadTo);
+  const payById = new Map((pays ?? []).map((p) => [p.entryId, p.amount]));
 
   if (me && me.kind !== 'adult') {
     return (
@@ -96,7 +100,8 @@ export default function WorkScreen() {
         {thisWeek.map((entry) => {
           const job = jobById.get(entry.jobId);
           const start = new Date(entry.startsAt);
-          const amount = entry.fixedAmount !== null ? formatMoney(entry.fixedAmount) : null;
+          const estimate = payById.get(entry.id);
+          const amount = estimate !== undefined ? formatMoney(estimate) : entry.fixedAmount !== null ? formatMoney(entry.fixedAmount) : null;
           return (
             <Pressable
               key={entry.id}
@@ -172,9 +177,28 @@ export default function WorkScreen() {
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <AppText variant="subtitle">Income estimate</AppText>
-          {planIncludes(plan, 'plus') ? null : <TierBadge tier="plus" />}
+          {showIncome ? null : <TierBadge tier="plus" />}
         </View>
-        <AppText muted>Expected pay per job, per day and per pay period. Coming in the next update.</AppText>
+        {!showIncome ? (
+          <AppText muted>Plus shows expected pay per job, per day and per pay period, with weekend, night and holiday rates.</AppText>
+        ) : !pays ? (
+          <AppText muted>Working it out…</AppText>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', gap: theme.spacing.xl }}>
+              <Stat label="Today" value={formatMoney(totalIncome(pays, entries, today, addDays(today, 1)).total)} />
+              <Stat label="This week" value={formatMoney(totalIncome(pays, entries, week, weekEnd).total)} />
+            </View>
+            {periods.map(({ job, period }) => (
+              <AppText key={job.id} variant="caption" muted>
+                {job.name}: {formatMoney(totalIncome(pays.filter((p) => p.jobId === job.id), entries, period.start, period.end).total)} this pay period
+              </AppText>
+            ))}
+            <AppText variant="caption" muted>
+              Estimates before tax, from your rates and the hours logged. Check your payslip for what you are actually paid.
+            </AppText>
+          </>
+        )}
       </Card>
     </Screen>
   );

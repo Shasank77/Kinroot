@@ -3,6 +3,7 @@ import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
 import type { EventInput } from '@/domain/eventInput';
 import { normaliseInviteCode } from '@/domain/memberInput';
 import type { MemberKind } from '@/domain/members';
+import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
 import type { CalendarEvent, EventType } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
@@ -435,5 +436,74 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       const { error } = await client.from('work_entries').delete().eq('id', id);
       if (error) throw friendly(error);
     },
+
+    async listRateRules(jobIds) {
+      const result = new Map<string, RateRule[]>(jobIds.map((id) => [id, []]));
+      if (jobIds.length === 0) return result;
+      const { data, error } = await client
+        .from('rate_rules')
+        .select('job_id, kind, multiplier, fixed_rate, night_start, night_end, overtime_after_hours')
+        .in('job_id', jobIds);
+      if (error) throw friendly(error);
+      for (const row of data as RateRow[]) result.get(row.job_id)?.push(toRateRule(row));
+      return result;
+    },
+
+    async saveRateRules(jobId, rules) {
+      const { error: deleteError } = await client.from('rate_rules').delete().eq('job_id', jobId);
+      if (deleteError) throw friendly(deleteError);
+      if (rules.length === 0) return;
+      const { error } = await client.from('rate_rules').insert(
+        rules.map((r) => ({
+          job_id: jobId,
+          kind: r.kind,
+          multiplier: r.multiplier,
+          fixed_rate: r.fixedRate,
+          night_start: r.nightStart ?? null,
+          night_end: r.nightEnd ?? null,
+          overtime_after_hours: r.overtimeAfterHours ?? null,
+        })),
+      );
+      if (error) throw friendly(error);
+    },
+
+    async listPublicHolidays(country, state, from, to) {
+      let query = client
+        .from('public_holidays')
+        .select('on_date')
+        .eq('country', country)
+        .gte('on_date', toDay(from))
+        .lt('on_date', toDay(to));
+      query = state ? query.or(`state.is.null,state.eq.${state}`) : query.is('state', null);
+      const { data, error } = await query;
+      if (error) throw friendly(error);
+      return (data as { on_date: string }[]).map((r) => r.on_date);
+    },
   };
+}
+
+interface RateRow {
+  job_id: string;
+  kind: RateRule['kind'];
+  multiplier: number | string | null;
+  fixed_rate: number | string | null;
+  night_start: string | null;
+  night_end: string | null;
+  overtime_after_hours: number | string | null;
+}
+
+export function toRateRule(row: RateRow): RateRule {
+  const num = (v: number | string | null) => (v === null ? null : Number(v));
+  return {
+    kind: row.kind,
+    multiplier: num(row.multiplier),
+    fixedRate: num(row.fixed_rate),
+    nightStart: row.night_start?.slice(0, 5) ?? null,
+    nightEnd: row.night_end?.slice(0, 5) ?? null,
+    overtimeAfterHours: num(row.overtime_after_hours),
+  };
+}
+
+function toDay(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }

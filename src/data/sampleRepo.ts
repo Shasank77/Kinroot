@@ -1,4 +1,5 @@
-import type { EventInput } from '@/domain/eventInput';
+import { toDateText, type EventInput } from '@/domain/eventInput';
+import type { RateRule } from '@/domain/pay';
 import { canAddDependent, canAddJob, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
@@ -42,6 +43,20 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   const busy: BusyBlock[] = options.empty ? [] : sampleBusy(new Date());
   const jobs: Job[] = options.empty ? [] : sampleJobs();
   const archivedJobs = new Set<string>();
+  const rates = new Map<string, RateRule[]>(
+    options.empty
+      ? []
+      : [
+          [
+            'j1',
+            [
+              { kind: 'saturday', multiplier: 1.25, fixedRate: null },
+              { kind: 'sunday', multiplier: 1.5, fixedRate: null },
+              { kind: 'public_holiday', multiplier: 2.25, fixedRate: null },
+            ],
+          ],
+        ],
+  );
   let work: WorkEntry[] = options.empty ? [] : sampleWork(new Date());
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string }>();
 
@@ -208,6 +223,23 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     },
     async deleteWorkEntry(id) {
       work = work.filter((w) => w.id !== id);
+    },
+    async listRateRules(jobIds) {
+      return new Map(jobIds.map((id) => [id, rates.get(id) ?? []]));
+    },
+    async saveRateRules(jobId, rules) {
+      rates.set(jobId, rules);
+    },
+    async listPublicHolidays(_country, _state, from, to) {
+      // Sample mode knows only the fixed-date national holidays, without substitute days.
+      const dates: string[] = [];
+      for (let year = from.getFullYear(); year <= to.getFullYear(); year += 1) {
+        for (const [m, d] of [[0, 1], [11, 25], [11, 26]]) {
+          const date = new Date(year, m, d);
+          if (date >= from && date < to) dates.push(toDateText(date));
+        }
+      }
+      return dates;
     },
   };
 }

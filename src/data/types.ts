@@ -1,5 +1,6 @@
 import type { EventInput } from '@/domain/eventInput';
 import type { MemberKind } from '@/domain/members';
+import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
@@ -82,6 +83,11 @@ export interface HouseholdRepo {
   createWorkEntries(householdId: string, memberId: string, inputs: WorkEntryInput[]): Promise<WorkEntry[]>;
   updateWorkEntry(id: string, input: WorkEntryInput): Promise<WorkEntry>;
   deleteWorkEntry(id: string): Promise<void>;
+  listRateRules(jobIds: string[]): Promise<Map<string, RateRule[]>>;
+  /** Replaces all of a job's extra rates. */
+  saveRateRules(jobId: string, rules: RateRule[]): Promise<void>;
+  /** Public holiday dates (YYYY-MM-DD) for the country and state, national ones included. */
+  listPublicHolidays(country: string, state: string | null, from: Date, to: Date): Promise<string[]>;
 }
 
 /** A problem worth showing to the person, in plain words. */

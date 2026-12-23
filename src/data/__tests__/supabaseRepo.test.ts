@@ -1,4 +1,4 @@
-import { friendly, toMember } from '../supabaseRepo';
+import { friendly, toMember, toRateRule } from '../supabaseRepo';
 
 describe('supabase mapping', () => {
   it('maps a database row to a member', () => {
@@ -33,5 +33,21 @@ describe('supabase mapping', () => {
     );
     expect(friendly({ code: '42501', message: 'new row violates row-level security' }).message).toMatch(/Only adults/);
     expect(friendly({ code: 'XX000', message: 'boom' }).message).toMatch(/try again/);
+  });
+});
+
+describe('rate rule mapping', () => {
+  it('turns database numbers and times into a rate rule', () => {
+    expect(
+      toRateRule({
+        job_id: 'j',
+        kind: 'night',
+        multiplier: '1.15',
+        fixed_rate: null,
+        night_start: '22:00:00',
+        night_end: '06:00:00',
+        overtime_after_hours: null,
+      }),
+    ).toEqual({ kind: 'night', multiplier: 1.15, fixedRate: null, nightStart: '22:00', nightEnd: '06:00', overtimeAfterHours: null });
   });
 });

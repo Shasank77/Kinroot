@@ -1,6 +1,10 @@
 import type { Job } from '../work';
 import {
+  EMPTY_RATES,
   formatMoney,
+  ratesToRules,
+  rulesToRates,
+  validateRates,
   jobDraftToInput,
   newJobDraft,
   newWorkDraft,
@@ -73,5 +77,20 @@ describe('money', () => {
     expect(parseMoney('12.345')).toBeNull();
     expect(formatMoney(320)).toBe('A$320');
     expect(formatMoney(29.5)).toBe('A$29.50');
+  });
+});
+
+describe('extra rates', () => {
+  it('checks and converts multipliers, and round-trips', () => {
+    expect(validateRates({ ...EMPTY_RATES, saturday: 'double' }).saturday).toBeDefined();
+    expect(validateRates({ ...EMPTY_RATES, night: '1.15', nightStart: '10pm' }).nightStart).toBeDefined();
+    const rules = ratesToRules({ ...EMPTY_RATES, saturday: '1.25', sunday: '1.5x', night: '1.15', overtime: '1.5', overtimeAfter: '7.6' });
+    expect(rules.map((r) => [r.kind, r.multiplier])).toEqual([
+      ['saturday', 1.25],
+      ['sunday', 1.5],
+      ['night', 1.15],
+      ['overtime', 1.5],
+    ]);
+    expect(rulesToRates(rules)).toMatchObject({ saturday: '1.25', sunday: '1.5', night: '1.15', overtimeAfter: '7.6', publicHoliday: '' });
   });
 });
