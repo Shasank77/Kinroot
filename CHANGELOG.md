@@ -15,6 +15,8 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Family tasks: assign a task to one or more people under Family, with an optional date, time and notes. Each person with a sign-in gets a notification, and the task shows in their day and week brief until someone ticks it off. Push to the phone needs the Expo setup in docs/setup.md (23 Dec 2026).
+- The people involved show as avatars in their colours beside tasks, routine steps and activities on the Family tab (23 Dec 2026).
 - Me tab links to the privacy policy and the delete account page on gurkstudio.com.au, with the contact email; the Delete account card links to how deleting works and says the primary role passes to another adult (23 Dec 2026).
 - Kinroot's logo, the K mark (a teal lowercase k with an amber dot on pale mint), as the app icon, Android adaptive and themed icons, splash screen, web favicon and the wordmark on the sign-in screen. Sources are in assets/brand (23 Dec 2026).
 - The household's primary account holder sets what each member can see and do (Full, Family or Own items), and can hand the role to another adult. Invites can be by code or made out to an email address, so the person joins with one tap when they sign in. Sending invites is part of the Family plan; Free, Plus and Pro are for one person (open to everyone during the launch offer) (23 Dec 2026).

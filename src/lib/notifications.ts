@@ -14,7 +14,8 @@ export type NotifyStatus = 'allowed' | 'not-asked' | 'blocked' | 'unsupported';
 const CHANNEL = 'brief';
 let handlerSet = false;
 
-function setUp() {
+/** Shows notifications that arrive while the app is open. */
+export function setUpNotifications() {
   if (handlerSet || Platform.OS === 'web') return;
   handlerSet = true;
   Notifications.setNotificationHandler({
@@ -50,7 +51,7 @@ export async function askToNotify(): Promise<NotifyStatus> {
  */
 export async function scheduleBriefNotifications(planned: PlannedNotification[]): Promise<void> {
   if (Platform.OS === 'web') return;
-  setUp();
+  setUpNotifications();
   if ((await notifyStatus()) !== 'allowed') return;
 
   if (Platform.OS === 'android') {

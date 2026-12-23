@@ -6,6 +6,7 @@ import { useBriefNotifications } from '@/data/brief';
 import { useMyHousehold } from '@/data/hooks';
 import { useLiveHousehold } from '@/data/live';
 import { useAuth } from '@/lib/auth';
+import { usePush } from '@/lib/push';
 
 import { useTheme } from '@/theme';
 
@@ -26,6 +27,7 @@ export default function TabLayout() {
   const myHousehold = useMyHousehold();
   useLiveHousehold(myHousehold.data?.household.id);
   useBriefNotifications();
+  usePush(myHousehold.data?.me.id);
 
   // With a backend: sign in first, then create or join a household.
   if (!sampleMode) {

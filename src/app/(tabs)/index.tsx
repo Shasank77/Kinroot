@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BriefCard } from '@/components/brief/BriefCard';
+import { NoticesCard } from '@/components/notices/NoticesCard';
 import { TimelineList } from '@/components/calendar/TimelineList';
 import { AppText, Button, Card, ChoiceChips, MemberChips, Screen } from '@/components/ui';
 import { useBrief } from '@/data/brief';
@@ -41,6 +42,7 @@ export default function TodayScreen() {
 
   return (
     <Screen title="Today" subtitle="Your brief and plans, by day or week">
+      <NoticesCard />
       <ChoiceChips<View_>
         label="Show"
         value={view}

@@ -1,0 +1,169 @@
+/** Family tasks: one-off jobs assigned to one or more people, finished with one tick. */
+import type { MemberAccess } from './access';
+import { parseDate, toDateText } from './eventInput';
+import type { MemberKind } from './members';
+import { formatTime, parseTime } from './time';
+import { formatDayLabel } from './timeline';
+
+export interface FamilyTask {
+  id: string;
+  householdId: string;
+  title: string;
+  notes: string | null;
+  dueOn: string | null; // YYYY-MM-DD
+  dueTime: string | null; // HH:MM, only with a date
+  memberIds: string[];
+  createdBy: string | null;
+  doneAt: string | null;
+  doneBy: string | null;
+}
+
+export type TaskInput = Pick<FamilyTask, 'title' | 'notes' | 'dueOn' | 'dueTime' | 'memberIds'>;
+
+/** An unread notification, such as being given a task. */
+export interface Notice {
+  id: string;
+  title: string;
+  body: string | null;
+}
+
+/** How long finished tasks stay on the Family tab. */
+export const DONE_TASK_DAYS = 7;
+
+/** Can assign tasks to anyone, and change or delete any task. */
+export function canEditTasks(me: { access: MemberAccess } | null | undefined): boolean {
+  return me?.access === 'full';
+}
+
+/** People who can't edit tasks still manage ones that are only for themselves. */
+export function canEditTask(task: FamilyTask, me: { id: string; access: MemberAccess } | null | undefined): boolean {
+  if (!me) return false;
+  return canEditTasks(me) || (task.createdBy === me.id && task.memberIds.length === 1 && task.memberIds[0] === me.id);
+}
+
+export function canTickTask(task: FamilyTask, me: { id: string; access: MemberAccess } | null | undefined): boolean {
+  return !!me && (canEditTasks(me) || task.memberIds.includes(me.id));
+}
+
+/** A task on one day's brief; late when it was due on an earlier day. */
+export type BriefTask = FamilyTask & { late: boolean };
+
+/** Everyone but pets can be given a task. */
+export function assignableMembers<T extends { kind: MemberKind }>(members: T[]): T[] {
+  return members.filter((m) => m.kind !== 'pet');
+}
+
+/** Says who won't be notified because they don't sign in, or null. */
+export function noSignInNote(members: { id: string; name: string; userId: string | null }[], selected: string[]): string | null {
+  const names = members.filter((m) => selected.includes(m.id) && !m.userId).map((m) => m.name);
+  if (names.length === 0) return null;
+  return names.length === 1
+    ? `${names[0]} has no sign-in, so they won’t get a notification or a brief.`
+    : `${joinNames(names)} have no sign-in, so they won’t get a notification or a brief.`;
+}
+
+export function joinNames(names: string[]): string {
+  if (names.length < 2) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+function byDue(a: FamilyTask, b: FamilyTask): number {
+  // Dated tasks first, then by time, with untimed ones after timed ones that day.
+  const key = (t: FamilyTask) => `${t.dueOn ?? '9999-99-99'} ${t.dueTime ?? '99:99'}`;
+  return key(a).localeCompare(key(b)) || a.title.localeCompare(b.title);
+}
+
+/** Open tasks by when they're due, then finished ones, newest first. */
+export function sortTasks(tasks: FamilyTask[]): FamilyTask[] {
+  const done = tasks.filter((t) => t.doneAt).sort((a, b) => b.doneAt!.localeCompare(a.doneAt!));
+  return [...tasks.filter((t) => !t.doneAt).sort(byDue), ...done];
+}
+
+export function isOverdue(task: FamilyTask, now: Date): boolean {
+  if (task.doneAt || !task.dueOn) return false;
+  const today = toDateText(now);
+  if (task.dueOn !== today) return task.dueOn < today;
+  return !!task.dueTime && task.dueTime < `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
+/** "Due Fri 25 Dec at 5:00 pm", "Was due …" or "Any time". */
+export function describeDue(task: FamilyTask, now: Date): string {
+  const day = task.dueOn ? parseDate(task.dueOn) : null;
+  if (!day) return 'Any time';
+  const label = formatDayLabel(day, now).replace(/^(Today|Tomorrow|Yesterday)$/, (word) => word.toLowerCase());
+  return `${isOverdue(task, now) ? 'Was due' : 'Due'} ${label}${task.dueTime ? ` at ${formatTime(task.dueTime)}` : ''}`;
+}
+
+/**
+ * One person's open tasks for a day's brief. Read on the day itself, it
+ * also has tasks that are late and ones with no date, so they aren't lost.
+ */
+export function tasksForBrief(tasks: FamilyTask[], meId: string, day: Date, readOnTheDay: boolean): BriefTask[] {
+  const date = toDateText(day);
+  return tasks
+    .filter((t) => !t.doneAt && t.memberIds.includes(meId))
+    .filter((t) => t.dueOn === date || (readOnTheDay && (!t.dueOn || t.dueOn < date)))
+    .sort(byDue)
+    .map((t) => ({ ...t, late: !!t.dueOn && t.dueOn < date }));
+}
+
+export type DueChoice = 'any' | 'today' | 'tomorrow' | 'date';
+
+export interface TaskDraft {
+  title: string;
+  notes: string;
+  due: DueChoice;
+  date: string; // used when due is 'date'
+  time: string; // as typed, or empty
+  memberIds: string[];
+}
+
+export type TaskDraftErrors = Partial<Record<'title' | 'date' | 'time' | 'memberIds', string>>;
+
+export function newTaskDraft(memberIds: string[] = []): TaskDraft {
+  return { title: '', notes: '', due: 'today', date: '', time: '', memberIds };
+}
+
+export function taskToDraft(task: FamilyTask, now: Date): TaskDraft {
+  const { today, tomorrow } = nearDates(now);
+  const due: DueChoice = !task.dueOn ? 'any' : task.dueOn === today ? 'today' : task.dueOn === tomorrow ? 'tomorrow' : 'date';
+  return {
+    title: task.title,
+    notes: task.notes ?? '',
+    due,
+    date: task.dueOn ?? '',
+    time: task.dueTime ? formatTime(task.dueTime) : '',
+    memberIds: task.memberIds,
+  };
+}
+
+export function validateTaskDraft(draft: TaskDraft): TaskDraftErrors {
+  const errors: TaskDraftErrors = {};
+  const title = draft.title.trim();
+  if (!title) errors.title = 'Say what needs doing.';
+  else if (title.length > 120) errors.title = 'Keep it under 120 characters.';
+  if (draft.memberIds.length === 0) errors.memberIds = 'Pick at least one person.';
+  if (draft.due === 'date' && !parseDate(draft.date)) errors.date = 'Use a date like 2026-12-25.';
+  if (draft.due !== 'any' && draft.time.trim() && !parseTime(draft.time)) errors.time = 'Use a time like 5:00 pm.';
+  return errors;
+}
+
+export function draftToTask(draft: TaskDraft, now: Date): TaskInput {
+  const { today, tomorrow } = nearDates(now);
+  const picked = parseDate(draft.date);
+  const dueOn = { any: null, today, tomorrow, date: picked ? toDateText(picked) : null }[draft.due];
+  return {
+    title: draft.title.trim(),
+    notes: draft.notes.trim() || null,
+    dueOn,
+    dueTime: dueOn && draft.time.trim() ? parseTime(draft.time) : null,
+    memberIds: draft.memberIds,
+  };
+}
+
+function nearDates(now: Date) {
+  return {
+    today: toDateText(now),
+    tomorrow: toDateText(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)),
+  };
+}

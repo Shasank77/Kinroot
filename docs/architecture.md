@@ -11,6 +11,7 @@ Kinroot follows the Kinroot system design doc. This page records how the code is
 - **Offline**: `src/data/RepoProvider.tsx` saves successful React Query loads to AsyncStorage (`@tanstack/react-query-persist-client`) for 7 days, keyed to the signed-in person and cleared on sign-out. `src/lib/online.ts` feeds NetInfo into React Query's online state, so saves made offline pause and resume. The rule for clashes is last save wins (`src/data/offline.ts`); ticks are per item and day, so they don't clash.
 - **Phone calendars**: `src/lib/phoneCalendar.ts` reads the phone's calendars with expo-calendar (read only). `src/domain/phoneCalendar.ts` turns events into timeline items of kind `phone` for the signed-in person. They are merged in `useTimeline`, never sent to Supabase and left out of the offline cache.
 - **Morning brief**: `src/domain/brief.ts` builds the brief from the day's timeline, routines, the person's work, income, birthdays and shopping, and plans the phone notifications. `src/data/brief.ts` gathers that data for the day or week picked on Today, and for today and the next 7 days for notifications; `src/lib/notifications.ts` schedules local notifications (identifiers start with `kinroot-brief-`, so other notifications are never touched). The `briefs` table stays for a later server-sent brief.
+- **Tasks and push**: assigning a task writes a row in `notifications` for each newly assigned person with a sign-in (`private.notify_task_people()`), and `private.push_notification()` sends it to their registered `devices` through Expo's push service with pg_net. The task's title and due time pass through Expo, Apple and Google to reach the phone. `src/lib/push.ts` registers the phone and takes it off the list on sign-out; `NoticesCard` shows unread notifications on Today, with or without push.
 
 ## Database
 
@@ -27,6 +28,7 @@ Each household has a **primary account holder** (the adult who made it, until th
 | Household name | Everyone in the household | Full access; only the primary holder deletes it |
 | Members, routines, activities, events | Full and Family; Own items sees only their own and events they're in | Full access; anyone changes rows about themselves |
 | Access levels, primary holder | As members | Only the primary holder (`transfer_primary()` hands the role on) |
+| Tasks | Full and Family; anyone assigned a task, at every level | Full access; anyone keeps tasks only for themselves, and people assigned can tick (`private.sees_tasks()`, `private.edits_tasks()`) |
 | Shopping items, routine ticks | Everyone in the household (ticks: routines they can see) | Everyone in the household with a login |
 | Jobs, pay rates, work entries | Only the person they belong to | Only that person |
 | Work times on the timeline | Full and Family, through `household_busy_blocks()` (times and colour only); Own items sees their own | Nobody directly |

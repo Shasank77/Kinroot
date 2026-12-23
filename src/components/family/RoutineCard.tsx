@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { AppText, Card } from '@/components/ui';
+import { AppText, Avatar, AvatarStack, Card, CheckBox } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { sortItems, type Routine, type RoutineCheck } from '@/domain/family';
 import { formatTime } from '@/domain/time';
@@ -24,7 +24,7 @@ export function RoutineCard({ routine, members, checks, canTick, onToggle, onEdi
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-        <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: who?.colour ?? theme.colours.border }} />
+        <Avatar name={who?.name ?? '?'} colour={who?.colour ?? theme.colours.textMuted} size={28} />
         <AppText variant="subtitle" style={{ flex: 1 }}>
           {who?.name ?? 'Someone'}: {routine.name}
         </AppText>
@@ -34,7 +34,7 @@ export function RoutineCard({ routine, members, checks, canTick, onToggle, onEdi
       </View>
       {sortItems(routine.items).map((item) => {
         const on = ticked.has(item.id);
-        const helper = item.helperMemberId ? members.get(item.helperMemberId)?.name : undefined;
+        const helper = item.helperMemberId ? members.get(item.helperMemberId) : undefined;
         return (
           <Pressable
             key={item.id}
@@ -44,27 +44,16 @@ export function RoutineCard({ routine, members, checks, canTick, onToggle, onEdi
             accessibilityLabel={`${item.title}${item.atTime ? ` at ${formatTime(item.atTime)}` : ''}`}
             onPress={() => onToggle(item.id, !on)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>
-            <View
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: 6,
-                borderWidth: 2,
-                borderColor: on ? theme.colours.primary : theme.colours.border,
-                backgroundColor: on ? theme.colours.primary : 'transparent',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              {on ? <AppText colour={theme.colours.primaryText} style={{ lineHeight: 18 }}>✓</AppText> : null}
-            </View>
+            <CheckBox on={on} />
             <View style={{ flex: 1 }}>
               <AppText muted={on} style={on ? { textDecorationLine: 'line-through' } : undefined}>
                 {item.title}
               </AppText>
               <AppText variant="caption" muted>
-                {[item.atTime ? formatTime(item.atTime) : null, helper ? `${helper} helps` : null].filter(Boolean).join(' · ') || ' '}
+                {[item.atTime ? formatTime(item.atTime) : null, helper ? `${helper.name} helps` : null].filter(Boolean).join(' · ') || ' '}
               </AppText>
             </View>
+            <AvatarStack members={helper ? [helper] : []} />
           </Pressable>
         );
       })}

@@ -13,6 +13,8 @@ const TABLES: { table: string; keys: string[] }[] = [
   { table: 'routine_checks', keys: ['checks'] },
   { table: 'routine_items', keys: ['routines'] },
   { table: 'routines', keys: ['routines'] },
+  { table: 'tasks', keys: ['tasks'] },
+  { table: 'notifications', keys: ['notices'] },
   { table: 'events', keys: ['events', 'event'] },
   { table: 'activities', keys: ['activities'] },
   { table: 'members', keys: ['members', 'my-household'] },

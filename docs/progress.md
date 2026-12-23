@@ -2,6 +2,16 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 23 Dec 2026: Family tasks
+
+**Done**
+- Tasks for one or more people, on the Family tab: title, date, time, notes, one tick for everyone. Migration `20261223100000_tasks.sql`, with SQL tests for who sees, ticks, changes and is notified.
+- Assigned tasks show in each person's day and week brief on every plan. Late and undated ones show under today.
+- Notifications: a "New for you" card on Today, and server push through Expo.
+
+**Next**
+- Push keys (Firebase for Android, Apple for iPhone) and a test on real phones. See [setup.md](setup.md).
+
 ## 23 Dec 2026: Merged, review fixes, launch offer, promo codes and yearly plans
 
 **Done**
