@@ -523,3 +523,23 @@ export function usePhoneEvents(from: Date, to: Date) {
   });
   return on ? { events: events.data, calendars: calendars.data } : { events: [], calendars: [] };
 }
+
+/** The plan, the launch offer date and any promo code, for the Me tab. */
+export function usePlanDetails() {
+  const repo = useRepo();
+  const { session, sampleMode } = useAuth();
+  return useQuery({
+    queryKey: ['plan', 'details', sampleMode ? 'sample' : session?.user.id],
+    queryFn: () => repo.planDetails(),
+    enabled: sampleMode || !!session,
+  });
+}
+
+export function useRedeemPromoCode() {
+  const repo = useRepo();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => repo.redeemPromoCode(code),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['plan'] }),
+  });
+}

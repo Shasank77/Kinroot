@@ -6,6 +6,10 @@ import {
   canAddJob,
   FAMILY_MAX_PEOPLE,
   formatPrice,
+  freeAccessActive,
+  isPromoCodeShape,
+  normalisePromoCode,
+  yearlySaving,
   householdPlan,
   planIncludes,
   PLANS,
@@ -73,5 +77,30 @@ describe('plans', () => {
       expect(jobs === 'null' ? null : Number(jobs)).toBe(limits.maxJobs);
       expect(dependents === 'null' ? null : Number(dependents)).toBe(limits.maxDependents);
     }
+  });
+});
+
+describe('yearly plans and the launch offer', () => {
+  it('prices yearly plans as agreed on 23 Dec 2026', () => {
+    expect(formatPrice('plus', 'AUD', 'year')).toBe('A$24.99 a year');
+    expect(formatPrice('pro', 'AUD', 'year')).toBe('A$74.99 a year');
+    expect(formatPrice('family', 'AUD', 'year')).toBe('A$89.99 a year');
+    expect(formatPrice('plus', 'USD', 'year')).toBe('US$17.99 a year');
+    expect(formatPrice('pro', 'USD', 'year')).toBe('US$44.99 a year');
+    expect(formatPrice('family', 'USD', 'year')).toBe('US$71.99 a year');
+    expect(yearlySaving('plus', 'AUD')).toBe(30);
+    expect(yearlySaving('pro', 'AUD')).toBe(22);
+    expect(yearlySaving('pro', 'USD')).toBe(25);
+  });
+
+  it('keeps everything free until the end of 31 Jan 2027 in Sydney', () => {
+    expect(freeAccessActive(new Date('2027-01-31T12:00:00Z'))).toBe(true);
+    expect(freeAccessActive(new Date('2027-01-31T13:00:00Z'))).toBe(false);
+  });
+
+  it('reads promo codes however they are typed', () => {
+    expect(normalisePromoCode(' kin-abcd-2345 ')).toBe('KINABCD2345');
+    expect(isPromoCodeShape('kin abcd 2345')).toBe(true);
+    expect(isPromoCodeShape('KIN-ABC')).toBe(false);
   });
 });

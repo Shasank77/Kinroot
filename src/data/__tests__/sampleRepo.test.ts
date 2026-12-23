@@ -163,3 +163,15 @@ describe('sample shopping list', () => {
     expect(await repo.listShoppingItems(list.id)).toHaveLength(before - 1);
   });
 });
+
+describe('promo codes in sample mode', () => {
+  it('takes one well-formed code and gives 3 months of Pro after the launch offer', async () => {
+    const repo = createSampleRepo({ plan: 'free' });
+    expect(await repo.redeemPromoCode('not a code')).toBeNull();
+    const grant = await repo.redeemPromoCode('kin-abcd-2345');
+    expect(grant?.plan).toBe('pro');
+    expect(new Date(grant!.startsAt).getTime()).toBeGreaterThanOrEqual(new Date('2027-01-31T12:59:59Z').getTime());
+    await expect(repo.redeemPromoCode('KIN-WXYZ-6789')).rejects.toThrow(/already used/);
+    expect((await repo.planDetails()).promo).toEqual(grant);
+  });
+});
