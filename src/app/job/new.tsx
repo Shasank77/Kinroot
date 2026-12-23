@@ -2,17 +2,20 @@ import { router } from 'expo-router';
 
 import { JobForm } from '@/components/work/JobForm';
 import { Screen } from '@/components/ui';
-import { errorText, useJobs, useSaveJob } from '@/data/hooks';
+import { errorText, useJobs, useMoney, useSaveJob } from '@/data/hooks';
 import { nextFreeColour } from '@/domain/memberInput';
 import { EMPTY_RATES, jobDraftToInput, newJobDraft, ratesToRules } from '@/domain/workInput';
 
 export default function NewJobScreen() {
   const jobs = useJobs().data ?? [];
   const save = useSaveJob();
+  const { currency, settings } = useMoney();
+  // The form keeps its first values, so wait until the currency is known.
+  if (!settings) return <Screen>{null}</Screen>;
   return (
     <Screen>
       <JobForm
-        initial={newJobDraft(nextFreeColour(jobs.map((j) => j.colour)))}
+        initial={newJobDraft(nextFreeColour(jobs.map((j) => j.colour)), currency)}
         initialRates={EMPTY_RATES}
         submitLabel="Add job or client"
         busy={save.isPending}

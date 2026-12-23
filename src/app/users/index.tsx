@@ -1,4 +1,4 @@
-import { Redirect, router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { AppText, Avatar, Button, Card, Screen } from '@/components/ui';
@@ -6,7 +6,6 @@ import { errorText, useMembers, useMyHousehold } from '@/data/hooks';
 import type { Member } from '@/data/types';
 import { can, describePermissions, isPrimaryHolder } from '@/domain/access';
 import { MEMBER_KINDS } from '@/domain/members';
-import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/theme';
 
 const kindLabel = new Map(MEMBER_KINDS.map((k) => [k.kind, k.label]));
@@ -14,11 +13,8 @@ const kindLabel = new Map(MEMBER_KINDS.map((k) => [k.kind, k.label]));
 /** Settings > Manage users: everyone in the household, and what those who sign in can see and do. */
 export default function ManageUsersScreen() {
   const theme = useTheme();
-  const { ready, session, sampleMode } = useAuth();
   const mine = useMyHousehold().data;
   const members = useMembers();
-
-  if (ready && !session && !sampleMode) return <Redirect href="/" />;
 
   const primary = isPrimaryHolder(mine?.household, mine?.me);
   const managesPeople = primary || can(mine?.me, 'people', 'edit');
@@ -50,7 +46,6 @@ export default function ManageUsersScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Manage users' }} />
       {members.error ? <AppText colour={theme.colours.danger}>{errorText(members.error)}</AppText> : null}
       {members.isLoading ? <AppText muted>Loading…</AppText> : null}
 

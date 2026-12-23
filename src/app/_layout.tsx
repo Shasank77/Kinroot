@@ -7,7 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { RepoProvider } from '@/data/RepoProvider';
-import { AuthProvider } from '@/lib/auth';
+import { AuthProvider, useAuth } from '@/lib/auth';
 import { useTheme } from '@/theme';
 
 export { ErrorBoundary } from 'expo-router';
@@ -47,6 +47,8 @@ export default function RootLayout() {
 
 function RootNavigation() {
   const theme = useTheme();
+  const { session, exploring } = useAuth();
+  const inside = !!session || exploring;
   const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;
   return (
     <ThemeProvider
@@ -63,23 +65,33 @@ function RootNavigation() {
       }}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerTitleStyle: { fontFamily: theme.type.title.fontFamily } }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-        <Stack.Screen name="member/new" options={{ title: 'Add someone', presentation: 'modal' }} />
-        <Stack.Screen name="member/[id]" options={{ title: 'Edit' }} />
-        <Stack.Screen name="invite" options={{ title: 'Invite to the household', presentation: 'modal' }} />
-        <Stack.Screen name="event/new" options={{ title: 'New event', presentation: 'modal' }} />
-        <Stack.Screen name="event/[id]" options={{ title: 'Event' }} />
-        <Stack.Screen name="job/new" options={{ title: 'New job or client', presentation: 'modal' }} />
-        <Stack.Screen name="job/[id]" options={{ title: 'Job' }} />
-        <Stack.Screen name="work/new" options={{ title: 'Add work', presentation: 'modal' }} />
-        <Stack.Screen name="work/[id]" options={{ title: 'Work entry' }} />
-        <Stack.Screen name="activity/new" options={{ title: 'New activity', presentation: 'modal' }} />
-        <Stack.Screen name="activity/[id]" options={{ title: 'Activity' }} />
-        <Stack.Screen name="routine/new" options={{ title: 'New routine', presentation: 'modal' }} />
-        <Stack.Screen name="routine/[id]" options={{ title: 'Routine' }} />
-        <Stack.Screen name="shopping" options={{ title: 'Shopping list' }} />
+        {/* Signed out, only the login pages exist, so any link lands on the welcome page. */}
+        <Stack.Protected guard={!inside} redirectTo={{ name: '(tabs)' }}>
+          <Stack.Screen name="welcome" options={{ headerShown: false }} />
+          <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
+          <Stack.Screen name="sign-up" options={{ title: 'Create an account' }} />
+          <Stack.Screen name="join" options={{ title: 'Join with an invitation code' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={inside} redirectTo={{ name: 'welcome' }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+          <Stack.Screen name="member/new" options={{ title: 'Add someone', presentation: 'modal' }} />
+          <Stack.Screen name="member/[id]" options={{ title: 'Edit' }} />
+          <Stack.Screen name="users/index" options={{ title: 'Manage users' }} />
+          <Stack.Screen name="users/[id]" options={{ title: 'Permissions' }} />
+          <Stack.Screen name="invite" options={{ title: 'Invite to the household', presentation: 'modal' }} />
+          <Stack.Screen name="event/new" options={{ title: 'New event', presentation: 'modal' }} />
+          <Stack.Screen name="event/[id]" options={{ title: 'Event' }} />
+          <Stack.Screen name="job/new" options={{ title: 'New job or client', presentation: 'modal' }} />
+          <Stack.Screen name="job/[id]" options={{ title: 'Job' }} />
+          <Stack.Screen name="work/new" options={{ title: 'Add work', presentation: 'modal' }} />
+          <Stack.Screen name="work/[id]" options={{ title: 'Work entry' }} />
+          <Stack.Screen name="activity/new" options={{ title: 'New activity', presentation: 'modal' }} />
+          <Stack.Screen name="activity/[id]" options={{ title: 'Activity' }} />
+          <Stack.Screen name="routine/new" options={{ title: 'New routine', presentation: 'modal' }} />
+          <Stack.Screen name="routine/[id]" options={{ title: 'Routine' }} />
+          <Stack.Screen name="shopping" options={{ title: 'Shopping list' }} />
+        </Stack.Protected>
       </Stack>
     </ThemeProvider>
   );

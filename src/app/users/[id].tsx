@@ -1,4 +1,4 @@
-import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { AppText, Button, Card, ChoiceChips, Screen } from '@/components/ui';
@@ -15,14 +15,12 @@ import {
   type MemberAccess,
   type PermissionLevel,
 } from '@/domain/access';
-import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import { useTheme } from '@/theme';
 
 /** What one person can see and do. The primary account holder changes it; others read it. */
 export default function UserPermissionsScreen() {
   const theme = useTheme();
-  const { ready, session, sampleMode } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const mine = useMyHousehold().data;
   const members = useMembers();
@@ -30,12 +28,9 @@ export default function UserPermissionsScreen() {
   const transfer = useTransferPrimary();
   const member = members.data?.find((m) => m.id === id);
 
-  if (ready && !session && !sampleMode) return <Redirect href="/" />;
-
   if (!member) {
     return (
       <Screen>
-        <Stack.Screen options={{ title: 'Permissions' }} />
         <AppText muted>{members.isLoading || !mine ? 'Loading…' : 'This person is no longer in the household.'}</AppText>
       </Screen>
     );

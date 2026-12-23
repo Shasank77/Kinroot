@@ -2,6 +2,18 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 23 Dec 2026: Taxable income, tax and income after tax
+
+**Done**
+- The Work tab's income card shows gross income, estimated taxable income, tax and income after tax for the full tax year, carrying on the weekly average of the work logged this tax year. Archived jobs still count.
+- Australia: 2026-27 resident rates, low income tax offset, Medicare levy and the A$1,000 standard deduction, from the ATO. The levy uses the 2025-26 low-income threshold, because the ATO hasn't published the 2026-27 one.
+- United States: 2026 and 2027 federal income tax, Social Security, Medicare and self-employment tax, from the IRS and SSA. State and local tax isn't included.
+- Other countries show gross income only.
+- Me has location and currency choices. They, and the tax details, are saved on the device, not in the database. Changing currency doesn't convert amounts.
+
+**Next**
+- Update the Medicare levy threshold when it's published, and add 2027-28 Australian rates before 1 July 2027.
+
 ## 23 Dec 2026: Merged, review fixes, launch offer, promo codes and yearly plans
 
 **Done**

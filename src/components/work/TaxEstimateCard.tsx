@@ -1,0 +1,205 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { AppText, Button, ChoiceChips, TextField } from '@/components/ui';
+import { errorText, useMoney, useSaveMoneySettings, useTaxYearPay } from '@/data/hooks';
+import { countryCurrency, currencySymbol } from '@/domain/moneySettings';
+import {
+  estimateTax,
+  forecastPay,
+  TAX_COUNTRY_LABELS,
+  taxCountryOf,
+  taxYearFor,
+  taxYearLabel,
+  US_FILING_LABELS,
+  type TaxCountry,
+  type TaxDetails,
+  type UsFilingStatus,
+} from '@/domain/tax';
+import { formatMoney, parseMoney } from '@/domain/workInput';
+import { useTheme } from '@/theme';
+
+interface TaxEstimateProps {
+  /** End of the current week, exclusive. */
+  weekEnd: Date;
+  /** Pay for the week on screen, before tax. */
+  weekPay: number;
+}
+
+const ONLY_NOTE = 'Taxable income and after-tax income are only available for Australia and the United States for now.';
+
+/** Taxable income, tax and after-tax income for the tax year, at the person's current pace. */
+export function TaxEstimate({ weekEnd, weekPay }: TaxEstimateProps) {
+  const theme = useTheme();
+  const { country: place, currency, settings } = useMoney();
+  const [editing, setEditing] = useState(false);
+  const country = taxCountryOf(place);
+
+  if (!settings) return <AppText muted>Working it out…</AppText>;
+  if (!country) {
+    return (
+      <AppText variant="caption" muted>
+        {ONLY_NOTE} You can change your location in Me.
+      </AppText>
+    );
+  }
+  const local = countryCurrency(country)!;
+  if (currency !== local) {
+    return (
+      <AppText variant="caption" muted>
+        Tax in {TAX_COUNTRY_LABELS[country]} is worked out in {currencySymbol(local)}, but your currency is set to {currency}. Change
+        your location or currency in Me to see taxable income and income after tax.
+      </AppText>
+    );
+  }
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <Figures country={country} currency={currency} details={settings} weekEnd={weekEnd} weekPay={weekPay} />
+      {editing ? (
+        <TaxDetailsForm country={country} details={settings} onDone={() => setEditing(false)} />
+      ) : (
+        <Button label="Change tax details" variant="secondary" onPress={() => setEditing(true)} />
+      )}
+    </View>
+  );
+}
+
+interface FiguresProps extends TaxEstimateProps {
+  country: TaxCountry;
+  currency: string;
+  details: TaxDetails;
+}
+
+function Figures({ country, currency, details, weekEnd, weekPay }: FiguresProps) {
+  const theme = useTheme();
+  const now = new Date();
+  const year = taxYearFor(now, country);
+  const loaded = useTaxYearPay(year.start, weekEnd);
+  const money = (amount: number) => formatMoney(Math.round(amount), currency);
+
+  if (loaded.error) return <AppText colour={theme.colours.danger}>{errorText(loaded.error)}</AppText>;
+  if (!loaded.data) return <AppText muted>Working out your tax…</AppText>;
+
+  const forecast = forecastPay(loaded.data.pays, loaded.data.entries, loaded.data.jobs, year, weekEnd, now);
+  if (!forecast && details.otherPay === 0) {
+    return <AppText muted>Log some work to see your estimated taxable income and tax.</AppText>;
+  }
+  const estimate = estimateTax(country, forecast?.fullYear ?? { employer: 0, client: 0 }, details, year.startYear);
+  const label = taxYearLabel(year.startYear, country);
+
+  return (
+    <View style={{ gap: theme.spacing.xs }}>
+      <AppText variant="caption" muted>
+        {TAX_COUNTRY_LABELS[country]}, full {label} tax year, if you keep working at this pace
+      </AppText>
+      <Row label="Gross income" value={money(estimate.pay)} />
+      <Row label="Deductions" value={money(estimate.deductions)} />
+      <Row label="Estimated taxable income" value={money(estimate.taxableIncome)} strong />
+      <Row label="Estimated tax" value={money(estimate.tax)} strong />
+      {estimate.parts.length > 1
+        ? estimate.parts.map((part) => <Row key={part.label} label={part.label} value={money(part.amount)} small />)
+        : null}
+      <Row label="Estimated income after tax" value={money(estimate.afterTax)} strong />
+      <AppText variant="caption" muted>
+        Tax is about {Math.round(estimate.averageRate * 100)}% of your gross income
+        {weekPay > 0 ? `, so this week is about ${money(weekPay * (1 - estimate.averageRate))} after tax` : ''}.
+        {forecast ? ` Logged so far this tax year: ${money(forecast.soFar)}.` : ''}
+      </AppText>
+      {estimate.ratesYear !== year.startYear ? (
+        <AppText variant="caption" muted>
+          Uses {taxYearLabel(estimate.ratesYear, country)} rates, because {label} rates aren’t in Kinroot yet.
+        </AppText>
+      ) : null}
+      <AppText variant="caption" muted>
+        {country === 'AU'
+          ? 'Estimate only, not tax advice. For Australian residents, with the low income offset. Leaves out HELP debts, GST, the Medicare levy surcharge, family levy reductions and other offsets.'
+          : 'Estimate only, not tax advice. US federal tax only: state and local income tax is not included. Leaves out tax credits and special deductions, such as those for tips, overtime and business income.'}
+      </AppText>
+      <AppText variant="caption" muted>
+        {ONLY_NOTE}
+      </AppText>
+    </View>
+  );
+}
+
+function Row({ label, value, strong, small }: { label: string; value: string; strong?: boolean; small?: boolean }) {
+  const theme = useTheme();
+  const variant = small ? 'caption' : strong ? 'subtitle' : 'body';
+  return (
+    <View accessible style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.md }}>
+      <AppText variant={variant} muted={small} style={{ flex: 1, paddingLeft: small ? theme.spacing.md : 0 }}>
+        {label}
+      </AppText>
+      <AppText variant={variant} muted={small}>
+        {value}
+      </AppText>
+    </View>
+  );
+}
+
+function TaxDetailsForm({ country, details, onDone }: { country: TaxCountry; details: TaxDetails; onDone(): void }) {
+  const theme = useTheme();
+  const save = useSaveMoneySettings();
+  const [filing, setFiling] = useState<UsFilingStatus>(details.filing);
+  const [otherPay, setOtherPay] = useState(details.otherPay ? String(details.otherPay) : '');
+  const [deductions, setDeductions] = useState(details.deductions ? String(details.deductions) : '');
+  const [checked, setChecked] = useState(false);
+  const bad = (text: string) => text.trim() !== '' && parseMoney(text) === null;
+  const amountError = (text: string) => (checked && bad(text) ? 'Enter an amount, for example 1500.' : undefined);
+
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      {country === 'US' ? (
+        <ChoiceChips<UsFilingStatus>
+          label="How do you file?"
+          value={filing}
+          onChange={setFiling}
+          options={(Object.keys(US_FILING_LABELS) as UsFilingStatus[]).map((value) => ({ value, label: US_FILING_LABELS[value] }))}
+        />
+      ) : null}
+          <TextField
+            label="Other pay this tax year (optional)"
+            value={otherPay}
+            onChangeText={setOtherPay}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            error={amountError(otherPay)}
+            hint={
+              country === 'US'
+                ? 'Pay before tax that isn’t logged in Kinroot, such as earlier months. If you file jointly, add your spouse’s pay.'
+                : 'Pay before tax that isn’t logged in Kinroot, such as earlier months.'
+            }
+          />
+          <TextField
+            label="Deductions this tax year (optional)"
+            value={deductions}
+            onChangeText={setDeductions}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            error={amountError(deductions)}
+            hint={
+              country === 'US'
+                ? 'The standard deduction is used unless this is higher.'
+                : 'If you have wages, the A$1,000 standard deduction is used unless this is higher.'
+            }
+          />
+      <AppText variant="caption" muted>
+        These details stay on this device.
+      </AppText>
+      {save.error ? <AppText colour={theme.colours.danger}>{errorText(save.error)}</AppText> : null}
+      <Button
+        label="Save tax details"
+        loading={save.isPending}
+        onPress={() => {
+          setChecked(true);
+          if (bad(otherPay) || bad(deductions)) return;
+          save.mutate(
+            { filing, otherPay: parseMoney(otherPay) ?? 0, deductions: parseMoney(deductions) ?? 0 },
+            { onSuccess: onDone },
+          );
+        }}
+      />
+      <Button label="Cancel" variant="secondary" onPress={onDone} />
+    </View>
+  );
+}

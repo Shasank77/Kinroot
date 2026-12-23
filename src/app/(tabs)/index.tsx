@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 import { BriefCard } from '@/components/brief/BriefCard';
 import { TimelineList } from '@/components/calendar/TimelineList';
 import { AppText, Button, Card, ChoiceChips, MemberChips, Screen } from '@/components/ui';
-import { useDayBriefs } from '@/data/brief';
+import { useBrief } from '@/data/brief';
 import { errorText, useMembers, useMyHousehold, useMyPlan, useTimeline } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { addDays, startOfDay } from '@/domain/recurrence';
@@ -23,13 +23,13 @@ export default function TodayScreen() {
   const [person, setPerson] = useState<string[]>([]);
   const me = useMyHousehold().data?.me;
   const plan = useMyPlan().data ?? 'free';
-  const dayBriefs = useDayBriefs();
   const memberQuery = useMembers();
   const members = useMemo(() => memberQuery.data ?? [], [memberQuery.data]);
 
   const days = view === 'day' ? 1 : 7;
   const from = view === 'day' ? anchor : addDays(anchor, -((anchor.getDay() + 6) % 7)); // weeks start on Monday
   const to = addDays(from, days);
+  const brief = useBrief(view, from);
   const timeline = useTimeline(from, to);
   const names = useMemo(() => new Map(members.map((m) => [m.id, m.name])), [members]);
   const items = filterByMember(timeline.items ?? [], person[0] ?? null);
@@ -40,14 +40,7 @@ export default function TodayScreen() {
   const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
 
   return (
-    <Screen title="Today" subtitle="Your morning brief and the household's day">
-      <BriefCard
-        brief={dayBriefs?.[0]?.brief}
-        enabled={me?.briefEnabled ?? true}
-        briefTime={me?.briefTime ?? '06:00'}
-        full={PLANS[plan].tier !== 'free'}
-      />
-
+    <Screen title="Today" subtitle="Your brief and plans, by day or week">
       <ChoiceChips<View_>
         label="Show"
         value={view}
@@ -65,6 +58,16 @@ export default function TodayScreen() {
         </Pressable>
         <NavButton label="Next" onPress={() => setAnchor(addDays(anchor, days))} />
       </View>
+
+      {brief || !timeline.error ? (
+        <BriefCard
+          title={isToday ? 'MORNING BRIEF' : view === 'day' ? 'DAY BRIEF' : 'WEEK BRIEF'}
+          brief={brief}
+          enabled={me?.briefEnabled ?? true}
+          briefTime={me?.briefTime ?? '06:00'}
+          full={PLANS[plan].tier !== 'free'}
+        />
+      ) : null}
 
       {members.length > 1 ? (
         <MemberChips label="Whose plans" members={members} selected={person} mode="single" onChange={setPerson} />

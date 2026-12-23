@@ -1,5 +1,6 @@
 /** What people type into the job and work entry forms. */
 import { parseDate, toDateText } from './eventInput';
+import { currencySymbol } from './moneySettings';
 import type { RateRule } from './pay';
 import type { Job, JobInput, PayCycle, PayType, JobKind, WorkEntry, WorkEntryInput, WorkEntryKind } from './work';
 
@@ -11,12 +12,13 @@ export interface JobDraft {
   payCycle: PayCycle;
   payCycleAnchor: string;
   colour: string;
+  currency: string;
 }
 
 export type JobDraftErrors = Partial<Record<'name' | 'baseRate' | 'payCycleAnchor', string>>;
 
-export function newJobDraft(colour: string): JobDraft {
-  return { name: '', kind: 'employer', payType: 'hourly', baseRate: '', payCycle: 'weekly', payCycleAnchor: '', colour };
+export function newJobDraft(colour: string, currency = 'AUD'): JobDraft {
+  return { name: '', kind: 'employer', payType: 'hourly', baseRate: '', payCycle: 'weekly', payCycleAnchor: '', colour, currency };
 }
 
 export function validateJobDraft(draft: JobDraft): JobDraftErrors {
@@ -38,7 +40,7 @@ export function jobDraftToInput(draft: JobDraft): JobInput {
     kind: draft.kind,
     payType: draft.payType,
     baseRate: parseMoney(draft.baseRate) ?? 0,
-    currency: 'AUD',
+    currency: draft.currency,
     payCycle: draft.payCycle,
     payCycleAnchor: draft.payCycleAnchor.trim() || null,
     colour: draft.colour,
@@ -54,6 +56,7 @@ export function jobToDraft(job: Job): JobDraft {
     payCycle: job.payCycle,
     payCycleAnchor: job.payCycleAnchor ?? '',
     colour: job.colour,
+    currency: job.currency,
   };
 }
 
@@ -139,14 +142,13 @@ export function workToDraft(entry: WorkEntry): WorkDraft {
 }
 
 export function parseMoney(text: string): number | null {
-  const cleaned = text.replace(/[$,\s]|A\$|AUD/gi, '');
+  const cleaned = text.replace(/A\$|AUD|[$,\s]/gi, '');
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
   return Number(cleaned);
 }
 
 export function formatMoney(amount: number, currency = 'AUD'): string {
-  const symbol = currency === 'AUD' ? 'A$' : currency === 'USD' ? 'US$' : `${currency} `;
-  return `${symbol}${amount.toFixed(2).replace(/\.00$/, '')}`;
+  return `${currencySymbol(currency)}${amount.toFixed(2).replace(/\.00$/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 }
 
 function at(day: Date, time: string): Date {

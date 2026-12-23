@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { useAuth } from '@/lib/auth';
 
@@ -13,7 +14,9 @@ import { buildTimeline, sortTimeline } from '@/domain/timeline';
 import { listPhoneCalendars, listPhoneEvents, loadPhoneSettings, phoneCalendarsSupported, savePhoneSettings } from '@/lib/phoneCalendar';
 import { upcoming } from '@/domain/upcoming';
 import { estimateEntries, type RateRule } from '@/domain/pay';
-import type { JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
+import { DEFAULT_MONEY_SETTINGS, resolveMoney, type MoneySettings } from '@/domain/moneySettings';
+import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
+import { loadMoneySettings, saveMoneySettings } from '@/lib/moneySettings';
 
 import type { InviteOptions, Member, MemberPatch, NewDependent, NewHousehold } from './types';
 
@@ -343,11 +346,53 @@ export function usePublicHolidays(from: Date, to: Date) {
 
 /** Estimated pay for each entry, once jobs, rates and holidays are loaded. */
 export function useIncome(entries: WorkEntry[] | undefined, from: Date, to: Date) {
-  const jobs = useJobs();
-  const rates = useRateRules((jobs.data ?? []).map((j) => j.id));
+  return usePayFor(useJobs().data, entries, from, to).pays;
+}
+
+function usePayFor(jobs: Job[] | undefined, entries: WorkEntry[] | undefined, from: Date, to: Date) {
+  const rates = useRateRules((jobs ?? []).map((j) => j.id));
   const holidays = usePublicHolidays(from, to);
-  if (!entries || !jobs.data || !holidays.data || (jobs.data.length > 0 && !rates.data)) return undefined;
-  return estimateEntries(entries, jobs.data, rates.data ?? new Map(), holidays.data);
+  const rules = rates.data;
+  const dates = holidays.data;
+  // Pay is worked out minute by minute, so only redo it when something changed.
+  const pays = useMemo(() => {
+    if (!entries || !jobs || !dates || (jobs.length > 0 && !rules)) return undefined;
+    return estimateEntries(entries, jobs, rules ?? new Map(), dates);
+  }, [entries, jobs, rules, dates]);
+  return { pays, error: rates.error ?? holidays.error };
+}
+
+export function useSaveMoneySettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (patch: Partial<MoneySettings>) => saveMoneySettings({ ...(await loadMoneySettings()), ...patch }),
+    networkMode: 'always',
+    onSuccess: () => client.invalidateQueries({ queryKey: ['money'] }),
+  });
+}
+
+/** The person's location, currency and tax details. `settings` is undefined until loaded. */
+export function useMoney() {
+  const settings = useQuery({ queryKey: ['money', 'settings'], queryFn: loadMoneySettings, networkMode: 'always' }).data;
+  const household = useMyHousehold().data?.household;
+  return { ...resolveMoney(settings ?? DEFAULT_MONEY_SETTINGS, household?.country), settings };
+}
+
+/** Pay for [from, to), archived jobs included, so money already earned still counts. */
+export function useTaxYearPay(from: Date, to: Date) {
+  const repo = useRepo();
+  const me = useMyHousehold().data?.me;
+  const jobs = useQuery({
+    queryKey: ['jobs', me?.id, 'with-archived'],
+    queryFn: () => repo.listJobs(me!.id, { includeArchived: true }),
+    enabled: !!me && me.kind === 'adult',
+  });
+  const work = useWorkEntries(from, to);
+  const { pays, error } = usePayFor(jobs.data, work.data, from, to);
+  return {
+    data: jobs.data && work.data && pays ? { jobs: jobs.data, entries: work.data, pays } : undefined,
+    error: jobs.error ?? work.error ?? error,
+  };
 }
 
 export function useArchiveJob() {

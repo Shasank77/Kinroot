@@ -1,31 +1,52 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
 import { AppText, Button, Card, ChoiceChips, Screen, TextField } from '@/components/ui';
 import { errorText, useAcceptEmailInvite, useCreateHousehold, useJoinHousehold, useMyHousehold, useMyInvites } from '@/data/hooks';
 import { ACCESS_LEVELS } from '@/domain/access';
 import { AU_STATES, isValidInviteCode, validateName } from '@/domain/memberInput';
+import type { PendingSetup } from '@/domain/signIn';
 import { useAuth } from '@/lib/auth';
+import { clearPendingSetup, usePendingSetup } from '@/lib/pendingSetup';
 import { useTheme } from '@/theme';
 
 type Mode = 'create' | 'join';
 
 export default function OnboardingScreen() {
   const theme = useTheme();
-  const { session, sampleMode } = useAuth();
+  const { session } = useAuth();
+  const pending = usePendingSetup(session?.user.email);
+  if (pending === undefined) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colours.background }}>
+        <ActivityIndicator color={theme.colours.primary} />
+      </View>
+    );
+  }
+  return <SetupForm pending={pending} />;
+}
+
+/** Starts with the name and invitation code typed before signing in, if any. */
+function SetupForm({ pending }: { pending: PendingSetup | null }) {
+  const theme = useTheme();
+  const { session, sampleMode, signOut } = useAuth();
   const myHousehold = useMyHousehold();
   const create = useCreateHousehold();
   const join = useJoinHousehold();
   const invites = useMyInvites().data ?? [];
   const accept = useAcceptEmailInvite();
-  const [mode, setMode] = useState<Mode>('create');
-  const [displayName, setDisplayName] = useState('');
+  const [mode, setMode] = useState<Mode>(pending?.inviteCode ? 'join' : 'create');
+  const [displayName, setDisplayName] = useState(pending?.displayName ?? '');
   const [householdName, setHouseholdName] = useState('');
   const [state, setState] = useState<string>('NSW');
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(pending?.inviteCode ?? '');
 
-  if (!sampleMode && !session) return <Redirect href="/sign-in" />;
+  if (!sampleMode && !session) return <Redirect href="/welcome" />;
   if (myHousehold.data) return <Redirect href="/" />;
+
+  // Leaving this page can come before mutate's own callbacks, so tidy up on the promise.
+  const done = () => clearPendingSetup().catch(() => undefined);
 
   const nameError = displayName ? validateName(displayName) : undefined;
   const busy = create.isPending || join.isPending || accept.isPending;
@@ -47,7 +68,7 @@ export default function OnboardingScreen() {
             loading={accept.isPending}
             disabled={!!validateName(displayName)}
             onPress={() =>
-              accept.mutate({ inviteId: inv.id, displayName }, { onSuccess: () => router.replace('/') })
+              accept.mutateAsync({ inviteId: inv.id, displayName }).then(done, () => undefined)
             }
           />
           {validateName(displayName) ? (
@@ -94,17 +115,17 @@ export default function OnboardingScreen() {
               loading={busy}
               disabled={!canCreate}
               onPress={() =>
-                create.mutate(
-                  { name: householdName, displayName, timeZone: deviceTimeZone(), state },
-                  { onSuccess: () => router.replace('/family') },
-                )
+                create
+                  .mutateAsync({ name: householdName, displayName, timeZone: deviceTimeZone(), state })
+                  .then(done)
+                  .then(() => router.replace('/family'), () => undefined)
               }
             />
           </>
         ) : (
           <>
             <TextField
-              label="Invite code"
+              label="Invitation code"
               value={code}
               onChangeText={setCode}
               autoCapitalize="characters"
@@ -115,7 +136,7 @@ export default function OnboardingScreen() {
               label="Join household"
               loading={busy}
               disabled={!canJoin}
-              onPress={() => join.mutate({ code, displayName }, { onSuccess: () => router.replace('/') })}
+              onPress={() => join.mutateAsync({ code, displayName }).then(done, () => undefined)}
             />
           </>
         )}
@@ -125,6 +146,9 @@ export default function OnboardingScreen() {
           </AppText>
         ) : null}
       </Card>
+      {!sampleMode ? (
+        <Button label={`Not ${session?.user.email}? Sign out`} variant="secondary" onPress={signOut} />
+      ) : null}
     </Screen>
   );
 }

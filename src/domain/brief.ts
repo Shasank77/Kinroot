@@ -1,7 +1,8 @@
 /**
  * The morning brief: one short read about the day ahead. Free gets the
  * essentials; Plus and Pro get the full brief with who is helping whom,
- * income so far, the week's birthdays and the shopping list.
+ * income so far, the week's birthdays and the shopping list. The same brief
+ * can be read for any other day, or for a whole week.
  */
 import { sortItems, type Routine } from './family';
 import type { FeatureTier } from './plans';
@@ -23,8 +24,12 @@ export interface BriefInput {
   jobs: Job[];
   /** Plus: estimated income so far this pay period, across jobs. */
   incomeThisPeriod?: number;
+  /** Currency symbol for the income, A$ unless given. */
+  incomeSymbol?: string;
   upcoming: UpcomingItem[];
   shoppingToBuy: number;
+  /** False when looking at another day from today, so nothing says "today" or counts down. */
+  readOnTheDay?: boolean;
 }
 
 export interface BriefSection {
@@ -41,89 +46,200 @@ function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-export function buildBrief(input: BriefInput): Brief {
+/** One line of the brief, with its time apart so the week brief can put the days in front. */
+interface Entry {
+  /** The same plan on a second day has the same id, so it counts once. */
+  id: string;
+  time: string | null;
+  text: string;
+  allDay: boolean;
+}
+
+interface DayEntries {
+  work: Entry[];
+  phone: Entry[];
+  family: Entry[];
+  helping: Entry[];
+  birthdays: Entry[];
+}
+
+function dayEntries(input: BriefInput): DayEntries {
   const full = input.tier !== 'free';
   const jobName = new Map(input.jobs.map((j) => [j.id, j.name]));
   const name = (id: string | null | undefined) => (id ? input.names.get(id) ?? 'Someone' : 'Someone');
-  const sections: BriefSection[] = [];
+  const entry = (item: TimelineItem, text = item.title): Entry => ({
+    id: item.key,
+    time: item.allDay ? 'All day' : formatClock(item.start),
+    text,
+    allDay: item.allDay,
+  });
 
-  const work = [...input.myWork].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  if (work.length) {
-    sections.push({
-      heading: 'Your work',
-      lines: work.map(
-        (w) => `${formatClock(new Date(w.startsAt))} to ${formatClock(new Date(w.endsAt))}: ${jobName.get(w.jobId) ?? 'Work'}`,
-      ),
-    });
-  }
+  const work = [...input.myWork]
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    .map((w) => ({
+      id: w.id,
+      time: `${formatClock(new Date(w.startsAt))} to ${formatClock(new Date(w.endsAt))}`,
+      text: jobName.get(w.jobId) ?? 'Work',
+      allDay: false,
+    }));
 
-  const mine = input.items.filter((i) => i.kind === 'phone');
-  if (mine.length) {
-    sections.push({
-      heading: 'Your calendar',
-      lines: mine.map((i) => `${i.allDay ? 'All day' : formatClock(i.start)}: ${i.title}`),
-    });
-  }
-
-  const family = input.items.filter((i) => i.kind === 'event' || i.kind === 'activity');
-  if (family.length) {
-    sections.push({
-      heading: 'Household today',
-      lines: family.map((i) => {
-        const time = i.allDay ? 'All day' : formatClock(i.start);
-        const helper = full && i.kind === 'activity' && i.helperId ? ` (${name(i.helperId)} helps)` : '';
-        return `${time}: ${i.title}${helper}`;
-      }),
-    });
-  }
-
-  // Everything I am the helper for today, from activities and routine steps.
-  const helping: string[] = [];
+  // Everything I am the helper for, from activities and routine steps.
+  const helping: Entry[] = [];
   for (const item of input.items) {
-    if (item.kind === 'activity' && item.helperId === input.meId) helping.push(`${formatClock(item.start)}: ${item.title}`);
+    if (item.kind === 'activity' && item.helperId === input.meId) helping.push(entry(item));
   }
   for (const routine of input.routines) {
     for (const step of sortItems(routine.items)) {
       if (step.helperMemberId === input.meId) {
-        const time = step.atTime ? `${formatTime(step.atTime)}: ` : '';
-        helping.push(`${time}${name(routine.memberId)}, ${step.title.toLowerCase()}`);
+        helping.push({
+          id: `step:${step.id}`,
+          time: step.atTime ? formatTime(step.atTime) : null,
+          text: `${name(routine.memberId)}, ${step.title.toLowerCase()}`,
+          allDay: false,
+        });
       }
     }
   }
-  if (full && helping.length) sections.push({ heading: 'You are helping with', lines: helping });
 
-  const birthdaysToday = input.items.filter((i) => i.kind === 'birthday');
-  const soon = input.upcoming.filter((u) => u.daysAway > 0 && u.daysAway <= 7);
-  if (birthdaysToday.length || (full && soon.length)) {
+  return {
+    work,
+    phone: input.items.filter((i) => i.kind === 'phone').map((i) => entry(i)),
+    family: input.items
+      .filter((i) => i.kind === 'event' || i.kind === 'activity')
+      .map((i) => entry(i, full && i.kind === 'activity' && i.helperId ? `${i.title} (${name(i.helperId)} helps)` : i.title)),
+    helping: full ? helping : [],
+    birthdays: input.items.filter((i) => i.kind === 'birthday').map((i) => entry(i)),
+  };
+}
+
+const dayLine = (e: Entry) => (e.time ? `${e.time}: ${e.text}` : e.text);
+
+function countParts(work: number, phone: number, family: number): string[] {
+  const parts: string[] = [];
+  if (work) parts.push(plural(work, 'work entry', 'work entries'));
+  if (phone) parts.push(plural(phone, 'calendar event'));
+  if (family) parts.push(plural(family, 'household plan'));
+  return parts;
+}
+
+/** Income so far and the shopping list, which are only known for now. */
+function extraSections(input: Pick<BriefInput, 'tier' | 'incomeThisPeriod' | 'incomeSymbol' | 'shoppingToBuy'>): BriefSection[] {
+  if (input.tier === 'free') return [];
+  const sections: BriefSection[] = [];
+  if (input.incomeThisPeriod !== undefined) {
     sections.push({
-      heading: full ? 'Birthdays and events this week' : 'Birthdays today',
+      heading: 'Income so far',
+      lines: [`About ${input.incomeSymbol ?? 'A$'}${input.incomeThisPeriod.toFixed(0)} this pay period, before tax.`],
+    });
+  }
+  if (input.shoppingToBuy > 0) {
+    sections.push({ heading: 'Shopping', lines: [`${plural(input.shoppingToBuy, 'item')} on the list.`] });
+  }
+  return sections;
+}
+
+export function buildBrief(input: BriefInput): Brief {
+  const full = input.tier !== 'free';
+  const onTheDay = input.readOnTheDay ?? true;
+  const { work, phone, family, helping, birthdays } = dayEntries(input);
+  const sections: BriefSection[] = [];
+
+  if (work.length) sections.push({ heading: 'Your work', lines: work.map(dayLine) });
+  if (phone.length) sections.push({ heading: 'Your calendar', lines: phone.map(dayLine) });
+  if (family.length) sections.push({ heading: onTheDay ? 'Household today' : 'Household plans', lines: family.map(dayLine) });
+  if (helping.length) sections.push({ heading: 'You are helping with', lines: helping.map(dayLine) });
+
+  const soon = full && onTheDay ? input.upcoming.filter((u) => u.daysAway > 0 && u.daysAway <= 7) : [];
+  if (birthdays.length || soon.length) {
+    sections.push({
+      heading: !onTheDay ? 'Birthdays' : full ? 'Birthdays and events this week' : 'Birthdays today',
       lines: [
-        ...birthdaysToday.map((b) => `Today: ${b.title}`),
-        ...(full ? soon.map((u) => `${countdown(u.daysAway)}: ${u.title}${u.age ? ` (${u.age})` : ''}`) : []),
+        ...birthdays.map((b) => (onTheDay ? `Today: ${b.text}` : b.text)),
+        ...soon.map((u) => `${countdown(u.daysAway)}: ${u.title}${u.age ? ` (${u.age})` : ''}`),
       ],
     });
   }
+  sections.push(...extraSections(input));
 
-  if (full && input.incomeThisPeriod !== undefined) {
-    sections.push({
-      heading: 'Income so far',
-      lines: [`About A$${input.incomeThisPeriod.toFixed(0)} this pay period, before tax.`],
-    });
-  }
-
-  if (full && input.shoppingToBuy > 0) {
-    sections.push({ heading: 'Shopping', lines: [`${plural(input.shoppingToBuy, 'item')} on the list.`] });
-  }
-
-  const parts: string[] = [];
-  if (work.length) parts.push(plural(work.length, 'work entry', 'work entries'));
-  if (mine.length) parts.push(plural(mine.length, 'calendar event'));
-  if (family.length) parts.push(plural(family.length, 'household plan'));
-  if (full && helping.length) parts.push(`helping with ${helping.length}`);
-  if (birthdaysToday.length) parts.push(`${birthdaysToday[0].title.replace(/ \(\d+\)$/, '')} today`);
-  else if (full && soon[0]) parts.push(`${soon[0].title} ${countdown(soon[0].daysAway).toLowerCase()}`);
+  const parts = countParts(work.length, phone.length, family.length);
+  if (helping.length) parts.push(`helping with ${helping.length}`);
+  if (birthdays.length) parts.push(`${withoutAge(birthdays[0].text)}${onTheDay ? ' today' : ''}`);
+  else if (soon[0]) parts.push(`${soon[0].title} ${countdown(soon[0].daysAway).toLowerCase()}`);
 
   const headline = parts.length ? capitalise(parts.join(', ')) : 'A clear day. Nothing planned yet.';
+  return { headline, sections };
+}
+
+function withoutAge(title: string): string {
+  return title.replace(/ \(\d+\)$/, '');
+}
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** "Every day", "Mon to Fri" or "Mon, Wed", from positions in the week. */
+function daysText(indexes: number[], dates: Date[]): string {
+  const label = (i: number) => DAY_NAMES[dates[i].getDay()];
+  if (indexes.length === dates.length && dates.length === 7) return 'Every day';
+  const last = indexes[indexes.length - 1];
+  if (indexes.length > 2 && last - indexes[0] === indexes.length - 1) return `${label(indexes[0])} to ${label(last)}`;
+  return indexes.map(label).join(', ');
+}
+
+/**
+ * The brief for a week, from the brief data of each of its days in order.
+ * Something that happens the same way on several days takes one line.
+ */
+export function buildWeekBrief(days: { date: Date; input: BriefInput }[]): Brief {
+  const dates = days.map((d) => d.date);
+  const entries = days.map((d) => dayEntries(d.input));
+
+  const collect = (key: keyof DayEntries) => {
+    const seen = new Set<string>();
+    const lines = new Map<string, { entry: Entry; on: number[] }>();
+    entries.forEach((day, index) => {
+      for (const e of day[key]) {
+        // Something that runs past midnight is listed on the day it starts.
+        // Routine steps keep the same id each day, so they are never skipped.
+        if (seen.has(e.id) && !e.allDay && key !== 'helping') continue;
+        seen.add(e.id);
+        const line = dayLine(e);
+        const known = lines.get(line);
+        if (!known) lines.set(line, { entry: e, on: [index] });
+        else if (!known.on.includes(index)) known.on.push(index);
+      }
+    });
+    return {
+      count: seen.size,
+      lines: [...lines.values()].map(({ entry: e, on }) => {
+        const when = daysText(on, dates);
+        if (key === 'birthdays' || !e.time) return `${when}: ${e.text}`;
+        return `${when}, ${e.allDay ? 'all day' : e.time}: ${e.text}`;
+      }),
+    };
+  };
+
+  const work = collect('work');
+  const phone = collect('phone');
+  const family = collect('family');
+  const helping = collect('helping');
+  const birthdays = collect('birthdays');
+
+  const sections: BriefSection[] = [
+    { heading: 'Your work', lines: work.lines },
+    { heading: 'Your calendar', lines: phone.lines },
+    { heading: 'Household plans', lines: family.lines },
+    { heading: 'You are helping with', lines: helping.lines },
+    { heading: 'Birthdays', lines: birthdays.lines },
+    ...days.flatMap((d) => extraSections(d.input)),
+  ].filter((section) => section.lines.length > 0);
+
+  const parts = countParts(work.count, phone.count, family.count);
+  if (helping.lines.length) parts.push(`helping with ${helping.lines.length}`);
+  const firstBirthday = entries.flatMap((day) => day.birthdays)[0];
+  if (birthdays.count > 1) parts.push(plural(birthdays.count, 'birthday'));
+  else if (firstBirthday) parts.push(withoutAge(firstBirthday.text));
+
+  const headline = parts.length ? capitalise(parts.join(', ')) : 'A clear week. Nothing planned yet.';
   return { headline, sections };
 }
 

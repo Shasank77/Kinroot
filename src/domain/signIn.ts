@@ -1,0 +1,52 @@
+/** Rules for the login pages, with no UI: error wording and what is carried through sign-in. */
+import { normaliseEmail } from './access';
+import { isValidInviteCode, normaliseInviteCode } from './memberInput';
+
+/** What to say when Supabase won't send a sign-in code. */
+export function sendCodeMessage(errorCode: string | undefined, createAccount: boolean): string {
+  switch (errorCode) {
+    case 'otp_disabled':
+    case 'user_not_found':
+      // Signing in never makes an account, so this email doesn't have one yet.
+      if (!createAccount) return 'There is no Kinroot account for this email yet. Check the address, or create an account.';
+      break;
+    case 'signup_disabled':
+      return 'New accounts are closed at the moment.';
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit':
+      return 'Too many codes were asked for. Wait a minute, then try again.';
+  }
+  return 'We could not send the code. Check the email address and try again.';
+}
+
+/** What someone typed before signing in, kept so setting up the household doesn't ask again. */
+export interface PendingSetup {
+  email: string;
+  displayName: string;
+  inviteCode: string | null;
+  savedAt: number;
+}
+
+/** Invitation codes last 7 days, so there is no use keeping one for longer. */
+export const PENDING_SETUP_MAX_AGE = 7 * 24 * 3_600_000;
+
+/** Reads saved details back, but only for the person who typed them and while they are fresh. */
+export function parsePendingSetup(raw: string | null, email: string | undefined, now: number): PendingSetup | null {
+  if (!raw || !email) return null;
+  let value: Partial<PendingSetup> | null;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!value || typeof value.email !== 'string' || typeof value.savedAt !== 'number') return null;
+  if (normaliseEmail(value.email) !== normaliseEmail(email)) return null;
+  if (now - value.savedAt > PENDING_SETUP_MAX_AGE) return null;
+  const code = typeof value.inviteCode === 'string' ? value.inviteCode : '';
+  return {
+    email: value.email,
+    displayName: typeof value.displayName === 'string' ? value.displayName : '',
+    inviteCode: isValidInviteCode(code) ? normaliseInviteCode(code) : null,
+    savedAt: value.savedAt,
+  };
+}

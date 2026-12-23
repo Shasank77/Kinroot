@@ -1,18 +1,20 @@
 import { useEffect } from 'react';
 
-import { buildBrief, planBriefNotifications, type DayBrief } from '@/domain/brief';
+import { buildBrief, buildWeekBrief, planBriefNotifications, type Brief, type BriefInput, type DayBrief } from '@/domain/brief';
 import { routinesForDay } from '@/domain/family';
 import { totalIncome } from '@/domain/pay';
 import { PLANS } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { groupByDay } from '@/domain/timeline';
 import { payPeriodFor } from '@/domain/work';
+import { currencySymbol } from '@/domain/moneySettings';
 import { scheduleBriefNotifications } from '@/lib/notifications';
 
 import {
   useIncome,
   useJobs,
   useMembers,
+  useMoney,
   useMyHousehold,
   useMyPlan,
   useRoutines,
@@ -26,11 +28,11 @@ import {
 export const BRIEF_DAYS = 8;
 
 /**
- * The signed-in person's brief for today and each of the next days. It is
- * built on the device from the household's own data, so it works offline
- * and needs no server job. Undefined while the data loads.
+ * What the signed-in person's brief is built from, for each day from `from`.
+ * It all comes from the household's own data on the device, so it works
+ * offline and needs no server job. Undefined while the data loads.
  */
-export function useDayBriefs(): DayBrief[] | undefined {
+function useBriefInputs(from: Date, days: number): { date: Date; input: BriefInput }[] | undefined {
   const mine = useMyHousehold().data;
   const me = mine?.me;
   const plan = useMyPlan().data ?? 'free';
@@ -38,8 +40,7 @@ export function useDayBriefs(): DayBrief[] | undefined {
   const isAdult = me?.kind === 'adult';
 
   const today = startOfDay(new Date());
-  const from = today;
-  const to = addDays(today, BRIEF_DAYS);
+  const to = addDays(from, days);
 
   const timeline = useTimeline(from, to);
   const routines = useRoutines().data;
@@ -47,6 +48,7 @@ export function useDayBriefs(): DayBrief[] | undefined {
   const jobList = isAdult ? jobs.data : [];
 
   // Work from the earliest pay period start, so income so far adds up.
+  const { currency } = useMoney();
   const periods = (jobList ?? []).map((job) => ({ job, period: payPeriodFor(today, job.payCycle, job.payCycleAnchor) }));
   const workFrom = new Date(Math.min(from.getTime(), ...periods.map((p) => p.period.start.getTime())));
   const work = useWorkEntries(workFrom, to);
@@ -78,11 +80,13 @@ export function useDayBriefs(): DayBrief[] | undefined {
   const names = new Map(members.map((m) => [m.id, m.name]));
   const toBuy = (shopping.items ?? []).filter((i) => !i.checkedAt).length;
 
-  return groupByDay(timeline.items, from, BRIEF_DAYS).map((day, index) => {
+  return groupByDay(timeline.items, from, days).map((day) => {
+    // Rounded, because a day is an hour longer or shorter when daylight saving changes.
+    const daysFromToday = Math.round((day.date.getTime() - today.getTime()) / 86_400_000);
     const dayEnd = addDays(day.date, 1);
     return {
       date: day.date,
-      brief: buildBrief({
+      input: {
         tier,
         meId: me.id,
         names,
@@ -94,14 +98,29 @@ export function useDayBriefs(): DayBrief[] | undefined {
         }),
         jobs: jobList,
         // Income and the shopping list are only known for today.
-        incomeThisPeriod: index === 0 ? income : undefined,
+        incomeThisPeriod: daysFromToday === 0 ? income : undefined,
+        incomeSymbol: currencySymbol(currency),
         upcoming: upcomingList
-          .map((u) => ({ ...u, daysAway: u.daysAway - index }))
+          .map((u) => ({ ...u, daysAway: u.daysAway - daysFromToday }))
           .filter((u) => u.daysAway >= 0),
-        shoppingToBuy: index === 0 ? toBuy : 0,
-      }),
+        shoppingToBuy: daysFromToday === 0 ? toBuy : 0,
+      },
     };
   });
+}
+
+/** The brief for today and each of the next days, as read on the day. */
+export function useDayBriefs(): DayBrief[] | undefined {
+  return useBriefInputs(startOfDay(new Date()), BRIEF_DAYS)?.map(({ date, input }) => ({ date, brief: buildBrief(input) }));
+}
+
+/** The brief for the day or week showing on Today. `from` is the day, or the week's Monday. */
+export function useBrief(view: 'day' | 'week', from: Date): Brief | undefined {
+  const inputs = useBriefInputs(from, view === 'week' ? 7 : 1);
+  if (!inputs) return undefined;
+  if (view === 'week') return buildWeekBrief(inputs);
+  const isToday = from.getTime() === startOfDay(new Date()).getTime();
+  return buildBrief({ ...inputs[0].input, readOnTheDay: isToday });
 }
 
 /**

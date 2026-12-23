@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { AppText, Button, Card, ChoiceChips, ColourPicker, TextField } from '@/components/ui';
+import { currencySymbol } from '@/domain/moneySettings';
 import { PAY_TYPE_LABELS, type PayType } from '@/domain/work';
 import {
   validateJobDraft,
@@ -23,9 +24,9 @@ interface JobFormProps {
 }
 
 const rateLabel: Record<PayType, string> = {
-  hourly: 'Hourly rate (A$)',
-  day_rate: 'Day rate (A$)',
-  fixed_per_job: 'Usual price per job (A$)',
+  hourly: 'Hourly rate',
+  day_rate: 'Day rate',
+  fixed_per_job: 'Usual price per job',
 };
 
 export function JobForm({ initial, initialRates, submitLabel, busy, serverError, onSubmit }: JobFormProps) {
@@ -71,7 +72,7 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
         options={(Object.keys(PAY_TYPE_LABELS) as PayType[]).map((value) => ({ value, label: PAY_TYPE_LABELS[value] }))}
       />
       <TextField
-        label={rateLabel[draft.payType]}
+        label={`${rateLabel[draft.payType]} (${currencySymbol(draft.currency).trim()})`}
         value={draft.baseRate}
         onChangeText={(baseRate) => update({ baseRate })}
         keyboardType="decimal-pad"

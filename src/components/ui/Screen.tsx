@@ -14,11 +14,13 @@ interface ScreenProps {
   subtitle?: string;
   /** Shown in place of the title text, such as the Kinroot wordmark. */
   header?: ReactNode;
+  /** False on pages before sign-in, which show no household data. */
+  sampleNote?: boolean;
   children: ReactNode;
 }
 
 /** A tab screen: title, optional subtitle and scrolling content, centred on wide web screens. */
-export function Screen({ title, subtitle, header, children }: ScreenProps) {
+export function Screen({ title, subtitle, header, sampleNote = true, children }: ScreenProps) {
   const theme = useTheme();
   return (
     <SafeAreaView edges={title ? ['top'] : []} style={{ flex: 1, backgroundColor: theme.colours.background }}>
@@ -41,7 +43,7 @@ export function Screen({ title, subtitle, header, children }: ScreenProps) {
             {subtitle ? <AppText muted>{subtitle}</AppText> : null}
           </View>
         ) : null}
-        {isBackendReady ? <OfflineBanner /> : <SampleDataNote />}
+        {isBackendReady ? <OfflineBanner /> : sampleNote ? <SampleDataNote /> : null}
         {children}
       </ScrollView>
     </SafeAreaView>

@@ -7,6 +7,7 @@ import { formatTime } from '@/domain/time';
 import { useTheme } from '@/theme';
 
 interface BriefCardProps {
+  title: string;
   brief: Brief | undefined;
   enabled: boolean;
   briefTime: string;
@@ -14,17 +15,17 @@ interface BriefCardProps {
   full: boolean;
 }
 
-/** Today's morning brief, at the top of the Today tab. */
-export function BriefCard({ brief, enabled, briefTime, full }: BriefCardProps) {
+/** The brief for the day or week picked at the top of the Today tab. */
+export function BriefCard({ title, brief, enabled, briefTime, full }: BriefCardProps) {
   const theme = useTheme();
   const on = theme.colours.primaryText;
   return (
     <Card style={{ backgroundColor: theme.colours.primary, borderColor: theme.colours.primary }}>
       <AppText variant="caption" colour={on}>
-        MORNING BRIEF
+        {title}
       </AppText>
       {!brief ? (
-        <AppText colour={on}>Getting your day ready…</AppText>
+        <AppText colour={on}>Getting your brief ready…</AppText>
       ) : (
         <>
           <AppText variant="subtitle" colour={on} accessibilityRole="header">
@@ -47,7 +48,7 @@ export function BriefCard({ brief, enabled, briefTime, full }: BriefCardProps) {
       <Pressable accessibilityRole="link" onPress={() => router.push('/me')} style={{ minHeight: 44, justifyContent: 'center' }}>
         <AppText variant="caption" colour={on}>
           {enabled
-            ? `Sent to your phone at ${formatTime(briefTime)} each day.${full ? '' : ' Plus adds income, birthdays and shopping.'} Change in Me ›`
+            ? `Your phone gets the day’s brief at ${formatTime(briefTime)}.${full ? '' : ' Plus adds income, birthdays and shopping.'} Change in Me ›`
             : 'Phone reminders are off. Turn them on in Me ›'}
         </AppText>
       </Pressable>

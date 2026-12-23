@@ -263,8 +263,8 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async deleteMyAccount() {
       throw new FriendlyError('Sample mode has no account to delete.');
     },
-    async listJobs(memberId) {
-      return jobs.filter((j) => j.memberId === memberId && !archivedJobs.has(j.id));
+    async listJobs(memberId, options) {
+      return jobs.filter((j) => j.memberId === memberId && (options?.includeArchived || !archivedJobs.has(j.id)));
     },
     async createJob(householdId, memberId, input: JobInput) {
       if (!canAddJob(plan, jobs.filter((j) => j.memberId === memberId && !archivedJobs.has(j.id)).length)) {

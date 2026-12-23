@@ -1,10 +1,12 @@
-import { ScrollViewStyleReset } from 'expo-router/html';
+import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { ReactNode } from 'react';
 
 // Web only: the root HTML for every page during static rendering.
 export default function Root({ children }: { children: ReactNode }) {
+  // Expo puts the app's scripts, styles and fonts in these; without them the page never starts.
+  const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } = useServerDocumentContext();
   return (
-    <html lang="en">
+    <html lang="en" {...htmlAttributes}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -12,8 +14,12 @@ export default function Root({ children }: { children: ReactNode }) {
         <title>Kinroot</title>
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: background }} />
+        {headNodes}
       </head>
-      <body>{children}</body>
+      <body {...bodyAttributes}>
+        {children}
+        {bodyNodes}
+      </body>
     </html>
   );
 }
