@@ -9,14 +9,18 @@ import { useMyHousehold } from '@/data/hooks';
 import { useAuth } from '@/lib/auth';
 
 export default function MeScreen() {
-  const { session, sampleMode, signOut } = useAuth();
+  const { session, sampleMode, signOut, stopExploring } = useAuth();
   const me = useMyHousehold().data?.me;
   return (
     <Screen title="Me" subtitle="Your profile, brief time, location, calendars and plan">
       <Card>
         <AppText variant="subtitle">{me?.name ?? 'You'}</AppText>
         <AppText muted>{sampleMode ? 'Sample mode: nothing is saved.' : session?.user.email}</AppText>
-        {!sampleMode ? <Button label="Sign out" variant="secondary" onPress={signOut} /> : null}
+        {sampleMode ? (
+          <Button label="Back to sign in" variant="secondary" onPress={stopExploring} />
+        ) : (
+          <Button label="Sign out" variant="secondary" onPress={signOut} />
+        )}
       </Card>
       {me ? <BriefSettings key={me.id} me={me} /> : null}
       <LocationCard />

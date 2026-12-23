@@ -60,8 +60,8 @@ export default function InviteScreen() {
   const restart = () => invite.reset();
 
   const message = typedEmail
-    ? `Join our household on Kinroot. Sign in with ${typedEmail} and the invite will be waiting, or choose "Join with a code" and enter ${code}.`
-    : `Join our household on Kinroot. After you sign in, choose "Join with a code" and enter ${code}.`;
+    ? `Join our household on Kinroot. Create an account with ${typedEmail} and the invite will be waiting, or choose "I have an invitation code" and enter ${code}.`
+    : `Join our household on Kinroot. Open the app, choose "I have an invitation code" and enter ${code}.`;
 
   return (
     <Screen>

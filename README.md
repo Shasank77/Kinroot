@@ -44,7 +44,7 @@ cp .env.example .env    # optional: add your Supabase settings
 npm start               # then press a (Android), i (iPhone) or w (web)
 ```
 
-Without Supabase settings the app runs on sample data, so you can see the screens straight away.
+Without Supabase settings the app opens on the welcome page, where Look around with sample data shows every screen.
 
 ## Checks
 

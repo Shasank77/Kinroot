@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppText, Button, Card, Screen, TierBadge } from '@/components/ui';
+import { NextUpCard } from '@/components/work/NextUpCard';
 import { TaxEstimate } from '@/components/work/TaxEstimateCard';
 import { errorText, useAddWork, useIncome, useJobs, useMoney, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
-import { NextUpCard } from '@/components/work/NextUpCard';
 import { toDateText } from '@/domain/eventInput';
 import { totalIncome } from '@/domain/pay';
 import { canAddJob, planIncludes } from '@/domain/plans';
