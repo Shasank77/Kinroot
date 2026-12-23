@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
 import { AppText, Button, Card, ChoiceChips, TextField } from '@/components/ui';
+import { useMoney } from '@/data/hooks';
+import { currencySymbol } from '@/domain/moneySettings';
 import { ENTRY_KIND_LABELS, type Job, type WorkEntryKind } from '@/domain/work';
 import { validateWorkDraft, type WorkDraft, type WorkDraftErrors } from '@/domain/workInput';
 import { useTheme } from '@/theme';
@@ -17,6 +19,7 @@ interface WorkFormProps {
 
 export function WorkForm({ initial, jobs, submitLabel, busy, serverError, onSubmit }: WorkFormProps) {
   const theme = useTheme();
+  const { currency } = useMoney();
   const [draft, setDraft] = useState<WorkDraft>(initial);
   const [errors, setErrors] = useState<WorkDraftErrors>({});
   const update = (patch: Partial<WorkDraft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -88,7 +91,7 @@ export function WorkForm({ initial, jobs, submitLabel, busy, serverError, onSubm
       />
       {job && job.payType !== 'hourly' ? (
         <TextField
-          label={job.payType === 'day_rate' ? 'Amount for the day (A$)' : 'Price for this job (A$)'}
+          label={`${job.payType === 'day_rate' ? 'Amount for the day' : 'Price for this job'} (${currencySymbol(currency).trim()})`}
           value={draft.fixedAmount}
           onChangeText={(fixedAmount) => update({ fixedAmount })}
           keyboardType="decimal-pad"

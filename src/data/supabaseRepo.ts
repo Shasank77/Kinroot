@@ -488,13 +488,10 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
     },
 
-    async listJobs(memberId) {
-      const { data, error } = await client
-        .from('jobs')
-        .select(JOB_COLUMNS)
-        .eq('member_id', memberId)
-        .is('archived_at', null)
-        .order('created_at');
+    async listJobs(memberId, options) {
+      let query = client.from('jobs').select(JOB_COLUMNS).eq('member_id', memberId);
+      if (!options?.includeArchived) query = query.is('archived_at', null);
+      const { data, error } = await query.order('created_at');
       if (error) throw friendly(error);
       return (data as JobRow[]).map(toJob);
     },

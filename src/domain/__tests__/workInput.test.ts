@@ -77,6 +77,7 @@ describe('money', () => {
     expect(parseMoney('12.345')).toBeNull();
     expect(formatMoney(320)).toBe('A$320');
     expect(formatMoney(29.5)).toBe('A$29.50');
+    expect(formatMoney(1234567.5, 'USD')).toBe('US$1,234,567.50');
   });
 });
 
