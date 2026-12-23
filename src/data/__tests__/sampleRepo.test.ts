@@ -1,3 +1,4 @@
+import { ACCESS_PRESETS } from '@/domain/access';
 import { createSampleRepo } from '../sampleRepo';
 
 describe('sample household', () => {
@@ -193,9 +194,9 @@ describe('sample access', () => {
     expect(mine?.me.access).toBe('full');
     const members = await repo.listMembers('h1');
     const other = members.find((m) => m.kind === 'adult' && m.userId !== 'sample-user')!;
-    await repo.setMemberAccess(other.id, 'own');
+    await repo.setMemberPermissions(other.id, ACCESS_PRESETS.own);
     expect((await repo.listMembers('h1')).find((m) => m.id === other.id)?.access).toBe('own');
-    await expect(repo.setMemberAccess(mine!.me.id, 'family')).rejects.toThrow('full access');
+    await expect(repo.setMemberPermissions(mine!.me.id, ACCESS_PRESETS.family)).rejects.toThrow('full access');
     await repo.transferPrimary(other.id);
     expect((await repo.myHousehold())?.household.primaryUserId).toBe(other.userId);
     expect((await repo.listMembers('h1')).find((m) => m.id === other.id)?.access).toBe('full');

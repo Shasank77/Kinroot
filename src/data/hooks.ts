@@ -4,7 +4,7 @@ import { useAuth } from '@/lib/auth';
 
 import { useRepo } from './RepoProvider';
 import { toDateText, type EventInput } from '@/domain/eventInput';
-import type { MemberAccess } from '@/domain/access';
+import type { Permissions } from '@/domain/access';
 import type { ActivityInput, RoutineInput } from '@/domain/family';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { ShoppingItem } from '@/domain/shopping';
@@ -15,7 +15,7 @@ import { upcoming } from '@/domain/upcoming';
 import { estimateEntries, type RateRule } from '@/domain/pay';
 import type { JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
-import type { InviteOptions, MemberPatch, NewDependent, NewHousehold } from './types';
+import type { InviteOptions, Member, MemberPatch, NewDependent, NewHousehold } from './types';
 
 export const keys = {
   myHousehold: (userId: string | undefined) => ['my-household', userId] as const,
@@ -142,12 +142,24 @@ export function useAcceptEmailInvite() {
   });
 }
 
-export function useSetMemberAccess() {
+/** Sets what a member can see and do, showing the choice straight away. */
+export function useSetMemberPermissions() {
   const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const client = useQueryClient();
   const invalidate = useInvalidateHousehold();
+  const key = keys.members(household?.id);
   return useMutation({
-    mutationFn: ({ memberId, access }: { memberId: string; access: MemberAccess }) => repo.setMemberAccess(memberId, access),
-    onSuccess: invalidate,
+    mutationFn: ({ memberId, permissions }: { memberId: string; permissions: Permissions }) =>
+      repo.setMemberPermissions(memberId, permissions),
+    // One at a time, so quick taps save in the order they were made.
+    scope: { id: 'member-permissions' },
+    onMutate: async ({ memberId, permissions }) => {
+      await client.cancelQueries({ queryKey: key });
+      client.setQueryData<Member[]>(key, (members) => members?.map((m) => (m.id === memberId ? { ...m, permissions } : m)));
+    },
+    // After a failure too, so the screen goes back to what is saved.
+    onSettled: invalidate,
   });
 }
 

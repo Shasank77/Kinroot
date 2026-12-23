@@ -15,6 +15,12 @@ describe('supabase mapping', () => {
         brief_enabled: true,
         evening_brief_time: '19:30:00',
         access: 'family',
+        can_people: 'view',
+        can_calendar: 'edit',
+        can_schedules: 'own',
+        can_routines: 'none',
+        can_shopping: 'edit',
+        can_work_times: 'view',
       }),
     ).toEqual({
       id: 'a',
@@ -28,6 +34,7 @@ describe('supabase mapping', () => {
       briefEnabled: true,
       eveningBriefTime: '19:30',
       access: 'family',
+      permissions: { people: 'view', calendar: 'edit', schedules: 'own', routines: 'none', shopping: 'edit', workTimes: 'view' },
     });
   });
 
@@ -35,7 +42,7 @@ describe('supabase mapping', () => {
     expect(friendly({ code: '23514', message: 'This plan allows up to 3 dependents' }).message).toBe(
       'This plan allows up to 3 dependents. Plus and Pro allow more.',
     );
-    expect(friendly({ code: '42501', message: 'new row violates row-level security' }).message).toMatch(/Only adults/);
+    expect(friendly({ code: '42501', message: 'new row violates row-level security' }).message).toMatch(/permission/);
     expect(friendly({ code: 'XX000', message: 'boom' }).message).toMatch(/try again/);
   });
 });

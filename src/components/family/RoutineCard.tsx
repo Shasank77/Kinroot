@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 
 import { AppText, Card } from '@/components/ui';
 import type { Member } from '@/data/types';
-import { sortItems, type Routine, type RoutineCheck } from '@/domain/family';
+import { sortItems, type Routine, type RoutineCheck, type RoutineItem } from '@/domain/family';
 import { formatTime } from '@/domain/time';
 import { useTheme } from '@/theme';
 
@@ -10,7 +10,7 @@ interface RoutineCardProps {
   routine: Routine;
   members: Map<string, Member>;
   checks: RoutineCheck[];
-  canTick: boolean;
+  canTick(item: RoutineItem): boolean;
   onToggle(itemId: string, done: boolean): void;
   onEdit?: () => void;
 }
@@ -34,13 +34,14 @@ export function RoutineCard({ routine, members, checks, canTick, onToggle, onEdi
       </View>
       {sortItems(routine.items).map((item) => {
         const on = ticked.has(item.id);
+        const mayTick = canTick(item);
         const helper = item.helperMemberId ? members.get(item.helperMemberId)?.name : undefined;
         return (
           <Pressable
             key={item.id}
-            disabled={!canTick}
+            disabled={!mayTick}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: on, disabled: !canTick }}
+            accessibilityState={{ checked: on, disabled: !mayTick }}
             accessibilityLabel={`${item.title}${item.atTime ? ` at ${formatTime(item.atTime)}` : ''}`}
             onPress={() => onToggle(item.id, !on)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>

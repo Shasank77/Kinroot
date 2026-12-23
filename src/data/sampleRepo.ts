@@ -1,4 +1,4 @@
-import type { MemberAccess } from '@/domain/access';
+import { ACCESS_PRESETS, matchingAccess, type MemberAccess } from '@/domain/access';
 import { toDateText, type EventInput } from '@/domain/eventInput';
 import type { Activity, Routine, RoutineCheck } from '@/domain/family';
 import type { RateRule } from '@/domain/pay';
@@ -41,6 +41,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefEnabled: true,
         eveningBriefTime: null,
         access: m.kind === 'adult' ? ('full' as const) : ('family' as const),
+        permissions: ACCESS_PRESETS[m.kind === 'adult' ? 'full' : 'family'],
       }));
   if (!options.empty) {
     const mia = members.find((m) => m.id === 'm3');
@@ -80,7 +81,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   return {
     async myHousehold() {
       const me = members.find((m) => m.userId === 'sample-user');
-      return household && me ? { household, me } : null;
+      return household && me ? { household, me: { ...me } } : null;
     },
     async createHousehold(input) {
       household = {
@@ -104,6 +105,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
           briefEnabled: true,
           eveningBriefTime: null,
           access: 'full',
+          permissions: ACCESS_PRESETS.full,
         },
       ];
       return household.id;
@@ -124,12 +126,13 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefEnabled: true,
         eveningBriefTime: null,
         access: invite.access,
+        permissions: ACCESS_PRESETS[invite.access],
       };
       members.push(member);
       return invite.householdId;
     },
     async listMembers(householdId) {
-      return members.filter((m) => m.householdId === householdId);
+      return members.filter((m) => m.householdId === householdId).map((m) => ({ ...m }));
     },
     async addDependent(householdId, input: NewDependent) {
       const dependents = members.filter((m) => m.householdId === householdId && m.kind !== 'adult').length;
@@ -148,6 +151,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefEnabled: true,
         eveningBriefTime: null,
         access: 'family',
+        permissions: ACCESS_PRESETS.family,
       };
       members.push(member);
       return member;
@@ -179,12 +183,13 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async acceptEmailInvite() {
       throw new FriendlyError('Email invites need a signed-in account.');
     },
-    async setMemberAccess(memberId, access) {
+    async setMemberPermissions(memberId, permissions) {
       const member = find(memberId);
       if (member.userId && member.userId === household?.primaryUserId) {
         throw new FriendlyError('The primary account holder always has full access.');
       }
-      member.access = access;
+      member.permissions = permissions;
+      member.access = matchingAccess(permissions) ?? member.access;
     },
     async transferPrimary(memberId) {
       const member = find(memberId);
@@ -192,6 +197,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         throw new FriendlyError('Choose an adult in the household with their own sign-in.');
       }
       member.access = 'full';
+      member.permissions = ACCESS_PRESETS.full;
       household = { ...household, primaryUserId: member.userId };
     },
     async listEvents(householdId) {

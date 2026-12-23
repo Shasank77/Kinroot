@@ -15,7 +15,11 @@ const TABLES: { table: string; keys: string[] }[] = [
   { table: 'routines', keys: ['routines'] },
   { table: 'events', keys: ['events', 'event'] },
   { table: 'activities', keys: ['activities'] },
-  { table: 'members', keys: ['members', 'my-household'] },
+  // Permissions live on the member, so what this person may see can change with it.
+  {
+    table: 'members',
+    keys: ['members', 'my-household', 'events', 'event', 'activities', 'routines', 'checks', 'shopping', 'busy', 'invites'],
+  },
   { table: 'work_entries', keys: ['busy', 'work'] },
 ];
 

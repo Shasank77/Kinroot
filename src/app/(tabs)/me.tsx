@@ -1,5 +1,6 @@
 import { AboutCard } from '@/components/account/AboutCard';
 import { DeleteAccountCard } from '@/components/account/DeleteAccountCard';
+import { ManageUsersCard } from '@/components/account/ManageUsersCard';
 import { BriefSettings } from '@/components/brief/BriefSettings';
 import { PhoneCalendarSettings } from '@/components/calendar/PhoneCalendarSettings';
 import { PlansCard } from '@/components/plans/PlansCard';
@@ -17,6 +18,7 @@ export default function MeScreen() {
         <AppText muted>{sampleMode ? 'Sample mode: nothing is saved.' : session?.user.email}</AppText>
         {!sampleMode ? <Button label="Sign out" variant="secondary" onPress={signOut} /> : null}
       </Card>
+      <ManageUsersCard />
       {me ? <BriefSettings key={me.id} me={me} /> : null}
       <PhoneCalendarSettings />
       <PlansCard />

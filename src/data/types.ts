@@ -1,5 +1,5 @@
 import type { DeletionPreview } from '@/domain/account';
-import type { MemberAccess } from '@/domain/access';
+import type { MemberAccess, Permissions } from '@/domain/access';
 import type { EventInput } from '@/domain/eventInput';
 import type { Activity, ActivityInput, Routine, RoutineCheck, RoutineInput } from '@/domain/family';
 import type { MemberKind } from '@/domain/members';
@@ -31,8 +31,10 @@ export interface Member {
   briefEnabled: boolean;
   /** HH:MM for an evening look at tomorrow, or null when off. */
   eveningBriefTime: string | null;
-  /** What this member can see and do; set by the primary account holder. */
+  /** The starting point last chosen for this member. `permissions` is what counts. */
   access: MemberAccess;
+  /** What this member can see and do, area by area; set by the primary account holder. */
+  permissions: Permissions;
 }
 
 /** An invite made out to the signed-in person's email address. */
@@ -106,7 +108,7 @@ export interface HouseholdRepo {
   myInvites(): Promise<EmailInvite[]>;
   acceptEmailInvite(inviteId: string, displayName: string): Promise<string>;
   /** Primary account holder only. */
-  setMemberAccess(memberId: string, access: MemberAccess): Promise<void>;
+  setMemberPermissions(memberId: string, permissions: Permissions): Promise<void>;
   /** Primary account holder hands the role to another adult. */
   transferPrimary(memberId: string): Promise<void>;
 

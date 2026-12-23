@@ -1,6 +1,6 @@
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
 
-import type { MemberAccess } from '@/domain/access';
+import { ACCESS_PRESETS, matchingAccess, type MemberAccess, type PermissionLevel } from '@/domain/access';
 import type { EventInput } from '@/domain/eventInput';
 import type { Activity, ActivityInput, Routine } from '@/domain/family';
 import { normaliseInviteCode } from '@/domain/memberInput';
@@ -25,6 +25,12 @@ interface MemberRow {
   brief_enabled: boolean;
   evening_brief_time: string | null;
   access: MemberAccess;
+  can_people: PermissionLevel;
+  can_calendar: PermissionLevel;
+  can_schedules: PermissionLevel;
+  can_routines: PermissionLevel;
+  can_shopping: PermissionLevel;
+  can_work_times: PermissionLevel;
 }
 
 interface EmailInviteRow {
@@ -193,7 +199,8 @@ interface PlanRow {
   promo_ends_at: string | null;
 }
 
-const MEMBER_COLUMNS = 'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time, access';
+const MEMBER_COLUMNS =
+  'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time, access, can_people, can_calendar, can_schedules, can_routines, can_shopping, can_work_times';
 
 export function toMember(row: MemberRow): Member {
   return {
@@ -207,7 +214,15 @@ export function toMember(row: MemberRow): Member {
     briefTime: row.brief_time.slice(0, 5),
     briefEnabled: row.brief_enabled,
     eveningBriefTime: row.evening_brief_time?.slice(0, 5) ?? null,
-    access: row.access ?? 'family',
+    access: row.access,
+    permissions: {
+      people: row.can_people,
+      calendar: row.can_calendar,
+      schedules: row.can_schedules,
+      routines: row.can_routines,
+      shopping: row.can_shopping,
+      workTimes: row.can_work_times,
+    },
   };
 }
 
@@ -242,7 +257,9 @@ export function friendly(error: PostgrestError | { message: string; code?: strin
       /allows up to/.test(message) ? `${message.replace(/\.$/, '')}. Plus and Pro allow more.` : 'Check the details and try again.',
     );
   }
-  if (error.code === '42501') return new FriendlyError('Only adults in the household can do that.');
+  if (error.code === '42501') {
+    return new FriendlyError('You don’t have permission to do that. The primary account holder can change this in Manage users.');
+  }
   if (/invite code/.test(message)) return new FriendlyError(message);
   return new FriendlyError('Something went wrong. Check your connection and try again.');
 }
@@ -263,7 +280,11 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (error) throw friendly(error);
       if (!data) return null;
       const row = data as unknown as MemberRow & { households: HouseholdRow };
-      return { household: toHousehold(row.households), me: toMember(row) };
+      const household = toHousehold(row.households);
+      const me = toMember(row);
+      // The database always lets the primary account holder do everything.
+      if (household.primaryUserId === me.userId) me.permissions = ACCESS_PRESETS.full;
+      return { household, me };
     },
 
     async createHousehold(input) {
@@ -376,8 +397,20 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       return data as string;
     },
 
-    async setMemberAccess(memberId, access) {
-      const { error } = await client.from('members').update({ access }).eq('id', memberId);
+    async setMemberPermissions(memberId, permissions) {
+      const access = matchingAccess(permissions);
+      const { error } = await client
+        .from('members')
+        .update({
+          ...(access ? { access } : {}),
+          can_people: permissions.people,
+          can_calendar: permissions.calendar,
+          can_schedules: permissions.schedules,
+          can_routines: permissions.routines,
+          can_shopping: permissions.shopping,
+          can_work_times: permissions.workTimes,
+        })
+        .eq('id', memberId);
       if (error) throw friendly(error);
     },
 
