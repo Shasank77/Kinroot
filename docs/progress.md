@@ -2,6 +2,18 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 23 Dec 2026: Offline mode
+
+**Done**
+- Offline mode (rest of F8): the app saves the household data it has loaded on the phone for up to 7 days and shows it when there's no connection. A note at the top of each screen says when the phone is offline and how many changes are waiting.
+- Changes made offline wait and send when the connection is back, while the app stays open. Shopping items you add and routine and shopping ticks show straight away; new shopping items say "Waiting to save" until they're saved.
+- Clashes: the last save wins. Shopping ticks and routine ticks are stored per item and per day, so two people ticking at once never clash. Field-level merging and shift clash warnings stay in N29 (Wave 3).
+- Saved data is matched to the signed-in person and wiped on sign-out, or when someone else signs in on the same phone. Sample mode keeps everything in memory.
+- Tests: 104 Jest tests.
+
+**Next**
+- Server push notifications (F9), Apple calendar on the phone (rest of M3), plans and trials (P1, P2).
+
 ## 23 Dec 2026: Morning brief
 
 **Done**
