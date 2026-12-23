@@ -3,7 +3,8 @@ import { can, canTickStep } from '@/domain/access';
 import { Pressable, View } from 'react-native';
 
 import { RoutineCard } from '@/components/family/RoutineCard';
-import { AppText, Avatar, Button, Card, Screen } from '@/components/ui';
+import { TasksCard } from '@/components/family/TasksCard';
+import { AppText, Avatar, AvatarStack, Button, Card, Screen } from '@/components/ui';
 import {
   errorText,
   useActivities,
@@ -70,6 +71,7 @@ export default function FamilyScreen() {
           <Button label="Manage users" variant="secondary" onPress={() => router.push('/users')} />
         ) : null}
       </Card>
+      <TasksCard />
       {can(me, 'routines', 'own') ? (
         <>
           <AppText variant="title">Today’s routines</AppText>
@@ -111,7 +113,7 @@ export default function FamilyScreen() {
           ) : null}
           {(activities.data ?? []).map((activity) => {
             const who = memberById.get(activity.memberId);
-            const helper = activity.helperMemberId ? memberById.get(activity.helperMemberId)?.name : undefined;
+            const helper = activity.helperMemberId ? memberById.get(activity.helperMemberId) : undefined;
             return (
               <Pressable
                 key={activity.id}
@@ -125,9 +127,10 @@ export default function FamilyScreen() {
                   </AppText>
                   <AppText variant="caption" muted>
                     {describeRule(parseRule(activity.repeatRule))} at {formatClock(new Date(activity.startsAt))}
-                    {helper ? ` · ${helper} helps` : ''}
+                    {helper ? ` · ${helper.name} helps` : ''}
                   </AppText>
                 </View>
+                <AvatarStack members={[who, helper].filter((m) => !!m)} />
               </Pressable>
             );
           })}

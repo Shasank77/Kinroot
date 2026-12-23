@@ -7,7 +7,7 @@
 /** Each level includes the ones before it. */
 export type PermissionLevel = 'none' | 'own' | 'view' | 'edit';
 
-export type PermissionArea = 'people' | 'calendar' | 'schedules' | 'routines' | 'shopping' | 'workTimes';
+export type PermissionArea = 'people' | 'calendar' | 'schedules' | 'routines' | 'tasks' | 'shopping' | 'workTimes';
 
 export type Permissions = Record<PermissionArea, PermissionLevel>;
 
@@ -56,6 +56,15 @@ export const PERMISSION_AREAS: AreaInfo[] = [
       own: 'Sees and ticks only their own routines and steps they help with.',
       view: 'Sees every routine. Ticks only their own and steps they help with.',
       edit: 'Ticks, adds, changes and deletes any routine.',
+    },
+  },
+  {
+    area: 'tasks',
+    label: 'Tasks',
+    levels: {
+      own: 'Sees and ticks tasks given to them, and keeps their own.',
+      view: 'Sees everyone’s tasks. Ticks only ones given to them, and keeps their own.',
+      edit: 'Assigns, changes, ticks and deletes any task.',
     },
   },
   {
@@ -117,7 +126,7 @@ export type MemberAccess = 'full' | 'family' | 'own';
 export const ACCESS_LEVELS: Record<MemberAccess, { label: string; description: string }> = {
   full: {
     label: 'Full',
-    description: 'Sees and changes everything shared: people, calendar, activities, routines and shopping.',
+    description: 'Sees and changes everything shared: people, calendar, activities, routines, tasks and shopping.',
   },
   family: {
     label: 'Family',
@@ -125,16 +134,16 @@ export const ACCESS_LEVELS: Record<MemberAccess, { label: string; description: s
   },
   own: {
     label: 'Own items',
-    description: 'Sees only their own details, routines, activities and events, and edits the shopping list.',
+    description: 'Sees only their own details, routines, activities, tasks and events, and edits the shopping list.',
   },
 };
 
 export const ACCESS_ORDER: MemberAccess[] = ['full', 'family', 'own'];
 
 export const ACCESS_PRESETS: Record<MemberAccess, Permissions> = {
-  full: { people: 'edit', calendar: 'edit', schedules: 'edit', routines: 'edit', shopping: 'edit', workTimes: 'view' },
-  family: { people: 'view', calendar: 'view', schedules: 'view', routines: 'view', shopping: 'edit', workTimes: 'view' },
-  own: { people: 'own', calendar: 'own', schedules: 'own', routines: 'own', shopping: 'edit', workTimes: 'own' },
+  full: { people: 'edit', calendar: 'edit', schedules: 'edit', routines: 'edit', tasks: 'edit', shopping: 'edit', workTimes: 'view' },
+  family: { people: 'view', calendar: 'view', schedules: 'view', routines: 'view', tasks: 'view', shopping: 'edit', workTimes: 'view' },
+  own: { people: 'own', calendar: 'own', schedules: 'own', routines: 'own', tasks: 'own', shopping: 'edit', workTimes: 'own' },
 };
 
 /** The starting point these levels match exactly, or null when they are a mix of their own. */

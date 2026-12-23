@@ -6,6 +6,7 @@ import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
 import type { ShoppingItem, ShoppingList } from '@/domain/shopping';
+import type { FamilyTask, Notice, TaskInput } from '@/domain/tasks';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
@@ -165,6 +166,16 @@ export interface HouseholdRepo {
   deleteRoutine(id: string): Promise<void>;
   listRoutineChecks(householdId: string, onDate: string): Promise<RoutineCheck[]>;
   setRoutineCheck(householdId: string, itemId: string, onDate: string, done: boolean, doneBy: string | null): Promise<void>;
+
+  /** Open tasks the person can see, and ones finished in the last week. */
+  listTasks(householdId: string): Promise<FamilyTask[]>;
+  /** Creates or changes a task. Newly assigned people are notified by the server. */
+  saveTask(householdId: string, id: string | null, input: TaskInput): Promise<FamilyTask>;
+  setTaskDone(id: string, done: boolean): Promise<void>;
+  deleteTask(id: string): Promise<void>;
+  /** The person's unread notifications, newest first. */
+  listNotices(memberId: string): Promise<Notice[]>;
+  markNoticesRead(ids: string[]): Promise<void>;
 
   listShoppingLists(householdId: string): Promise<ShoppingList[]>;
   listShoppingItems(listId: string): Promise<ShoppingItem[]>;

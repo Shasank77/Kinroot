@@ -5,6 +5,7 @@ import type { RateRule } from '@/domain/pay';
 import type { ShoppingItem } from '@/domain/shopping';
 import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
+import type { FamilyTask, Notice } from '@/domain/tasks';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 import { sampleMembers } from '@/domain/sample';
@@ -69,6 +70,8 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   let activities: Activity[] = options.empty ? [] : sampleActivities(new Date());
   let routines: Routine[] = options.empty ? [] : sampleRoutines();
   let checks: RoutineCheck[] = [];
+  let tasks: FamilyTask[] = options.empty ? [] : sampleTasks(new Date());
+  let notices: Notice[] = options.empty ? [] : [{ id: 'n1', title: 'Priya gave you a task', body: 'Book the car service' }];
   let shopping: ShoppingItem[] = options.empty ? [] : sampleShopping();
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string; access: MemberAccess }>();
 
@@ -364,6 +367,30 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       checks = checks.filter((c) => !(c.routineItemId === itemId && c.onDate === onDate));
       if (done) checks.push({ routineItemId: itemId, onDate, doneBy });
     },
+    async listTasks(householdId) {
+      return tasks.filter((t) => t.householdId === householdId);
+    },
+    async saveTask(householdId, id, input) {
+      const known = tasks.find((t) => t.id === id);
+      const task: FamilyTask = known
+        ? { ...known, ...input }
+        : { ...input, id: `t${nextId++}`, householdId, createdBy: members.find((m) => m.userId === 'sample-user')?.id ?? null, doneAt: null, doneBy: null };
+      tasks = known ? tasks.map((t) => (t.id === id ? task : t)) : [...tasks, task];
+      return task;
+    },
+    async setTaskDone(id, done) {
+      const me = members.find((m) => m.userId === 'sample-user')?.id ?? null;
+      tasks = tasks.map((t) => (t.id === id ? { ...t, doneAt: done ? new Date().toISOString() : null, doneBy: done ? me : null } : t));
+    },
+    async deleteTask(id) {
+      tasks = tasks.filter((t) => t.id !== id);
+    },
+    async listNotices() {
+      return notices;
+    },
+    async markNoticesRead(ids) {
+      notices = notices.filter((n) => !ids.includes(n.id));
+    },
     async listShoppingLists(householdId) {
       return household && household.id === householdId ? [{ id: 'l1', name: 'Shopping', store: null }] : [];
     },
@@ -447,6 +474,15 @@ function sampleRoutines(): Routine[] {
         { id: 'i6', atTime: '18:30', title: 'Dinner', helperMemberId: 'm1' },
       ],
     },
+  ];
+}
+
+function sampleTasks(today: Date): FamilyTask[] {
+  const base = { householdId: 'h1', notes: null, dueTime: null, doneAt: null, doneBy: null };
+  return [
+    { ...base, id: 't1', title: 'Tidy the lounge before Nan comes', dueOn: toDateText(today), dueTime: '17:00', memberIds: ['m1', 'm2', 'm4'], createdBy: 'm1' },
+    { ...base, id: 't2', title: 'Wrap the presents', dueOn: toDateText(addDays(today, 1)), memberIds: ['m2', 'm3'], createdBy: 'm1' },
+    { ...base, id: 't3', title: 'Book the car service', dueOn: null, memberIds: ['m1'], createdBy: 'm2' },
   ];
 }
 

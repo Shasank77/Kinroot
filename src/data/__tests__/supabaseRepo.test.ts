@@ -19,6 +19,7 @@ describe('supabase mapping', () => {
         can_calendar: 'edit',
         can_schedules: 'own',
         can_routines: 'none',
+        can_tasks: 'own',
         can_shopping: 'edit',
         can_work_times: 'view',
       }),
@@ -34,7 +35,7 @@ describe('supabase mapping', () => {
       briefEnabled: true,
       eveningBriefTime: '19:30',
       access: 'family',
-      permissions: { people: 'view', calendar: 'edit', schedules: 'own', routines: 'none', shopping: 'edit', workTimes: 'view' },
+      permissions: { people: 'view', calendar: 'edit', schedules: 'own', routines: 'none', tasks: 'own', shopping: 'edit', workTimes: 'view' },
     });
   });
 

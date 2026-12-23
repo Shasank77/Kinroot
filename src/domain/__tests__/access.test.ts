@@ -58,7 +58,7 @@ describe('access', () => {
     const sql = readFileSync(join(__dirname, '../../../supabase/migrations/20261223110000_member_permissions.sql'), 'utf8');
     for (const access of ACCESS_ORDER) {
       const p = ACCESS_PRESETS[access];
-      const row = [access, p.people, p.calendar, p.schedules, p.routines, p.shopping, p.workTimes].map((v) => `'${v}'`).join(', ');
+      const row = [access, p.people, p.calendar, p.schedules, p.routines, p.tasks, p.shopping, p.workTimes].map((v) => `'${v}'`).join(', ');
       expect(sql).toContain(`(${row})`);
       for (const info of PERMISSION_AREAS) expect(levelsFor(info)).toContain(p[info.area]);
     }

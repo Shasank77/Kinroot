@@ -8,6 +8,7 @@ import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
 import type { ShoppingItem } from '@/domain/shopping';
+import { DONE_TASK_DAYS, type FamilyTask, type Notice } from '@/domain/tasks';
 import type { CalendarEvent, EventType } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
@@ -29,6 +30,7 @@ interface MemberRow {
   can_calendar: PermissionLevel;
   can_schedules: PermissionLevel;
   can_routines: PermissionLevel;
+  can_tasks: PermissionLevel;
   can_shopping: PermissionLevel;
   can_work_times: PermissionLevel;
 }
@@ -207,7 +209,7 @@ interface SubscriptionRow {
 }
 
 const MEMBER_COLUMNS =
-  'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time, access, can_people, can_calendar, can_schedules, can_routines, can_shopping, can_work_times';
+  'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time, access, can_people, can_calendar, can_schedules, can_routines, can_tasks, can_shopping, can_work_times';
 
 export function toMember(row: MemberRow): Member {
   return {
@@ -227,6 +229,7 @@ export function toMember(row: MemberRow): Member {
       calendar: row.can_calendar,
       schedules: row.can_schedules,
       routines: row.can_routines,
+      tasks: row.can_tasks,
       shopping: row.can_shopping,
       workTimes: row.can_work_times,
     },
@@ -414,6 +417,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
           can_calendar: permissions.calendar,
           can_schedules: permissions.schedules,
           can_routines: permissions.routines,
+          can_tasks: permissions.tasks,
           can_shopping: permissions.shopping,
           can_work_times: permissions.workTimes,
         })
@@ -736,6 +740,64 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (error) throw friendly(error);
     },
 
+    async listTasks(householdId) {
+      const doneSince = new Date(Date.now() - DONE_TASK_DAYS * 86_400_000).toISOString();
+      const { data, error } = await client
+        .from('tasks')
+        .select(TASK_COLUMNS)
+        .eq('household_id', householdId)
+        .or(`done_at.is.null,done_at.gte.${doneSince}`);
+      if (error) throw friendly(error);
+      return (data as TaskRow[]).map(toTask);
+    },
+
+    async saveTask(householdId, id, input) {
+      const row = {
+        title: input.title,
+        notes: input.notes,
+        due_on: input.dueOn,
+        due_time: input.dueTime,
+        member_ids: input.memberIds,
+      };
+      const query = id
+        ? client.from('tasks').update(row).eq('id', id)
+        : client.from('tasks').insert({ household_id: householdId, ...row });
+      const { data, error } = await query.select(TASK_COLUMNS).single();
+      if (error) throw friendly(error);
+      return toTask(data as TaskRow);
+    },
+
+    async setTaskDone(id, done) {
+      // The server fills in who ticked it and when.
+      const { error } = await client
+        .from('tasks')
+        .update({ done_at: done ? new Date().toISOString() : null })
+        .eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async deleteTask(id) {
+      const { error } = await client.from('tasks').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async listNotices(memberId) {
+      const { data, error } = await client
+        .from('notifications')
+        .select('id, title, body')
+        .eq('member_id', memberId)
+        .is('read_at', null)
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (error) throw friendly(error);
+      return data as Notice[];
+    },
+
+    async markNoticesRead(ids) {
+      const { error } = await client.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids);
+      if (error) throw friendly(error);
+    },
+
     async listShoppingLists(householdId) {
       const { data, error } = await client
         .from('shopping_lists')
@@ -835,6 +897,36 @@ function activityRow(input: ActivityInput) {
     repeat_rule: input.repeatRule,
     helper_member_id: input.helperMemberId,
     notes: input.notes,
+  };
+}
+
+const TASK_COLUMNS = 'id, household_id, title, notes, due_on, due_time, member_ids, created_by, done_at, done_by';
+
+interface TaskRow {
+  id: string;
+  household_id: string;
+  title: string;
+  notes: string | null;
+  due_on: string | null;
+  due_time: string | null;
+  member_ids: string[];
+  created_by: string | null;
+  done_at: string | null;
+  done_by: string | null;
+}
+
+export function toTask(row: TaskRow): FamilyTask {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    title: row.title,
+    notes: row.notes,
+    dueOn: row.due_on,
+    dueTime: row.due_time?.slice(0, 5) ?? null,
+    memberIds: row.member_ids,
+    createdBy: row.created_by,
+    doneAt: row.done_at,
+    doneBy: row.done_by,
   };
 }
 

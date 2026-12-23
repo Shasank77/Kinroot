@@ -13,12 +13,14 @@ const TABLES: { table: string; keys: string[] }[] = [
   { table: 'routine_checks', keys: ['checks'] },
   { table: 'routine_items', keys: ['routines'] },
   { table: 'routines', keys: ['routines'] },
+  { table: 'tasks', keys: ['tasks'] },
+  { table: 'notifications', keys: ['notices'] },
   { table: 'events', keys: ['events', 'event'] },
   { table: 'activities', keys: ['activities'] },
   // Permissions live on the member, so what this person may see can change with it.
   {
     table: 'members',
-    keys: ['members', 'my-household', 'events', 'event', 'activities', 'routines', 'checks', 'shopping', 'busy', 'invites'],
+    keys: ['members', 'my-household', 'events', 'event', 'activities', 'routines', 'checks', 'tasks', 'shopping', 'busy', 'invites'],
   },
   { table: 'work_entries', keys: ['busy', 'work'] },
 ];

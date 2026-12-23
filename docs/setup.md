@@ -65,6 +65,18 @@ The repository is set up for the Expo account `kinroot` and the project `kinroot
 
 iPhone builds need the Apple Developer Program first.
 
+### Push notifications
+
+Being given a task sends a push to the person's phones. Until this is set up, new tasks still show on Today and in the brief.
+
+1. **Database:** nothing to do. The tasks migration turns on Supabase's `pg_net` extension, which sends the pushes.
+2. **Project ID:** add the project ID to `app.json` under `expo.extra.eas.projectId` (it's on the project's overview page on expo.dev).
+3. **Android:** create a project in the Firebase console, add an Android app with the package `com.kinroot.app`, and download `google-services.json`. Point `expo.android.googleServicesFile` in `app.json` at it. Then in Expo, open the project's Credentials > Android and upload a Firebase service account key for FCM V1. Never commit the service account key.
+4. **iPhone:** needs the Apple Developer Program. The first iPhone build offers to create the push key.
+5. Make a new build, allow notifications in the app, and assign a task from another person's phone.
+
+Leave "Enhanced security for push notifications" off in Expo: the database sends without an access token.
+
 ## Later
 
 Google Cloud, Apple, Google Play, RevenueCat and Stripe setup steps will be added here when those features are built.

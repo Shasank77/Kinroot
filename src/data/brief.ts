@@ -5,6 +5,7 @@ import { routinesForDay } from '@/domain/family';
 import { totalIncome } from '@/domain/pay';
 import { PLANS } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
+import { tasksForBrief } from '@/domain/tasks';
 import { groupByDay } from '@/domain/timeline';
 import { payPeriodFor } from '@/domain/work';
 import { currencySymbol } from '@/domain/moneySettings';
@@ -19,6 +20,7 @@ import {
   useMyPlan,
   useRoutines,
   useShoppingList,
+  useTasks,
   useTimeline,
   useUpcoming,
   useWorkEntries,
@@ -31,8 +33,10 @@ export const BRIEF_DAYS = 8;
  * What the signed-in person's brief is built from, for each day from `from`.
  * It all comes from the household's own data on the device, so it works
  * offline and needs no server job. Undefined while the data loads.
+ * `readEachDay` is for briefs read on their own day, like the phone's; late
+ * and undated tasks go on each of those, and otherwise only on today.
  */
-function useBriefInputs(from: Date, days: number): { date: Date; input: BriefInput }[] | undefined {
+function useBriefInputs(from: Date, days: number, readEachDay = false): { date: Date; input: BriefInput }[] | undefined {
   const mine = useMyHousehold().data;
   const me = mine?.me;
   const plan = useMyPlan().data ?? 'free';
@@ -44,6 +48,9 @@ function useBriefInputs(from: Date, days: number): { date: Date; input: BriefInp
 
   const timeline = useTimeline(from, to);
   const routines = useRoutines().data;
+  const tasks = useTasks();
+  // The rest of the brief still shows if tasks can't be loaded.
+  const taskList = tasks.data ?? (tasks.isError ? [] : undefined);
   const jobs = useJobs();
   const jobList = isAdult ? jobs.data : [];
 
@@ -59,7 +66,7 @@ function useBriefInputs(from: Date, days: number): { date: Date; input: BriefInp
   const upcomingList = useUpcoming();
   const shopping = useShoppingList();
 
-  if (!me || !members || !timeline.items || !routines || !jobList || !workList || !upcomingList) return undefined;
+  if (!me || !members || !timeline.items || !routines || !taskList || !jobList || !workList || !upcomingList) return undefined;
 
   const now = new Date();
   let income: number | undefined;
@@ -92,6 +99,7 @@ function useBriefInputs(from: Date, days: number): { date: Date; input: BriefInp
         names,
         items: day.items,
         routines: routinesForDay(routines, day.date),
+        tasks: tasksForBrief(taskList, me.id, day.date, readEachDay || daysFromToday === 0),
         myWork: workList.filter((w) => {
           const start = new Date(w.startsAt);
           return start >= day.date && start < dayEnd;
@@ -111,7 +119,7 @@ function useBriefInputs(from: Date, days: number): { date: Date; input: BriefInp
 
 /** The brief for today and each of the next days, as read on the day. */
 export function useDayBriefs(): DayBrief[] | undefined {
-  return useBriefInputs(startOfDay(new Date()), BRIEF_DAYS)?.map(({ date, input }) => ({ date, brief: buildBrief(input) }));
+  return useBriefInputs(startOfDay(new Date()), BRIEF_DAYS, true)?.map(({ date, input }) => ({ date, brief: buildBrief(input) }));
 }
 
 /** The brief for the day or week showing on Today. `from` is the day, or the week's Monday. */

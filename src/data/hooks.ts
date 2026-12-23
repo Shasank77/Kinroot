@@ -10,6 +10,7 @@ import type { ActivityInput, RoutineInput } from '@/domain/family';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { ShoppingItem } from '@/domain/shopping';
 import { phoneEventsToItems, type PhoneCalendarSettings } from '@/domain/phoneCalendar';
+import type { FamilyTask, TaskInput } from '@/domain/tasks';
 import { buildTimeline, sortTimeline } from '@/domain/timeline';
 import { listPhoneCalendars, listPhoneEvents, loadPhoneSettings, phoneCalendarsSupported, savePhoneSettings } from '@/lib/phoneCalendar';
 import { upcoming } from '@/domain/upcoming';
@@ -514,6 +515,78 @@ export function useToggleCheck(day: Date) {
     },
     onError: (_error, _vars, context) => client.setQueryData(key, context?.before),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
+export function useTasks() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['tasks', household?.id],
+    queryFn: () => repo.listTasks(household!.id),
+    enabled: !!household,
+  });
+}
+
+export function useSaveTask() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: TaskInput }) => repo.saveTask(household!.id, id ?? null, input),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+}
+
+export function useDeleteTask() {
+  const repo = useRepo();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => repo.deleteTask(id),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+}
+
+/** Finishes or reopens a task, showing the change straight away. */
+export function useToggleTask() {
+  const repo = useRepo();
+  const mine = useMyHousehold().data;
+  const client = useQueryClient();
+  const key = ['tasks', mine?.household.id];
+  return useMutation({
+    mutationFn: ({ id, done }: { id: string; done: boolean }) => repo.setTaskDone(id, done),
+    onMutate: async ({ id, done }) => {
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<FamilyTask[]>(key);
+      client.setQueryData<FamilyTask[]>(key, (tasks) =>
+        tasks?.map((t) =>
+          t.id === id ? { ...t, doneAt: done ? new Date().toISOString() : null, doneBy: done ? (mine?.me.id ?? null) : null } : t,
+        ),
+      );
+      return { before };
+    },
+    onError: (_error, _vars, context) => client.setQueryData(key, context?.before),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/** The signed-in person's unread notifications. */
+export function useNotices() {
+  const repo = useRepo();
+  const me = useMyHousehold().data?.me;
+  return useQuery({
+    queryKey: ['notices', me?.id],
+    queryFn: () => repo.listNotices(me!.id),
+    enabled: !!me,
+  });
+}
+
+export function useMarkNoticesRead() {
+  const repo = useRepo();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => repo.markNoticesRead(ids),
+    onSettled: () => client.invalidateQueries({ queryKey: ['notices'] }),
   });
 }
 

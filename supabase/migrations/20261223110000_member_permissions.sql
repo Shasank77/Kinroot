@@ -1,8 +1,8 @@
 -- The primary account holder decides, person by person and area by area,
 -- what each member with a sign-in can see and change.
 --
--- Areas: people, calendar, schedules (activities), routines, shopping and
--- work times. Levels, each including the ones before it:
+-- Areas: people, calendar, schedules (activities), routines, tasks, shopping
+-- and work times. Levels, each including the ones before it:
 --   none - can't see it
 --   own  - sees only what is theirs (about them, or that they help with)
 --   view - sees everyone's, changes nothing
@@ -10,7 +10,8 @@
 --
 -- Always allowed, whatever the levels: seeing and editing your own details
 -- (name, colour, brief times). Someone who can see a routine step that is
--- theirs, or that they help with, can tick it.
+-- theirs, or that they help with, can tick it. Anyone sees and ticks tasks
+-- given to them, and may keep tasks only for themselves.
 -- Never shared at any level: jobs, pay and work logs. "Work times" covers
 -- only the busy times on the timeline.
 --
@@ -30,27 +31,29 @@ create table private.access_presets (
   calendar public.permission_level not null,
   schedules public.permission_level not null,
   routines public.permission_level not null,
+  tasks public.permission_level not null,
   shopping public.permission_level not null,
   work_times public.permission_level not null
 );
 alter table private.access_presets enable row level security;
 
-insert into private.access_presets (access, people, calendar, schedules, routines, shopping, work_times) values
-  ('full', 'edit', 'edit', 'edit', 'edit', 'edit', 'view'),
-  ('family', 'view', 'view', 'view', 'view', 'edit', 'view'),
-  ('own', 'own', 'own', 'own', 'own', 'edit', 'own');
+insert into private.access_presets (access, people, calendar, schedules, routines, tasks, shopping, work_times) values
+  ('full', 'edit', 'edit', 'edit', 'edit', 'edit', 'edit', 'view'),
+  ('family', 'view', 'view', 'view', 'view', 'view', 'edit', 'view'),
+  ('own', 'own', 'own', 'own', 'own', 'own', 'edit', 'own');
 
 alter table public.members
   add column can_people public.permission_level not null default 'view' check (can_people <> 'none'),
   add column can_calendar public.permission_level not null default 'view',
   add column can_schedules public.permission_level not null default 'view',
   add column can_routines public.permission_level not null default 'view',
+  add column can_tasks public.permission_level not null default 'view' check (can_tasks <> 'none'),
   add column can_shopping public.permission_level not null default 'edit' check (can_shopping <> 'own'),
   add column can_work_times public.permission_level not null default 'view' check (can_work_times in ('own', 'view'));
 
 update public.members m
    set can_people = p.people, can_calendar = p.calendar, can_schedules = p.schedules,
-       can_routines = p.routines, can_shopping = p.shopping, can_work_times = p.work_times
+       can_routines = p.routines, can_tasks = p.tasks, can_shopping = p.shopping, can_work_times = p.work_times
   from private.access_presets p
  where p.access = m.access;
 
@@ -69,6 +72,7 @@ language sql stable security definer set search_path = '' as $$
              when 'calendar' then m.can_calendar
              when 'schedules' then m.can_schedules
              when 'routines' then m.can_routines
+             when 'tasks' then m.can_tasks
              when 'shopping' then m.can_shopping
              when 'work_times' then m.can_work_times
            end >= needed
@@ -184,6 +188,16 @@ create policy "helpers and editors tick routine items" on public.routine_checks
   using (private.ticks_routine_item(routine_item_id))
   with check (private.ticks_routine_item(routine_item_id) and private.is_member(household_id));
 
+-- Tasks: their policies ask these two functions.
+create or replace function private.sees_tasks(hid uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.can(hid, 'tasks', 'view');
+$$;
+create or replace function private.edits_tasks(hid uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.can(hid, 'tasks', 'edit');
+$$;
+
 -- Shopping
 drop policy "household reads shopping lists" on public.shopping_lists;
 create policy "household reads shopping lists" on public.shopping_lists
@@ -255,8 +269,8 @@ begin
 
   select h.primary_user_id into primary_id from public.households h where h.id = old.household_id;
 
-  if from_app and (new.access, new.can_people, new.can_calendar, new.can_schedules, new.can_routines, new.can_shopping, new.can_work_times)
-     is distinct from (old.access, old.can_people, old.can_calendar, old.can_schedules, old.can_routines, old.can_shopping, old.can_work_times) then
+  if from_app and (new.access, new.can_people, new.can_calendar, new.can_schedules, new.can_routines, new.can_tasks, new.can_shopping, new.can_work_times)
+     is distinct from (old.access, old.can_people, old.can_calendar, old.can_schedules, old.can_routines, old.can_tasks, old.can_shopping, old.can_work_times) then
     if not private.is_primary(old.household_id) then
       raise exception 'Only the primary account holder can change access' using errcode = 'insufficient_privilege';
     end if;
@@ -285,13 +299,13 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'UPDATE' then
     if new.access is not distinct from old.access
-       or (new.can_people, new.can_calendar, new.can_schedules, new.can_routines, new.can_shopping, new.can_work_times)
-          is distinct from (old.can_people, old.can_calendar, old.can_schedules, old.can_routines, old.can_shopping, old.can_work_times) then
+       or (new.can_people, new.can_calendar, new.can_schedules, new.can_routines, new.can_tasks, new.can_shopping, new.can_work_times)
+          is distinct from (old.can_people, old.can_calendar, old.can_schedules, old.can_routines, old.can_tasks, old.can_shopping, old.can_work_times) then
       return new;
     end if;
   end if;
-  select p.people, p.calendar, p.schedules, p.routines, p.shopping, p.work_times
-    into new.can_people, new.can_calendar, new.can_schedules, new.can_routines, new.can_shopping, new.can_work_times
+  select p.people, p.calendar, p.schedules, p.routines, p.tasks, p.shopping, p.work_times
+    into new.can_people, new.can_calendar, new.can_schedules, new.can_routines, new.can_tasks, new.can_shopping, new.can_work_times
     from private.access_presets p where p.access = new.access;
   return new;
 end;
@@ -308,7 +322,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   update public.members m
      set access = 'full', can_people = p.people, can_calendar = p.calendar, can_schedules = p.schedules,
-         can_routines = p.routines, can_shopping = p.shopping, can_work_times = p.work_times
+         can_routines = p.routines, can_tasks = p.tasks, can_shopping = p.shopping, can_work_times = p.work_times
     from private.access_presets p
    where p.access = 'full' and m.household_id = new.id and m.user_id = new.primary_user_id;
   return null;
@@ -328,6 +342,7 @@ language sql stable security definer set search_path = '' as $$
      where p.access = given and p.access <> 'full'
        and private.can(hid, 'people', p.people) and private.can(hid, 'calendar', p.calendar)
        and private.can(hid, 'schedules', p.schedules) and private.can(hid, 'routines', p.routines)
+       and private.can(hid, 'tasks', p.tasks)
        and private.can(hid, 'shopping', p.shopping) and private.can(hid, 'work_times', p.work_times));
 $$;
 grant execute on function private.may_give(uuid, public.member_access) to authenticated;
@@ -367,13 +382,13 @@ begin
   if inv.member_id is not null then
     update public.members
        set user_id = auth.uid(), access = inv.access, can_people = p.people, can_calendar = p.calendar,
-           can_schedules = p.schedules, can_routines = p.routines, can_shopping = p.shopping, can_work_times = p.work_times
+           can_schedules = p.schedules, can_routines = p.routines, can_tasks = p.tasks, can_shopping = p.shopping, can_work_times = p.work_times
      where id = inv.member_id and household_id = inv.household_id and user_id is null;
   else
     -- Someone who was removed comes back as themselves.
     update public.members
        set archived_at = null, name = display_name, access = inv.access, can_people = p.people, can_calendar = p.calendar,
-           can_schedules = p.schedules, can_routines = p.routines, can_shopping = p.shopping, can_work_times = p.work_times
+           can_schedules = p.schedules, can_routines = p.routines, can_tasks = p.tasks, can_shopping = p.shopping, can_work_times = p.work_times
      where household_id = inv.household_id and user_id = auth.uid() and archived_at is not null;
     if not found then
       insert into public.members (household_id, user_id, name, kind, access)
