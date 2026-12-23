@@ -1,0 +1,11 @@
+# Supabase settings for this repository.
+#
+# The Supabase GitHub integration reads this folder. When something is
+# merged into main, it applies any new files in supabase/migrations to the
+# production project. Auth, API and other settings are not taken from this
+# file for production (there is no [remotes] section), so they stay as set
+# in the Supabase dashboard.
+#
+# No keys or passwords go in this file.
+
+project_id = "kinroot"

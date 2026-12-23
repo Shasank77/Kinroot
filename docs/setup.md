@@ -17,12 +17,14 @@ Apple and Google charge for developer accounts; check their current fees before 
 ## Supabase
 
 1. Create a project at supabase.com. Pick the Sydney region so Australian data stays in Australia.
-2. Install the Supabase CLI, then link and push the schema:
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref <your-project-ref>
-   npx supabase db push
-   ```
+2. Set up the database tables. Either way works:
+   - **GitHub integration (no command line):** in the Supabase dashboard, open Project Settings > Integrations > GitHub, connect `Shasank77/Kinroot`, set the working directory to `.`, the production branch to `main`, and turn on deploy to production. Supabase then applies any new files in `supabase/migrations` each time something is merged into main. Connecting alone doesn't run them; the next merge does. Check Database > Migrations afterwards.
+   - **Supabase CLI:** install it, then link and push the schema:
+      ```bash
+      npx supabase login
+      npx supabase link --project-ref <your-project-ref>
+      npx supabase db push
+      ```
 3. Copy `.env.example` to `.env` and fill in the project URL and anon key from Project Settings > API.
 4. In Authentication > Providers, turn on Email.
 5. Kinroot signs people in with a 6-digit code instead of a link. In Authentication > Email Templates > Magic Link, put `{{ .Token }}` in the message so the email shows the code, for example: `Your Kinroot code is {{ .Token }}`.
