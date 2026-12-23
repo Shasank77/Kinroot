@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { canManage } from '@/domain/access';
 import { Pressable, View } from 'react-native';
 
 import { RoutineCard } from '@/components/family/RoutineCard';
@@ -27,7 +28,7 @@ export default function FamilyScreen() {
   const theme = useTheme();
   const mine = useMyHousehold().data;
   const members = useMembers();
-  const isAdult = mine?.me.kind === 'adult';
+  const isAdult = canManage(mine?.me);
   const today = startOfDay(new Date());
   const routines = useRoutines();
   const checks = useRoutineChecks(today);
@@ -122,7 +123,7 @@ export default function FamilyScreen() {
             </Pressable>
           );
         })}
-        {mine && (isAdult || mine.me.kind === 'teen') ? (
+        {mine ? (
           <Button
             label="Add an activity"
             variant="secondary"

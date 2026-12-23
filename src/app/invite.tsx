@@ -2,42 +2,65 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Share } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, Screen } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, Screen, TextField } from '@/components/ui';
 import { errorText, useCreateInvite, useMyHousehold } from '@/data/hooks';
+import {
+  ACCESS_LEVELS,
+  ACCESS_ORDER,
+  canManage,
+  defaultInviteAccess,
+  isPrimaryHolder,
+  normaliseEmail,
+  type MemberAccess,
+} from '@/domain/access';
 import { useTheme } from '@/theme';
 
 export default function InviteScreen() {
   const theme = useTheme();
   const params = useLocalSearchParams<{ kind?: string; memberId?: string }>();
-  const me = useMyHousehold().data?.me;
+  const mine = useMyHousehold().data;
+  const me = mine?.me;
+  const primary = isPrimaryHolder(mine?.household, me);
   const invite = useCreateInvite();
   const [kind, setKind] = useState<'adult' | 'teen'>(params.kind === 'teen' ? 'teen' : 'adult');
+  const [access, setAccess] = useState<MemberAccess>(defaultInviteAccess(params.kind === 'teen' ? 'teen' : 'adult', primary));
+  const [email, setEmail] = useState('');
   const forExistingTeen = !!params.memberId;
 
-  if (me && me.kind !== 'adult') {
+  if (me && !canManage(me)) {
     return (
       <Screen>
         <Card>
-          <AppText>Only adults can invite people to the household.</AppText>
+          <AppText>Ask someone with full access to invite people to the household.</AppText>
         </Card>
       </Screen>
     );
   }
 
   const code = invite.data;
+  const typedEmail = email.trim() ? normaliseEmail(email) : null;
+  const emailError = email.trim() && !typedEmail ? 'Check the email address.' : undefined;
+  // Only the primary account holder can give full access.
+  const levels = ACCESS_ORDER.filter((level) => primary || level !== 'full');
+  const restart = () => invite.reset();
+
+  const message = typedEmail
+    ? `Join our household on Kinroot. Sign in with ${typedEmail} and the invite will be waiting, or choose "Join with a code" and enter ${code}.`
+    : `Join our household on Kinroot. After you sign in, choose "Join with a code" and enter ${code}.`;
 
   return (
     <Screen>
       <Card style={{ gap: theme.spacing.md }}>
         {forExistingTeen ? (
-          <AppText>This code lets the teen sign in with their own login and update their own schedule.</AppText>
+          <AppText>This invite lets the teen sign in with their own login.</AppText>
         ) : (
           <ChoiceChips
             label="Who are you inviting?"
             value={kind}
             onChange={(next) => {
               setKind(next);
-              invite.reset();
+              setAccess(defaultInviteAccess(next, primary));
+              restart();
             }}
             options={[
               { value: 'adult', label: 'An adult' },
@@ -45,6 +68,32 @@ export default function InviteScreen() {
             ]}
           />
         )}
+        <ChoiceChips<MemberAccess>
+          label="What they can see and do"
+          value={access}
+          onChange={(next) => {
+            setAccess(next);
+            restart();
+          }}
+          options={levels.map((level) => ({ value: level, label: ACCESS_LEVELS[level].label }))}
+        />
+        <AppText variant="caption" muted>
+          {ACCESS_LEVELS[access].description} {primary ? 'You can change this later on their profile.' : ''}
+        </AppText>
+        <TextField
+          label="Their email (optional)"
+          value={email}
+          onChangeText={(next) => {
+            setEmail(next);
+            restart();
+          }}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          placeholder="name@example.com"
+          hint="When they sign in with this address, the invite is waiting for them. Kinroot doesn't email them; you share it."
+          error={emailError}
+        />
         {code ? (
           <>
             <AppText variant="caption" muted>
@@ -53,20 +102,16 @@ export default function InviteScreen() {
             <AppText variant="display" selectable accessibilityLabel={`Invite code ${code.split('').join(' ')}`}>
               {code}
             </AppText>
-            <Button
-              label="Share code"
-              onPress={() =>
-                Share.share({
-                  message: `Join our household on Kinroot. After you sign in, choose "Join with a code" and enter ${code}.`,
-                })
-              }
-            />
+            <Button label="Share invite" onPress={() => Share.share({ message })} />
           </>
         ) : (
           <Button
-            label="Create invite code"
+            label="Create invite"
             loading={invite.isPending}
-            onPress={() => invite.mutate({ kind: forExistingTeen ? 'teen' : kind, memberId: params.memberId })}
+            disabled={!!emailError}
+            onPress={() =>
+              invite.mutate({ kind: forExistingTeen ? 'teen' : kind, memberId: params.memberId, access, email: typedEmail })
+            }
           />
         )}
         {invite.error ? (

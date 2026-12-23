@@ -2,7 +2,8 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 
 import { AppText, Button, Card, ChoiceChips, Screen, TextField } from '@/components/ui';
-import { errorText, useCreateHousehold, useJoinHousehold, useMyHousehold } from '@/data/hooks';
+import { errorText, useAcceptEmailInvite, useCreateHousehold, useJoinHousehold, useMyHousehold, useMyInvites } from '@/data/hooks';
+import { ACCESS_LEVELS } from '@/domain/access';
 import { AU_STATES, isValidInviteCode, validateName } from '@/domain/memberInput';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/theme';
@@ -15,6 +16,8 @@ export default function OnboardingScreen() {
   const myHousehold = useMyHousehold();
   const create = useCreateHousehold();
   const join = useJoinHousehold();
+  const invites = useMyInvites().data ?? [];
+  const accept = useAcceptEmailInvite();
   const [mode, setMode] = useState<Mode>('create');
   const [displayName, setDisplayName] = useState('');
   const [householdName, setHouseholdName] = useState('');
@@ -25,13 +28,35 @@ export default function OnboardingScreen() {
   if (myHousehold.data) return <Redirect href="/" />;
 
   const nameError = displayName ? validateName(displayName) : undefined;
-  const busy = create.isPending || join.isPending;
-  const error = errorText(create.error ?? join.error);
+  const busy = create.isPending || join.isPending || accept.isPending;
+  const error = errorText(create.error ?? join.error ?? accept.error);
   const canCreate = !validateName(displayName) && !validateName(householdName);
   const canJoin = !validateName(displayName) && isValidInviteCode(code);
 
   return (
     <Screen title="Welcome to Kinroot" subtitle="Set up your household, or join one you've been invited to">
+      {invites.map((inv) => (
+        <Card key={inv.id} style={{ gap: theme.spacing.sm }}>
+          <AppText variant="subtitle">You’re invited to {inv.householdName}</AppText>
+          <AppText muted>
+            {inv.invitedBy ? `${inv.invitedBy} invited you. ` : ''}
+            {ACCESS_LEVELS[inv.access].label} access: {ACCESS_LEVELS[inv.access].description}
+          </AppText>
+          <Button
+            label={`Join ${inv.householdName}`}
+            loading={accept.isPending}
+            disabled={!!validateName(displayName)}
+            onPress={() =>
+              accept.mutate({ inviteId: inv.id, displayName }, { onSuccess: () => router.replace('/') })
+            }
+          />
+          {validateName(displayName) ? (
+            <AppText variant="caption" muted>
+              Add your name below first.
+            </AppText>
+          ) : null}
+        </Card>
+      ))}
       <ChoiceChips<Mode>
         label="How would you like to start?"
         value={mode}
