@@ -9,6 +9,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 
 ### Fixed
 - When someone deletes their account or is removed, their name comes off family tasks and events. A task given only to them is removed with them, and names already left behind are cleared (24 Dec 2026).
+- The web app tells search engines to leave its pages out of results, shows a short description when a link is shared, and no longer publishes a page listing its screens (24 Dec 2026).
 - The web build starts again: pages were loading without the app’s scripts, so nothing could be tapped (23 Dec 2026).
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
 
