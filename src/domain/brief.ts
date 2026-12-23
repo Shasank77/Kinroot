@@ -62,6 +62,7 @@ interface DayEntries {
   work: Entry[];
   tasks: Entry[];
   phone: Entry[];
+  workouts: Entry[];
   family: Entry[];
   helping: Entry[];
   birthdays: Entry[];
@@ -120,6 +121,7 @@ function dayEntries(input: BriefInput): DayEntries {
     work,
     tasks,
     phone: input.items.filter((i) => i.kind === 'phone').map((i) => entry(i)),
+    workouts: full ? input.items.filter((i) => i.kind === 'workout').map((i) => entry(i)) : [],
     family: input.items
       .filter((i) => i.kind === 'event' || i.kind === 'activity')
       .map((i) => entry(i, full && i.kind === 'activity' && i.helperId ? `${i.title} (${name(i.helperId)} helps)` : i.title)),
@@ -158,12 +160,13 @@ function extraSections(input: Pick<BriefInput, 'tier' | 'incomeThisPeriod' | 'in
 export function buildBrief(input: BriefInput): Brief {
   const full = input.tier !== 'free';
   const onTheDay = input.readOnTheDay ?? true;
-  const { work, tasks, phone, family, helping, birthdays } = dayEntries(input);
+  const { work, tasks, phone, workouts, family, helping, birthdays } = dayEntries(input);
   const sections: BriefSection[] = [];
 
   if (work.length) sections.push({ heading: 'Your work', lines: work.map(dayLine) });
   if (tasks.length) sections.push({ heading: 'Your tasks', lines: tasks.map(dayLine) });
   if (phone.length) sections.push({ heading: 'Your calendar', lines: phone.map(dayLine) });
+  if (workouts.length) sections.push({ heading: 'Your workouts', lines: workouts.map(dayLine) });
   if (family.length) sections.push({ heading: onTheDay ? 'Household today' : 'Household plans', lines: family.map(dayLine) });
   if (helping.length) sections.push({ heading: 'You are helping with', lines: helping.map(dayLine) });
 
@@ -180,6 +183,7 @@ export function buildBrief(input: BriefInput): Brief {
   sections.push(...extraSections(input));
 
   const parts = countParts(work.length, tasks.length, phone.length, family.length);
+  if (workouts.length) parts.push(plural(workouts.length, 'workout'));
   if (helping.length) parts.push(`helping with ${helping.length}`);
   if (birthdays.length) parts.push(`${withoutAge(birthdays[0].text)}${onTheDay ? ' today' : ''}`);
   else if (soon[0]) parts.push(`${soon[0].title} ${countdown(soon[0].daysAway).toLowerCase()}`);
@@ -239,6 +243,7 @@ export function buildWeekBrief(days: { date: Date; input: BriefInput }[]): Brief
   const work = collect('work');
   const tasks = collect('tasks');
   const phone = collect('phone');
+  const workouts = collect('workouts');
   const family = collect('family');
   const helping = collect('helping');
   const birthdays = collect('birthdays');
@@ -247,6 +252,7 @@ export function buildWeekBrief(days: { date: Date; input: BriefInput }[]): Brief
     { heading: 'Your work', lines: work.lines },
     { heading: 'Your tasks', lines: tasks.lines },
     { heading: 'Your calendar', lines: phone.lines },
+    { heading: 'Your workouts', lines: workouts.lines },
     { heading: 'Household plans', lines: family.lines },
     { heading: 'You are helping with', lines: helping.lines },
     { heading: 'Birthdays', lines: birthdays.lines },
@@ -254,6 +260,7 @@ export function buildWeekBrief(days: { date: Date; input: BriefInput }[]): Brief
   ].filter((section) => section.lines.length > 0);
 
   const parts = countParts(work.count, tasks.count, phone.count, family.count);
+  if (workouts.count) parts.push(plural(workouts.count, 'workout'));
   if (helping.lines.length) parts.push(`helping with ${helping.lines.length}`);
   const firstBirthday = entries.flatMap((day) => day.birthdays)[0];
   if (birthdays.count > 1) parts.push(plural(birthdays.count, 'birthday'));

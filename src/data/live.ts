@@ -23,6 +23,8 @@ const TABLES: { table: string; keys: string[] }[] = [
     table: 'members',
     keys: ['members', 'my-household', 'events', 'event', 'activities', 'routines', 'checks', 'tasks', 'shopping', 'busy', 'invites'],
   },
+  { table: 'challenges', keys: ['challenges'] },
+  { table: 'challenge_minutes', keys: ['challenges'] },
   { table: 'work_entries', keys: ['busy', 'work'] },
 ];
 

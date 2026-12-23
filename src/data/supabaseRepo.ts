@@ -3,6 +3,8 @@ import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
 import { ACCESS_PRESETS, matchingAccess, type MemberAccess, type PermissionLevel } from '@/domain/access';
 import type { EventInput } from '@/domain/eventInput';
 import type { Activity, ActivityInput, Routine } from '@/domain/family';
+import type { Challenge, ChallengeMinutes } from '@/domain/challenges';
+import type { EnergyLevel, Habit, Workout } from '@/domain/health';
 import { normaliseInviteCode } from '@/domain/memberInput';
 import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
@@ -209,6 +211,57 @@ function workRow(input: WorkEntryInput) {
     fixed_amount: input.fixedAmount,
     status: input.status,
     notes: input.notes,
+  };
+}
+
+interface ChallengeRow {
+  id: string;
+  title: string;
+  goal_minutes: number;
+  starts_on: string;
+  ends_on: string;
+  challenge_minutes: { id: string; member_id: string; on_date: string; minutes: number; source: ChallengeMinutes['source'] }[];
+}
+
+const CHALLENGE_COLUMNS =
+  'id, title, goal_minutes, starts_on, ends_on, challenge_minutes (id, member_id, on_date, minutes, source)';
+
+export function toChallenge(row: ChallengeRow): Challenge {
+  return {
+    id: row.id,
+    title: row.title,
+    goalMinutes: row.goal_minutes,
+    startsOn: row.starts_on,
+    endsOn: row.ends_on,
+    minutes: row.challenge_minutes.map((m) => ({
+      id: m.id,
+      memberId: m.member_id,
+      onDate: m.on_date,
+      minutes: m.minutes,
+      source: m.source,
+    })),
+  };
+}
+
+interface WorkoutRow {
+  id: string;
+  member_id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  done_at: string | null;
+}
+
+const WORKOUT_COLUMNS = 'id, member_id, title, starts_at, ends_at, done_at';
+
+export function toWorkout(row: WorkoutRow): Workout {
+  return {
+    id: row.id,
+    memberId: row.member_id,
+    title: row.title,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    doneAt: row.done_at,
   };
 }
 
@@ -848,6 +901,156 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
 
     async markNoticesRead(ids) {
       const { error } = await client.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids);
+      if (error) throw friendly(error);
+    },
+
+    async getHealthSettings(memberId) {
+      const { data, error } = await client
+        .from('health_settings')
+        .select('bedtime, sleep_minutes, mute_while_asleep')
+        .eq('member_id', memberId)
+        .maybeSingle();
+      if (error) throw friendly(error);
+      if (!data) return null;
+      const row = data as { bedtime: string; sleep_minutes: number; mute_while_asleep: boolean };
+      return { bedtime: row.bedtime.slice(0, 5), sleepMinutes: row.sleep_minutes, muteWhileAsleep: row.mute_while_asleep };
+    },
+
+    async saveHealthSettings(householdId, memberId, settings) {
+      const { error } = await client.from('health_settings').upsert({
+        member_id: memberId,
+        household_id: householdId,
+        bedtime: settings.bedtime,
+        sleep_minutes: settings.sleepMinutes,
+        mute_while_asleep: settings.muteWhileAsleep,
+      });
+      if (error) throw friendly(error);
+    },
+
+    async deleteHealthData(memberId) {
+      // Everything else in My Health goes with this row.
+      const { error } = await client.from('health_settings').delete().eq('member_id', memberId);
+      if (error) throw friendly(error);
+    },
+
+    async listWorkouts(memberId, from, to) {
+      const { data, error } = await client
+        .from('workouts')
+        .select(WORKOUT_COLUMNS)
+        .eq('member_id', memberId)
+        .lt('starts_at', to.toISOString())
+        .gt('ends_at', from.toISOString())
+        .order('starts_at');
+      if (error) throw friendly(error);
+      return (data as WorkoutRow[]).map(toWorkout);
+    },
+
+    async getWorkout(id) {
+      const { data, error } = await client.from('workouts').select(WORKOUT_COLUMNS).eq('id', id).maybeSingle();
+      if (error) throw friendly(error);
+      return data ? toWorkout(data as WorkoutRow) : null;
+    },
+
+    async saveWorkout(householdId, memberId, id, input) {
+      const row = { title: input.title, starts_at: input.startsAt, ends_at: input.endsAt, done_at: input.doneAt };
+      const { data, error } = id
+        ? await client.from('workouts').update(row).eq('id', id).select(WORKOUT_COLUMNS).single()
+        : await client
+            .from('workouts')
+            .insert({ ...row, household_id: householdId, member_id: memberId })
+            .select(WORKOUT_COLUMNS)
+            .single();
+      if (error) throw friendly(error);
+      return toWorkout(data as WorkoutRow);
+    },
+
+    async deleteWorkout(id) {
+      const { error } = await client.from('workouts').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async getHealthDay(memberId, onDate) {
+      const [energy, habits] = await Promise.all([
+        client.from('energy_checks').select('level').eq('member_id', memberId).eq('on_date', onDate).maybeSingle(),
+        client.from('habit_checks').select('habit').eq('member_id', memberId).eq('on_date', onDate),
+      ]);
+      if (energy.error) throw friendly(energy.error);
+      if (habits.error) throw friendly(habits.error);
+      return {
+        energy: (energy.data as { level: EnergyLevel } | null)?.level ?? null,
+        habits: (habits.data as { habit: Habit }[]).map((h) => h.habit),
+      };
+    },
+
+    async setEnergy(householdId, memberId, onDate, energy) {
+      const { error } = energy
+        ? await client
+            .from('energy_checks')
+            .upsert({ household_id: householdId, member_id: memberId, on_date: onDate, level: energy }, { onConflict: 'member_id,on_date' })
+        : await client.from('energy_checks').delete().eq('member_id', memberId).eq('on_date', onDate);
+      if (error) throw friendly(error);
+    },
+
+    async listChallenges(householdId, endingFrom) {
+      const { data, error } = await client
+        .from('challenges')
+        .select(CHALLENGE_COLUMNS)
+        .eq('household_id', householdId)
+        .gte('ends_on', endingFrom)
+        .order('ends_on');
+      if (error) throw friendly(error);
+      return (data as ChallengeRow[]).map(toChallenge);
+    },
+
+    async saveChallenge(householdId, createdBy, id, input) {
+      const row = { title: input.title, goal_minutes: input.goalMinutes, starts_on: input.startsOn, ends_on: input.endsOn };
+      const { error } = id
+        ? await client.from('challenges').update(row).eq('id', id)
+        : await client.from('challenges').insert({ ...row, household_id: householdId, created_by: createdBy });
+      if (error) throw friendly(error);
+    },
+
+    async deleteChallenge(id) {
+      const { error } = await client.from('challenges').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async addChallengeMinutes(input) {
+      const { error } = await client.from('challenge_minutes').insert({
+        household_id: input.householdId,
+        challenge_id: input.challengeId,
+        member_id: input.memberId,
+        added_by: input.addedBy,
+        on_date: input.onDate,
+        minutes: input.minutes,
+      });
+      if (error) throw friendly(error);
+    },
+
+    async deleteChallengeMinutes(id) {
+      const { error } = await client.from('challenge_minutes').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async setAutoMinutes(challengeId, memberId, onDate, minutes) {
+      const { error } = await client.rpc('set_auto_minutes', { cid: challengeId, mid: memberId, day: onDate, amount: minutes });
+      if (error) throw friendly(error);
+    },
+
+    async setHabit(householdId, memberId, onDate, habit, done) {
+      const { error } = done
+        ? await client
+            .from('habit_checks')
+            .upsert({ household_id: householdId, member_id: memberId, on_date: onDate, habit }, { onConflict: 'member_id,on_date,habit' })
+        : await client.from('habit_checks').delete().eq('member_id', memberId).eq('on_date', onDate).eq('habit', habit);
+      if (error) throw friendly(error);
+    },
+
+    async saveQuietWindows(memberId, windows) {
+      const { error } = await client.rpc('set_quiet_windows', {
+        mid: memberId,
+        windows: windows.map((w) => ({ starts_at: w.start.toISOString(), ends_at: w.end.toISOString() })),
+      });
       if (error) throw friendly(error);
     },
 

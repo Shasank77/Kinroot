@@ -1,10 +1,12 @@
 import { ACCESS_PRESETS, matchingAccess, type MemberAccess } from '@/domain/access';
 import { toDateText, type EventInput } from '@/domain/eventInput';
+import type { Challenge } from '@/domain/challenges';
 import type { Activity, Routine, RoutineCheck } from '@/domain/family';
+import type { HealthDay, HealthSettings, Workout } from '@/domain/health';
 import type { RateRule } from '@/domain/pay';
 import { findReminder, type ActivityReminder } from '@/domain/reminders';
 import type { ShoppingItem } from '@/domain/shopping';
-import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, type PlanId } from '@/domain/plans';
+import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, planIncludes, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { FamilyTask, Notice } from '@/domain/tasks';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
@@ -76,6 +78,10 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   let checks: RoutineCheck[] = [];
   let tasks: FamilyTask[] = options.empty ? [] : sampleTasks(new Date());
   let notices: Notice[] = options.empty ? [] : [{ id: 'n1', title: 'Priya gave you a task', body: 'Book the car service' }];
+  let healthSettings: HealthSettings | null = null;
+  let workouts: Workout[] = [];
+  let challenges: Challenge[] = options.empty ? [] : sampleChallenges(new Date());
+  const healthDays = new Map<string, HealthDay>();
   let shopping: ShoppingItem[] = options.empty ? [] : sampleShopping();
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string; access: MemberAccess }>();
 
@@ -408,6 +414,75 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async markNoticesRead(ids) {
       notices = notices.filter((n) => !ids.includes(n.id));
     },
+    async getHealthSettings() {
+      return healthSettings;
+    },
+    async saveHealthSettings(_householdId, memberId, settings) {
+      if (!healthSettings && !options.empty) workouts = sampleWorkouts(memberId, new Date());
+      healthSettings = settings;
+    },
+    async deleteHealthData() {
+      healthSettings = null;
+      workouts = [];
+      healthDays.clear();
+      challenges = challenges.map((c) => ({ ...c, minutes: c.minutes.filter((m) => m.source !== 'auto') }));
+    },
+    async listWorkouts(memberId, from, to) {
+      return workouts
+        .filter((w) => w.memberId === memberId && new Date(w.startsAt) < to && new Date(w.endsAt) > from)
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    },
+    async getWorkout(id) {
+      return workouts.find((w) => w.id === id) ?? null;
+    },
+    async saveWorkout(_householdId, memberId, id, input) {
+      if (id && !workouts.some((w) => w.id === id)) throw new FriendlyError('That workout no longer exists.');
+      const workout: Workout = { ...input, memberId, id: id ?? `x${nextId++}` };
+      workouts = id ? workouts.map((w) => (w.id === id ? workout : w)) : [...workouts, workout];
+      return workout;
+    },
+    async deleteWorkout(id) {
+      workouts = workouts.filter((w) => w.id !== id);
+    },
+    async listChallenges(_householdId, endingFrom) {
+      return challenges.filter((c) => c.endsOn >= endingFrom).sort((a, b) => a.endsOn.localeCompare(b.endsOn));
+    },
+    async saveChallenge(_householdId, _createdBy, id, input) {
+      if (!id && !planIncludes(plan, 'pro')) throw new FriendlyError('Starting a family challenge is part of Pro.');
+      challenges = id
+        ? challenges.map((c) => (c.id === id ? { ...c, ...input } : c))
+        : [...challenges, { ...input, id: `x${nextId++}`, minutes: [] }];
+    },
+    async deleteChallenge(id) {
+      challenges = challenges.filter((c) => c.id !== id);
+    },
+    async addChallengeMinutes({ challengeId, memberId, onDate, minutes }) {
+      const row = { id: `x${nextId++}`, memberId, onDate, minutes, source: 'manual' as const };
+      challenges = challenges.map((c) => (c.id === challengeId ? { ...c, minutes: [...c.minutes, row] } : c));
+    },
+    async deleteChallengeMinutes(id) {
+      challenges = challenges.map((c) => ({ ...c, minutes: c.minutes.filter((m) => m.id !== id) }));
+    },
+    async setAutoMinutes(challengeId, memberId, onDate, minutes) {
+      const row = { id: `x${nextId++}`, memberId, onDate, minutes, source: 'auto' as const };
+      challenges = challenges.map((c) => {
+        if (c.id !== challengeId) return c;
+        const others = c.minutes.filter((m) => !(m.source === 'auto' && m.memberId === memberId && m.onDate === onDate));
+        return { ...c, minutes: minutes > 0 ? [...others, row] : others };
+      });
+    },
+    async getHealthDay(_memberId, onDate) {
+      return healthDays.get(onDate) ?? { energy: null, habits: [] };
+    },
+    async setEnergy(_householdId, memberId, onDate, energy) {
+      healthDays.set(onDate, { ...(await this.getHealthDay(memberId, onDate)), energy });
+    },
+    async setHabit(_householdId, memberId, onDate, habit, done) {
+      const day = await this.getHealthDay(memberId, onDate);
+      const others = day.habits.filter((h) => h !== habit);
+      healthDays.set(onDate, { ...day, habits: done ? [...others, habit] : others });
+    },
+    async saveQuietWindows() {},
     async listShoppingLists(householdId) {
       return household && household.id === householdId ? [{ id: 'l1', name: 'Shopping', store: null }] : [];
     },
@@ -501,6 +576,38 @@ function sampleTasks(today: Date): FamilyTask[] {
     { ...base, id: 't2', title: 'Wrap the presents', dueOn: toDateText(addDays(today, 1)), memberIds: ['m2', 'm3'], createdBy: 'm1' },
     { ...base, id: 't3', title: 'Book the car service', dueOn: null, memberIds: ['m1'], createdBy: 'm2' },
   ];
+}
+
+/** Halfway through a week, with everyone but the pet taking part. */
+function sampleChallenges(today: Date): Challenge[] {
+  const day = (n: number) => toDateText(addDays(today, n));
+  const row = (id: string, memberId: string, n: number, minutes: number) => ({ id, memberId, onDate: day(n), minutes, source: 'manual' as const });
+  return [
+    {
+      id: 'c1',
+      title: 'Move together',
+      goalMinutes: 560,
+      startsOn: day(-3),
+      endsOn: day(3),
+      minutes: [row('cm1', 'm1', -3, 30), row('cm2', 'm2', -2, 45), row('cm3', 'm3', -2, 60), row('cm4', 'm4', -1, 50), row('cm5', 'm3', -1, 40), row('cm6', 'm1', -1, 25)],
+    },
+  ];
+}
+
+/** One done and one planned this week, never on today, so today shows a free gap. */
+function sampleWorkouts(memberId: string, today: Date): Workout[] {
+  const day = startOfDay(today);
+  const sinceMonday = (day.getDay() + 6) % 7;
+  const list: Workout[] = [];
+  if (sinceMonday > 0) {
+    const past = addDays(day, -1);
+    list.push({ id: 'x1', memberId, title: 'Run', startsAt: at(past, 18), endsAt: at(past, 18, 30), doneAt: at(past, 18, 30) });
+  }
+  if (sinceMonday < 6) {
+    const next = addDays(day, 1);
+    list.push({ id: 'x2', memberId, title: 'Strength', startsAt: at(next, 17), endsAt: at(next, 17, 30), doneAt: null });
+  }
+  return list;
 }
 
 function sampleShopping(): ShoppingItem[] {

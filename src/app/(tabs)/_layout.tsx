@@ -3,6 +3,8 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 
 import { useBriefNotifications } from '@/data/brief';
+import { useSyncChallengeMinutes } from '@/data/challenges';
+import { useSyncQuietWindows } from '@/data/health';
 import { useReminderNotifications } from '@/data/reminders';
 import { useMyHousehold } from '@/data/hooks';
 import { useLiveHousehold } from '@/data/live';
@@ -29,6 +31,8 @@ export default function TabLayout() {
   const myHousehold = useMyHousehold();
   useLiveHousehold(myHousehold.data?.household.id);
   useBriefNotifications();
+  useSyncQuietWindows();
+  useSyncChallengeMinutes();
   useReminderNotifications();
   usePush(myHousehold.data?.me.id);
 
@@ -45,7 +49,7 @@ export default function TabLayout() {
     if (myHousehold.isSuccess && !myHousehold.data) return <Redirect href="/onboarding" />;
   }
 
-  // Health waits for a later release; Work and Family hide for someone given no access to them.
+  // Work and Family hide for someone given no access to them.
   const shown = visibleTabs(myHousehold.data?.me, isPrimaryHolder(myHousehold.data?.household, myHousehold.data?.me));
 
   // On wide web screens the tabs sit down the left side, as in the system design.

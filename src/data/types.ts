@@ -2,6 +2,8 @@ import type { DeletionPreview } from '@/domain/account';
 import type { MemberAccess, Permissions } from '@/domain/access';
 import type { EventInput } from '@/domain/eventInput';
 import type { Activity, ActivityInput, Routine, RoutineCheck, RoutineInput } from '@/domain/family';
+import type { Challenge, ChallengeInput } from '@/domain/challenges';
+import type { EnergyLevel, Habit, HealthDay, HealthSettings, Interval, Workout, WorkoutInput } from '@/domain/health';
 import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
@@ -184,6 +186,30 @@ export interface HouseholdRepo {
   /** The person's unread notifications, newest first. */
   listNotices(memberId: string): Promise<Notice[]>;
   markNoticesRead(ids: string[]): Promise<void>;
+
+  /** My Health, private to the person. Null until they turn it on. */
+  getHealthSettings(memberId: string): Promise<HealthSettings | null>;
+  saveHealthSettings(householdId: string, memberId: string, settings: HealthSettings): Promise<void>;
+  /** Turns My Health off and deletes everything saved in it. */
+  deleteHealthData(memberId: string): Promise<void>;
+  listWorkouts(memberId: string, from: Date, to: Date): Promise<Workout[]>;
+  getWorkout(id: string): Promise<Workout | null>;
+  saveWorkout(householdId: string, memberId: string, id: string | null, input: WorkoutInput): Promise<Workout>;
+  deleteWorkout(id: string): Promise<void>;
+  getHealthDay(memberId: string, onDate: string): Promise<HealthDay>;
+  setEnergy(householdId: string, memberId: string, onDate: string, energy: EnergyLevel | null): Promise<void>;
+  setHabit(householdId: string, memberId: string, onDate: string, habit: Habit, done: boolean): Promise<void>;
+  /** The household's challenges ending on or after a day, with everyone's minutes. */
+  listChallenges(householdId: string, endingFrom: string): Promise<Challenge[]>;
+  /** Starts one (part of Pro) when id is null, otherwise changes it. */
+  saveChallenge(householdId: string, createdBy: string, id: string | null, input: ChallengeInput): Promise<void>;
+  deleteChallenge(id: string): Promise<void>;
+  addChallengeMinutes(input: { householdId: string; challengeId: string; memberId: string; addedBy: string; onDate: string; minutes: number }): Promise<void>;
+  deleteChallengeMinutes(id: string): Promise<void>;
+  /** Replaces the person's own minutes from their phone for a day. 0 takes them back. */
+  setAutoMinutes(challengeId: string, memberId: string, onDate: string, minutes: number): Promise<void>;
+  /** Replaces the times when the server holds back pushes. */
+  saveQuietWindows(memberId: string, windows: Interval[]): Promise<void>;
 
   listShoppingLists(householdId: string): Promise<ShoppingList[]>;
   listShoppingItems(listId: string): Promise<ShoppingItem[]>;

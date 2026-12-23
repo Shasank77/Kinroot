@@ -88,9 +88,8 @@ describe('access', () => {
 describe('visibleTabs', () => {
   const person = (overrides: Partial<Permissions> = {}) => ({ permissions: { ...ACCESS_PRESETS.own, ...overrides } });
 
-  it('hides Health for everyone until its release', () => {
-    expect([...visibleTabs(person(), false)]).toEqual(['index', 'work', 'family', 'me']);
-    expect(visibleTabs(person(), true).has('health')).toBe(false);
+  it('shows Health to everyone, because challenges are for the whole household', () => {
+    expect([...visibleTabs(person(), false)]).toEqual(['index', 'work', 'family', 'health', 'me']);
   });
 
   it('hides Work for someone given no work times', () => {
@@ -103,9 +102,9 @@ describe('visibleTabs', () => {
     expect(visibleTabs(person({ calendar: 'none', schedules: 'none', routines: 'none' }), false).has('family')).toBe(true);
   });
 
-  it('always shows Today and Me, and every tab to the primary account holder', () => {
+  it('always shows Today, Health and Me, and every tab to the primary account holder', () => {
     const none = person({ workTimes: 'none', calendar: 'none', schedules: 'none', routines: 'none', shopping: 'none' });
-    expect([...visibleTabs(none, false)]).toEqual(['index', 'me']);
-    expect([...visibleTabs(none, true)]).toEqual(['index', 'work', 'family', 'me']);
+    expect([...visibleTabs(none, false)]).toEqual(['index', 'health', 'me']);
+    expect([...visibleTabs(none, true)]).toEqual(['index', 'work', 'family', 'health', 'me']);
   });
 });

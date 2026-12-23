@@ -39,7 +39,7 @@ export interface TimelineMember {
 
 export interface TimelineItem {
   key: string;
-  kind: 'event' | 'work' | 'birthday' | 'activity' | 'phone';
+  kind: 'event' | 'work' | 'birthday' | 'activity' | 'phone' | 'workout';
   title: string;
   start: Date;
   end: Date | null;
@@ -48,6 +48,8 @@ export interface TimelineItem {
   colour: string;
   eventId?: string;
   activityId?: string;
+  /** The person's own workout, never shown to anyone else. */
+  workoutId?: string;
   /** Who helps, for kids' activities. */
   helperId?: string | null;
   /** The phone calendar a phone event came from. */

@@ -92,6 +92,10 @@ function RootNavigation() {
           <Stack.Screen name="routine/[id]" options={{ title: 'Routine' }} />
           <Stack.Screen name="task/new" options={{ title: 'New task', presentation: 'modal' }} />
           <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
+          <Stack.Screen name="challenge/new" options={{ title: 'New challenge', presentation: 'modal' }} />
+          <Stack.Screen name="challenge/[id]" options={{ title: 'Family challenge' }} />
+          <Stack.Screen name="workout/new" options={{ title: 'New workout', presentation: 'modal' }} />
+          <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
           <Stack.Screen name="shopping" options={{ title: 'Shopping list' }} />
           <Stack.Screen name="plans" options={{ title: 'Plans' }} />
         </Stack.Protected>

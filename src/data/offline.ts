@@ -19,10 +19,10 @@ interface QueryLike {
   state: { status: string };
 }
 
-/** Saves loaded household data only; skips failed loads and phone calendar reads. */
+/** Saves loaded household data only; skips failed loads and anything read from the phone. */
 export function shouldPersistQuery(query: QueryLike): boolean {
   const name = query.queryKey[0];
-  // Phone calendar events and money settings are read fresh from the phone each time.
+  // Phone calendar events, steps and sleep, and money settings are read fresh from the phone each time.
   return query.state.status === 'success' && typeof name === 'string' && name !== 'phone' && name !== 'money';
 }
 
