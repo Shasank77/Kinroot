@@ -1,0 +1,72 @@
+# Makes an Android test build on Expo's servers, with no terminal needed.
+# Start it from GitHub: Actions > Android test build > Run workflow.
+# Needs the repository secret EXPO_TOKEN (an Expo robot user token for the
+# kinroot account). The Supabase settings come from the Expo project's
+# environment variables (preview environment), not from this repository.
+name: Android test build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-test-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the Expo token is set
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN secret first: Settings > Secrets and variables > Actions > New repository secret."
+            exit 1
+          fi
+
+      # eas-cli 18.2.0 and later make the Android signing key by itself on the
+      # first build, so no one has to answer its questions in a terminal.
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install
+        run: npm ci
+
+      # Links this copy of the app to the Expo project kinroot/kinroot when
+      # app.json has no project ID yet. The change stays on the build machine.
+      - name: Link to the Expo project
+        run: |
+          if node -e "process.exit(require('./app.json').expo?.extra?.eas?.projectId ? 0 : 1)"; then
+            echo "app.json already has the project ID."
+          else
+            eas init --non-interactive --force
+            node -e "console.log('Project ID: ' + require('./app.json').expo.extra.eas.projectId)"
+          fi
+
+      - name: Start the Android build
+        run: |
+          eas build --platform android --profile preview --non-interactive --no-wait --json > build.json
+          cat build.json
+          url="https://expo.dev/accounts/kinroot/projects/kinroot/builds/$(jq -r '.[0].id' build.json)"
+          {
+            echo "## Android test build started"
+            echo ""
+            echo "It takes about 10 to 20 minutes on Expo. Open the build page, and when it says Finished, scan the QR code with your Android phone to install the app:"
+            echo ""
+            echo "$url"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Build page: $url"
