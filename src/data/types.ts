@@ -81,6 +81,14 @@ export interface PlanDetails {
   promo: PromoGrant | null;
 }
 
+/** A paid plan the person has now. Written only by the server, when billing is connected. */
+export interface Subscription {
+  plan: PlanId;
+  status: 'trialing' | 'active';
+  /** When the trial or paid period ends, if known. */
+  endsAt: string | null;
+}
+
 export interface MyHousehold {
   household: Household;
   me: Member;
@@ -122,6 +130,8 @@ export interface HouseholdRepo {
   /** The plan the signed-in person has right now (Family counts as Pro). */
   myPlan(): Promise<PlanId>;
   planDetails(): Promise<PlanDetails>;
+  /** The signed-in person's own running trial or paid plan; null when they pay for nothing. */
+  mySubscription(): Promise<Subscription | null>;
   /** Null when the code doesn't work (unknown, used or expired). */
   redeemPromoCode(code: string): Promise<PromoGrant | null>;
   /** What deleting the signed-in person's account would do to each household. */

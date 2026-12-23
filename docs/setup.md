@@ -49,7 +49,7 @@ To load codes:
 2. Run `node scripts/promo-codes.mjs promo-codes.csv --months 3 --valid-until 2027-06-30 --batch "early testers" > load-promo-codes.sql`.
 3. Open the Supabase SQL editor, paste `load-promo-codes.sql` and run it. Running it again skips codes already loaded.
 
-People use a code in the app under Me > Your plan.
+People use a code in the app under Me > Your plan > Compare plans.
 
 When the apps are in the stores, Apple and Google have their own offer codes (App Store Connect > Offer Codes, and Google Play Console > Promo codes) that RevenueCat reads. Codes for the stores are made in those consoles, not with this script; Kinroot's own codes keep working for anyone who already used one.
 

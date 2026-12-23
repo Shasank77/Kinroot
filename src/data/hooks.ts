@@ -572,7 +572,18 @@ export function usePhoneEvents(from: Date, to: Date) {
   return on ? { events: events.data, calendars: calendars.data } : { events: [], calendars: [] };
 }
 
-/** The plan, the launch offer date and any promo code, for the Me tab. */
+/** The person's own trial or paid plan, null when they have none. */
+export function useMySubscription() {
+  const repo = useRepo();
+  const { session, sampleMode } = useAuth();
+  return useQuery({
+    queryKey: ['plan', 'subscription', sampleMode ? 'sample' : session?.user.id],
+    queryFn: () => repo.mySubscription(),
+    enabled: sampleMode || !!session,
+  });
+}
+
+/** The plan, the launch offer date and any promo code, for the Me tab and the plans page. */
 export function usePlanDetails() {
   const repo = useRepo();
   const { session, sampleMode } = useAuth();

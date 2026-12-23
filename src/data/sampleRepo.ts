@@ -229,6 +229,9 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async planDetails() {
       return { plan: await this.myPlan(), freeAccessUntil: FREE_ACCESS_UNTIL.toISOString(), promo };
     },
+    async mySubscription() {
+      return plan === 'free' ? null : { plan, status: 'active' as const, endsAt: null };
+    },
     async redeemPromoCode(code) {
       // Sample mode takes any code in the right shape, once.
       if (promo) throw new FriendlyError('You have already used a promo code.');

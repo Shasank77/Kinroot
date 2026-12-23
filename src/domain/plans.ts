@@ -69,6 +69,73 @@ export const PLANS: Record<PlanId, Plan> = {
   },
 };
 
+export const PLAN_ORDER: PlanId[] = ['free', 'plus', 'pro', 'family'];
+
+export const PLAN_SUMMARIES: Record<PlanId, string> = {
+  free: 'The essentials for one person and the people they look after.',
+  plus: 'For more than one job, with an income estimate and the full brief.',
+  pro: 'No limits on jobs, clients or the people and pets you look after.',
+  family: `Pro for up to ${FAMILY_MAX_PEOPLE} people, and you can invite your household.`,
+};
+
+export interface ComparisonRow {
+  label: string;
+  /** true: included, false: not included, text: how much. */
+  values: Record<PlanId, boolean | string>;
+}
+
+function limitText(limit: number | null): string {
+  return limit === null ? 'No limit' : `${limit}`;
+}
+
+function everyPlan(value: (plan: Plan) => boolean | string): Record<PlanId, boolean | string> {
+  return { free: value(PLANS.free), plus: value(PLANS.plus), pro: value(PLANS.pro), family: value(PLANS.family) };
+}
+
+/** What each plan includes, side by side. Only list what the app does today. */
+export const PLAN_COMPARISON: ComparisonRow[] = [
+  { label: 'People covered', values: everyPlan((p) => (p.seats === 1 ? '1' : `Up to ${p.seats}`)) },
+  { label: 'Jobs and clients', values: everyPlan((p) => limitText(p.limits.maxJobs)) },
+  { label: 'Dependents and pets', values: everyPlan((p) => limitText(p.limits.maxDependents)) },
+  { label: 'Calendar and timeline', values: everyPlan(() => true) },
+  { label: 'Work log and hours', values: everyPlan(() => true) },
+  { label: 'Family routines and schedules', values: everyPlan(() => true) },
+  { label: 'Shared shopping list', values: everyPlan(() => true) },
+  { label: 'Morning brief', values: everyPlan((p) => (p.tier === 'free' ? 'Basic' : 'Full')) },
+  { label: 'Income estimate', values: everyPlan((p) => p.tier !== 'free') },
+  { label: 'Invite your household', values: everyPlan((p) => p.id === 'family') },
+];
+
+/**
+ * What a plan's button does for someone paying for `subscribed` (null when
+ * they pay for nothing, which makes Free their plan).
+ */
+export function planAction(plan: PlanId, subscribed: PlanId | null): { kind: 'current' | 'subscribe' | 'change'; label: string } {
+  const { name } = PLANS[plan];
+  if (plan === (subscribed ?? 'free')) return { kind: 'current', label: 'Your current plan' };
+  if (!subscribed) return { kind: 'subscribe', label: `Subscribe to ${name}` };
+  return { kind: 'change', label: `Change to ${name}` };
+}
+
+/**
+ * The plan to show as the person's own, and where it comes from. `effective`
+ * is the plan whose features they get, which the server works out.
+ */
+export function planStatus(input: {
+  effective: PlanId;
+  subscribed: PlanId | null;
+  offerOn: boolean;
+  promoOn: boolean;
+}): { plan: PlanId; note: string | null } {
+  const { effective, subscribed, offerOn, promoOn } = input;
+  // Family gives Pro features, so compare what the plans include, not their names.
+  if (subscribed && planIncludes(subscribed, PLANS[effective].tier)) return { plan: subscribed, note: null };
+  if (effective === 'free') return { plan: 'free', note: null };
+  if (offerOn) return { plan: effective, note: 'free launch offer' };
+  if (promoOn) return { plan: effective, note: 'promo code' };
+  return { plan: effective, note: 'through a Family plan' };
+}
+
 const tierRank: Record<FeatureTier, number> = { free: 0, plus: 1, pro: 2 };
 
 /** True when a plan includes features of the given tier. */
