@@ -1,3 +1,4 @@
+import type { DeletionPreview } from '@/domain/account';
 import type { EventInput } from '@/domain/eventInput';
 import type { Activity, ActivityInput, Routine, RoutineCheck, RoutineInput } from '@/domain/family';
 import type { MemberKind } from '@/domain/members';
@@ -93,6 +94,10 @@ export interface HouseholdRepo {
   planDetails(): Promise<PlanDetails>;
   /** Null when the code doesn't work (unknown, used or expired). */
   redeemPromoCode(code: string): Promise<PromoGrant | null>;
+  /** What deleting the signed-in person's account would do to each household. */
+  accountDeletionPreview(): Promise<DeletionPreview[]>;
+  /** Deletes the signed-in person's account and data for good, then signs them out. */
+  deleteMyAccount(): Promise<void>;
   /** Jobs and work belong to one adult and are private to them. */
   listJobs(memberId: string): Promise<Job[]>;
   createJob(householdId: string, memberId: string, input: JobInput): Promise<Job>;

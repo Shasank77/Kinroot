@@ -339,4 +339,70 @@ do $$ begin
 end $$;
 reset role;
 
+-- Account deletion. Ana makes a household with a kid; Ben joins with an invite.
+reset role;
+insert into auth.users (id, email) values
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'ana@example.com'),
+  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'ben@example.com');
+insert into public.subscriptions (user_id, plan, status)
+values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'plus', 'active');
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false);
+select public.create_household('Delete home', 'Ana') as hd \gset
+insert into public.members (household_id, name, kind) values (:'hd', 'Kit', 'kid');
+insert into public.household_invites (household_id, code) values (:'hd', 'DELBEN01');
+select set_config('request.jwt.claim.sub', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', false);
+select public.join_household('DELBEN01', 'Ben');
+insert into public.jobs (household_id, member_id, name)
+select household_id, id, 'Ben''s job' from public.members where user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+insert into public.shopping_items (household_id, list_id, name, added_by)
+select l.household_id, l.id, 'Milk', m.id
+  from public.shopping_lists l join public.members m on m.household_id = l.household_id
+ where m.user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+insert into public.household_invites (household_id, code) values (:'hd', 'BENSINV1');
+do $$ begin
+  assert (select deletes_household from public.account_deletion_preview()) = false,
+    'Ben leaving should not delete a household Ana is in';
+  assert (select other_adults from public.account_deletion_preview()) = 1, 'Ana is the other adult';
+  assert (select dependents from public.account_deletion_preview()) = 1, 'Kit is the dependent';
+end $$;
+select public.delete_my_account();
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.members where user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'), 'Ben''s place should be gone';
+  assert not exists (select 1 from public.jobs where name = 'Ben''s job'), 'Ben''s own work should be gone';
+  assert not exists (select 1 from public.subscriptions where user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'), 'Ben''s subscription record should be gone';
+  assert not exists (select 1 from auth.users where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'), 'Ben''s login should be gone';
+  assert not exists (select 1 from public.household_invites where code = 'BENSINV1'), 'Ben''s unused invite should be gone';
+  assert not exists (select 1 from public.household_invites where accepted_by = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'), 'Ben''s id should be off used invites';
+  assert exists (select 1 from public.households where name = 'Delete home'), 'the household should stay for Ana';
+  assert (select added_by from public.shopping_items where name = 'Milk') is null, 'shared items stay without Ben''s name';
+  assert exists (select 1 from public.members where name = 'Kit'), 'Kit stays with Ana';
+end $$;
+-- Ana is now the last adult, so her deletion takes the whole household.
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false);
+do $$ begin
+  assert (select deletes_household from public.account_deletion_preview()) = true, 'the last adult deletes the household';
+end $$;
+select public.delete_my_account();
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.households where name = 'Delete home'), 'the household should be gone';
+  assert not exists (select 1 from public.members where name in ('Ana', 'Kit')), 'Ana and Kit should be gone';
+  assert not exists (select 1 from public.shopping_items where name = 'Milk'), 'shared items go with the household';
+  assert not exists (select 1 from auth.users where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'Ana''s login should be gone';
+  assert exists (select 1 from public.households where name = 'Sam''s home'), 'other households are untouched';
+end $$;
+-- Nobody signed out can call it.
+set role anon;
+do $$ begin
+  begin
+    perform public.delete_my_account();
+    raise exception 'expected signed-out callers to be refused';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
 select 'All Kinroot RLS tests passed' as result;

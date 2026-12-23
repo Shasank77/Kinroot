@@ -203,6 +203,24 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       promo = { plan: 'pro', startsAt: starts.toISOString(), endsAt: ends.toISOString() };
       return promo;
     },
+    async accountDeletionPreview() {
+      if (!household) return [];
+      const others = members.filter((m) => m.userId !== 'sample-user');
+      const otherAdults = others.filter((m) => m.kind === 'adult').length;
+      return [
+        {
+          householdId: household.id,
+          householdName: household.name,
+          deletesHousehold: otherAdults === 0,
+          otherAdults,
+          teensWithLogin: others.filter((m) => m.kind === 'teen' && m.userId).length,
+          dependents: others.filter((m) => !m.userId).length,
+        },
+      ];
+    },
+    async deleteMyAccount() {
+      throw new FriendlyError('Sample mode has no account to delete.');
+    },
     async listJobs(memberId) {
       return jobs.filter((j) => j.memberId === memberId && !archivedJobs.has(j.id));
     },

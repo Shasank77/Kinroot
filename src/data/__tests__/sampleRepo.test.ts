@@ -175,3 +175,13 @@ describe('promo codes in sample mode', () => {
     expect((await repo.planDetails()).promo).toEqual(grant);
   });
 });
+
+describe('sample account deletion', () => {
+  it('previews the sample household and refuses to delete', async () => {
+    const repo = createSampleRepo();
+    const [preview] = await repo.accountDeletionPreview();
+    expect(preview.householdName).toBe('Sample household');
+    expect(preview.dependents).toBeGreaterThan(0);
+    await expect(repo.deleteMyAccount()).rejects.toThrow('Sample mode');
+  });
+});

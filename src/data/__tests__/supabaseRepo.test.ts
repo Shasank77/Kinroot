@@ -1,4 +1,4 @@
-import { friendly, toMember, toRateRule } from '../supabaseRepo';
+import { createSupabaseRepo, friendly, toMember, toRateRule } from '../supabaseRepo';
 
 describe('supabase mapping', () => {
   it('maps a database row to a member', () => {
@@ -51,5 +51,40 @@ describe('rate rule mapping', () => {
         overtime_after_hours: null,
       }),
     ).toEqual({ kind: 'night', multiplier: 1.15, fixedRate: null, nightStart: '22:00', nightEnd: '06:00', overtimeAfterHours: null });
+  });
+});
+
+describe('account deletion', () => {
+  function fakeClient(rows: unknown[] = []) {
+    const calls: string[] = [];
+    const client = {
+      rpc: jest.fn(async (name: string) => {
+        calls.push(name);
+        return { data: name === 'account_deletion_preview' ? rows : null, error: null };
+      }),
+      auth: {
+        signOut: jest.fn(async (options: { scope: string }) => {
+          calls.push(`signOut:${options.scope}`);
+          return { error: null };
+        }),
+      },
+    };
+    return { client, calls };
+  }
+
+  it('maps the preview rows', async () => {
+    const { client } = fakeClient([
+      { household_id: 'h', household_name: 'Home', deletes_household: true, other_adults: 0, teens_with_login: 1, dependents: 2 },
+    ]);
+    const repo = createSupabaseRepo(client as never);
+    await expect(repo.accountDeletionPreview()).resolves.toEqual([
+      { householdId: 'h', householdName: 'Home', deletesHousehold: true, otherAdults: 0, teensWithLogin: 1, dependents: 2 },
+    ]);
+  });
+
+  it('deletes on the server, then clears the session on this device', async () => {
+    const { client, calls } = fakeClient();
+    await createSupabaseRepo(client as never).deleteMyAccount();
+    expect(calls).toEqual(['delete_my_account', 'signOut:local']);
   });
 });

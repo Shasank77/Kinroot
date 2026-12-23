@@ -1,3 +1,4 @@
+import { DeleteAccountCard } from '@/components/account/DeleteAccountCard';
 import { BriefSettings } from '@/components/brief/BriefSettings';
 import { PhoneCalendarSettings } from '@/components/calendar/PhoneCalendarSettings';
 import { PlansCard } from '@/components/plans/PlansCard';
@@ -18,6 +19,7 @@ export default function MeScreen() {
       {me ? <BriefSettings key={me.id} me={me} /> : null}
       <PhoneCalendarSettings />
       <PlansCard />
+      {!sampleMode ? <DeleteAccountCard /> : null}
     </Screen>
   );
 }
