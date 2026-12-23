@@ -128,6 +128,42 @@ do $$ begin
   end;
 end $$;
 
+-- Routines: adults set them up, a teen ticks steps, nobody names people from another household.
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+select id as mia from public.members where name = 'Mia' \gset
+select id as priya from public.members where name = 'Priya' \gset
+insert into public.routines (household_id, member_id, name) values (:'h1', :'mia', 'Morning') returning id as routine \gset
+insert into public.routine_items (household_id, routine_id, title, helper_member_id)
+values (:'h1', :'routine', 'Brush teeth', :'priya') returning id as step \gset
+insert into public.activities (household_id, member_id, title, starts_at, helper_member_id)
+values (:'h1', :'mia', 'Swimming', '2026-12-23 16:00+11', :'priya');
+select set_config('test.step', :'step', false);
+select set_config('test.routine', :'routine', false);
+select set_config('test.mia', :'mia', false);
+
+select set_config('request.jwt.claim.sub', '44444444-4444-4444-4444-444444444444', false);
+do $$ begin
+  insert into public.routine_checks (household_id, routine_item_id, on_date)
+  select household_id, id, '2026-12-23' from public.routine_items where id = current_setting('test.step')::uuid;
+  assert (select count(*) from public.routine_checks) = 1, 'a teen can tick a routine step';
+  begin
+    insert into public.routine_items (household_id, routine_id, title)
+    select household_id, id, 'Sneaky step' from public.routines where id = current_setting('test.routine')::uuid;
+    raise exception 'expected a teen to be blocked from adding routine steps';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  begin
+    insert into public.activities (household_id, member_id, title, starts_at)
+    select id, current_setting('test.mia')::uuid, 'Borrowed kid', now() from public.households limit 1;
+    raise exception 'expected naming a member of another household to be blocked';
+  exception when check_violation then null;
+  end;
+end $$;
+
 -- Alex, in the other household, sees none of it.
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
 do $$ begin

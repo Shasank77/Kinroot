@@ -1,4 +1,5 @@
 import type { EventInput } from '@/domain/eventInput';
+import type { Activity, ActivityInput, Routine, RoutineCheck, RoutineInput } from '@/domain/family';
 import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
@@ -88,6 +89,17 @@ export interface HouseholdRepo {
   saveRateRules(jobId: string, rules: RateRule[]): Promise<void>;
   /** Public holiday dates (YYYY-MM-DD) for the country and state, national ones included. */
   listPublicHolidays(country: string, state: string | null, from: Date, to: Date): Promise<string[]>;
+
+  /** Kids' and other dependents' activities, each with the person who helps. */
+  listActivities(householdId: string): Promise<Activity[]>;
+  saveActivity(householdId: string, id: string | null, input: ActivityInput): Promise<Activity>;
+  deleteActivity(id: string): Promise<void>;
+  listRoutines(householdId: string): Promise<Routine[]>;
+  /** Creates or replaces a routine and all its steps. */
+  saveRoutine(householdId: string, id: string | null, input: RoutineInput): Promise<Routine>;
+  deleteRoutine(id: string): Promise<void>;
+  listRoutineChecks(householdId: string, onDate: string): Promise<RoutineCheck[]>;
+  setRoutineCheck(householdId: string, itemId: string, onDate: string, done: boolean, doneBy: string | null): Promise<void>;
 }
 
 /** A problem worth showing to the person, in plain words. */

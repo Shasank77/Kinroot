@@ -1,0 +1,117 @@
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { AppText, Button, Card, MemberChips, TextField } from '@/components/ui';
+import type { Member } from '@/data/types';
+import { validateRoutine, WEEKDAYS, type RoutineDraftItem } from '@/domain/family';
+import { useTheme } from '@/theme';
+
+export interface RoutineDraft {
+  memberId: string;
+  name: string;
+  days: number[];
+  items: RoutineDraftItem[];
+}
+
+interface RoutineFormProps {
+  initial: RoutineDraft;
+  members: Member[];
+  submitLabel: string;
+  busy?: boolean;
+  serverError?: string;
+  onSubmit(draft: RoutineDraft): void;
+}
+
+const ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
+
+export function RoutineForm({ initial, members, submitLabel, busy, serverError, onSubmit }: RoutineFormProps) {
+  const theme = useTheme();
+  const [draft, setDraft] = useState<RoutineDraft>(initial);
+  const [error, setError] = useState<string>();
+  const dependents = members.filter((m) => m.kind !== 'adult');
+  const helpers = members.filter((m) => m.kind === 'adult' || m.kind === 'teen');
+  const setItem = (index: number, patch: Partial<RoutineDraftItem>) =>
+    setDraft((d) => ({ ...d, items: d.items.map((item, i) => (i === index ? { ...item, ...patch } : item)) }));
+
+  return (
+    <Card style={{ gap: theme.spacing.md }}>
+      <MemberChips
+        label="Whose routine?"
+        members={dependents}
+        selected={draft.memberId ? [draft.memberId] : []}
+        mode="single"
+        onChange={([memberId]) => setDraft((d) => ({ ...d, memberId: memberId ?? '' }))}
+      />
+      <TextField label="Name" value={draft.name} onChangeText={(name) => setDraft((d) => ({ ...d, name }))} placeholder="Morning" />
+      <View style={{ gap: theme.spacing.xs }}>
+        <AppText variant="caption">Days</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+          {ORDER.map((day) => {
+            const on = draft.days.includes(day);
+            return (
+              <Pressable
+                key={day}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={WEEKDAYS[day]}
+                onPress={() => setDraft((d) => ({ ...d, days: on ? d.days.filter((x) => x !== day) : [...d.days, day] }))}
+                style={{
+                  minWidth: 48,
+                  minHeight: 44,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: theme.radii.pill,
+                  borderWidth: 1,
+                  borderColor: on ? theme.colours.primary : theme.colours.border,
+                  backgroundColor: on ? theme.colours.primarySoft : theme.colours.surface,
+                }}>
+                <AppText colour={on ? theme.colours.primary : theme.colours.text}>{WEEKDAYS[day]}</AppText>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      <AppText variant="subtitle">Steps</AppText>
+      {draft.items.map((item, index) => (
+        <View key={index} style={{ gap: theme.spacing.sm, paddingBottom: theme.spacing.sm, borderBottomWidth: 1, borderColor: theme.colours.border }}>
+          <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
+            <View style={{ width: 96 }}>
+              <TextField label="Time" value={item.atTime} onChangeText={(atTime) => setItem(index, { atTime })} placeholder="07:30" keyboardType="numbers-and-punctuation" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <TextField label={`Step ${index + 1}`} value={item.title} onChangeText={(title) => setItem(index, { title })} placeholder="Brush teeth" />
+            </View>
+          </View>
+          <MemberChips
+            label="Who helps?"
+            members={helpers}
+            selected={item.helperMemberId ? [item.helperMemberId] : []}
+            mode="single"
+            onChange={([helperMemberId]) => setItem(index, { helperMemberId: helperMemberId ?? null })}
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setDraft((d) => ({ ...d, items: d.items.filter((_, i) => i !== index) }))}
+            style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+            <AppText colour={theme.colours.danger}>Remove step</AppText>
+          </Pressable>
+        </View>
+      ))}
+      <Button
+        label="Add a step"
+        variant="secondary"
+        onPress={() => setDraft((d) => ({ ...d, items: [...d.items, { atTime: '', title: '', helperMemberId: null }] }))}
+      />
+      {error || serverError ? <AppText variant="caption" colour={theme.colours.danger}>{error ?? serverError}</AppText> : null}
+      <Button
+        label={submitLabel}
+        loading={busy}
+        onPress={() => {
+          const problem = !draft.memberId ? 'Pick whose routine this is.' : validateRoutine(draft.name, draft.days, draft.items);
+          setError(problem);
+          if (!problem) onSubmit(draft);
+        }}
+      />
+    </Card>
+  );
+}

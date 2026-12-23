@@ -1,6 +1,7 @@
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
 
 import type { EventInput } from '@/domain/eventInput';
+import type { Activity, ActivityInput, Routine } from '@/domain/family';
 import { normaliseInviteCode } from '@/domain/memberInput';
 import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
@@ -467,6 +468,99 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (error) throw friendly(error);
     },
 
+    async listActivities(householdId) {
+      const { data, error } = await client
+        .from('activities')
+        .select(ACTIVITY_COLUMNS)
+        .eq('household_id', householdId)
+        .order('starts_at');
+      if (error) throw friendly(error);
+      return (data as ActivityRow[]).map(toActivity);
+    },
+
+    async saveActivity(householdId, id, input) {
+      const row = activityRow(input);
+      const query = id
+        ? client.from('activities').update(row).eq('id', id)
+        : client.from('activities').insert({ household_id: householdId, ...row });
+      const { data, error } = await query.select(ACTIVITY_COLUMNS).single();
+      if (error) throw friendly(error);
+      return toActivity(data as ActivityRow);
+    },
+
+    async deleteActivity(id) {
+      const { error } = await client.from('activities').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async listRoutines(householdId) {
+      const { data, error } = await client
+        .from('routines')
+        .select('id, household_id, member_id, name, days_of_week, active, routine_items (id, at_time, title, helper_member_id, sort_order)')
+        .eq('household_id', householdId)
+        .order('created_at');
+      if (error) throw friendly(error);
+      return (data as RoutineRow[]).map(toRoutine);
+    },
+
+    async saveRoutine(householdId, id, input) {
+      // Saves the routine, then replaces its steps. Steps keep their order through sort_order.
+      const row = { member_id: input.memberId, name: input.name, days_of_week: input.daysOfWeek };
+      const saved = id
+        ? await client.from('routines').update(row).eq('id', id).select('id').single()
+        : await client.from('routines').insert({ household_id: householdId, ...row }).select('id').single();
+      if (saved.error) throw friendly(saved.error);
+      const routineId = (saved.data as { id: string }).id;
+      const removed = await client.from('routine_items').delete().eq('routine_id', routineId);
+      if (removed.error) throw friendly(removed.error);
+      if (input.items.length > 0) {
+        const added = await client.from('routine_items').insert(
+          input.items.map((item, index) => ({
+            household_id: householdId,
+            routine_id: routineId,
+            at_time: item.atTime,
+            title: item.title,
+            helper_member_id: item.helperMemberId,
+            sort_order: index,
+          })),
+        );
+        if (added.error) throw friendly(added.error);
+      }
+      const all = await this.listRoutines(householdId);
+      return all.find((r) => r.id === routineId)!;
+    },
+
+    async deleteRoutine(id) {
+      const { error } = await client.from('routines').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async listRoutineChecks(householdId, onDate) {
+      const { data, error } = await client
+        .from('routine_checks')
+        .select('routine_item_id, on_date, done_by')
+        .eq('household_id', householdId)
+        .eq('on_date', onDate);
+      if (error) throw friendly(error);
+      return (data as { routine_item_id: string; on_date: string; done_by: string | null }[]).map((c) => ({
+        routineItemId: c.routine_item_id,
+        onDate: c.on_date,
+        doneBy: c.done_by,
+      }));
+    },
+
+    async setRoutineCheck(householdId, itemId, onDate, done, doneBy) {
+      const { error } = done
+        ? await client
+            .from('routine_checks')
+            .upsert(
+              { household_id: householdId, routine_item_id: itemId, on_date: onDate, done_by: doneBy },
+              { onConflict: 'routine_item_id,on_date' },
+            )
+        : await client.from('routine_checks').delete().eq('routine_item_id', itemId).eq('on_date', onDate);
+      if (error) throw friendly(error);
+    },
+
     async listPublicHolidays(country, state, from, to) {
       let query = client
         .from('public_holidays')
@@ -479,6 +573,73 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (error) throw friendly(error);
       return (data as { on_date: string }[]).map((r) => r.on_date);
     },
+  };
+}
+
+interface ActivityRow {
+  id: string;
+  household_id: string;
+  member_id: string;
+  title: string;
+  place: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  repeat_rule: string | null;
+  helper_member_id: string | null;
+  notes: string | null;
+}
+
+const ACTIVITY_COLUMNS = 'id, household_id, member_id, title, place, starts_at, ends_at, repeat_rule, helper_member_id, notes';
+
+export function toActivity(row: ActivityRow): Activity {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    memberId: row.member_id,
+    title: row.title,
+    place: row.place,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    repeatRule: row.repeat_rule,
+    helperMemberId: row.helper_member_id,
+    notes: row.notes,
+  };
+}
+
+function activityRow(input: ActivityInput) {
+  return {
+    member_id: input.memberId,
+    title: input.title,
+    place: input.place,
+    starts_at: input.startsAt,
+    ends_at: input.endsAt,
+    repeat_rule: input.repeatRule,
+    helper_member_id: input.helperMemberId,
+    notes: input.notes,
+  };
+}
+
+interface RoutineRow {
+  id: string;
+  household_id: string;
+  member_id: string;
+  name: string;
+  days_of_week: number[];
+  active: boolean;
+  routine_items: { id: string; at_time: string | null; title: string; helper_member_id: string | null; sort_order: number }[];
+}
+
+export function toRoutine(row: RoutineRow): Routine {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    memberId: row.member_id,
+    name: row.name,
+    daysOfWeek: row.days_of_week,
+    active: row.active,
+    items: [...(row.routine_items ?? [])]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((i) => ({ id: i.id, atTime: i.at_time?.slice(0, 5) ?? null, title: i.title, helperMemberId: i.helper_member_id })),
   };
 }
 

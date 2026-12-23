@@ -83,3 +83,31 @@ describe('household timeline', () => {
     expect(formatDayLabel(d(2026, 12, 26), today)).toBe('Sat 26 Dec');
   });
 });
+
+describe('kids activities on the timeline', () => {
+  it('shows the activity with its helper, for both of them', () => {
+    const items = buildTimeline(d(2026, 12, 21), d(2026, 12, 28), {
+      members,
+      events: [],
+      busy: [],
+      activities: [
+        {
+          id: 'a1',
+          householdId: 'h1',
+          memberId: 'mia',
+          title: 'Swimming',
+          place: 'Pool',
+          startsAt: iso(d(2026, 12, 2, 16)),
+          endsAt: iso(d(2026, 12, 2, 16, 45)),
+          repeatRule: 'FREQ=WEEKLY;BYDAY=WE',
+          helperMemberId: 'sam',
+          notes: null,
+        },
+      ],
+    });
+    const swim = items.filter((i) => i.kind === 'activity');
+    expect(swim).toHaveLength(1);
+    expect(swim[0]).toMatchObject({ title: 'Mia: Swimming', helperId: 'sam', colour: '#F59E0B' });
+    expect(filterByMember(items, 'sam').some((i) => i.kind === 'activity')).toBe(true);
+  });
+});

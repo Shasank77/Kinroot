@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
 
 import { useRepo } from './RepoProvider';
-import type { EventInput } from '@/domain/eventInput';
+import { toDateText, type EventInput } from '@/domain/eventInput';
+import type { ActivityInput, RoutineInput } from '@/domain/family';
 import { buildTimeline } from '@/domain/timeline';
 import { estimateEntries, type RateRule } from '@/domain/pay';
 import type { JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
@@ -124,19 +125,21 @@ export function useTimeline(from: Date, to: Date) {
     queryFn: () => repo.busyBlocks(household!.id, from, to),
     enabled: !!household,
   });
+  const activities = useActivities();
   const items =
-    events.data && busy.data && members.data
+    events.data && busy.data && members.data && activities.data
       ? buildTimeline(from, to, {
           events: events.data,
           busy: busy.data,
+          activities: activities.data,
           members: members.data.map((m) => ({ id: m.id, name: m.name, colour: m.colour, birthday: m.birthday })),
         })
       : undefined;
   return {
     items,
     events: events.data,
-    isLoading: events.isLoading || busy.isLoading || members.isLoading,
-    error: events.error ?? busy.error ?? members.error,
+    isLoading: events.isLoading || busy.isLoading || members.isLoading || activities.isLoading,
+    error: events.error ?? busy.error ?? members.error ?? activities.error,
     refetch: () => Promise.all([events.refetch(), busy.refetch()]),
   };
 }
@@ -303,4 +306,95 @@ export function useDeleteWork() {
   const repo = useRepo();
   const invalidate = useInvalidateWork();
   return useMutation({ mutationFn: (id: string) => repo.deleteWorkEntry(id), onSuccess: invalidate });
+}
+
+export function useActivities() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['activities', household?.id],
+    queryFn: () => repo.listActivities(household!.id),
+    enabled: !!household,
+  });
+}
+
+export function useSaveActivity() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: ActivityInput }) => repo.saveActivity(household!.id, id ?? null, input),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['activities'] }),
+  });
+}
+
+export function useDeleteActivity() {
+  const repo = useRepo();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => repo.deleteActivity(id),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['activities'] }),
+  });
+}
+
+export function useRoutines() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['routines', household?.id],
+    queryFn: () => repo.listRoutines(household!.id),
+    enabled: !!household,
+  });
+}
+
+export function useSaveRoutine() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: RoutineInput }) => repo.saveRoutine(household!.id, id ?? null, input),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['routines'] }),
+  });
+}
+
+export function useDeleteRoutine() {
+  const repo = useRepo();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => repo.deleteRoutine(id),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['routines'] }),
+  });
+}
+
+export function useRoutineChecks(day: Date) {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const date = toDateText(day);
+  return useQuery({
+    queryKey: ['checks', household?.id, date],
+    queryFn: () => repo.listRoutineChecks(household!.id, date),
+    enabled: !!household,
+  });
+}
+
+/** Ticks or unticks a routine step, showing the change straight away. */
+export function useToggleCheck(day: Date) {
+  const repo = useRepo();
+  const mine = useMyHousehold().data;
+  const client = useQueryClient();
+  const date = toDateText(day);
+  const key = ['checks', mine?.household.id, date];
+  return useMutation({
+    mutationFn: ({ itemId, done }: { itemId: string; done: boolean }) =>
+      repo.setRoutineCheck(mine!.household.id, itemId, date, done, mine!.me.id),
+    onMutate: async ({ itemId, done }) => {
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<{ routineItemId: string; onDate: string; doneBy: string | null }[]>(key) ?? [];
+      const without = before.filter((c) => c.routineItemId !== itemId);
+      client.setQueryData(key, done ? [...without, { routineItemId: itemId, onDate: date, doneBy: mine?.me.id ?? null }] : without);
+      return { before };
+    },
+    onError: (_error, _vars, context) => client.setQueryData(key, context?.before),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
 }

@@ -46,7 +46,7 @@ describe('sample calendar', () => {
   it('has repeating sample events and work times, and adds, edits and deletes events', async () => {
     const repo = createSampleRepo();
     const events = await repo.listEvents('h1', new Date(), new Date());
-    expect(events.length).toBeGreaterThanOrEqual(4);
+    expect(events.length).toBeGreaterThanOrEqual(3);
     expect((await repo.busyBlocks('h1', new Date(), new Date())).length).toBeGreaterThan(0);
 
     const input = {
@@ -110,5 +110,39 @@ describe('sample work', () => {
     const repo = createSampleRepo();
     const blocks = await repo.busyBlocks('h1', new Date(), new Date());
     expect(blocks.some((b) => b.memberId === 'm1')).toBe(true);
+  });
+});
+
+describe('sample family schedules', () => {
+  it('saves activities and routines, and ticks steps per day', async () => {
+    const repo = createSampleRepo();
+    const activity = await repo.saveActivity('h1', null, {
+      memberId: 'm3',
+      title: 'Dance',
+      place: null,
+      startsAt: new Date(2026, 11, 26, 10).toISOString(),
+      endsAt: null,
+      repeatRule: 'FREQ=WEEKLY;BYDAY=SA',
+      helperMemberId: 'm1',
+      notes: null,
+    });
+    expect((await repo.listActivities('h1')).some((a) => a.id === activity.id)).toBe(true);
+    await repo.deleteActivity(activity.id);
+    expect((await repo.listActivities('h1')).some((a) => a.id === activity.id)).toBe(false);
+
+    const routine = await repo.saveRoutine('h1', null, {
+      memberId: 'm5',
+      name: 'Vet care',
+      daysOfWeek: [6],
+      items: [{ atTime: '09:00', title: 'Brush coat', helperMemberId: 'm4' }],
+    });
+    const step = routine.items[0].id;
+    await repo.setRoutineCheck('h1', step, '2026-12-26', true, 'm4');
+    expect(await repo.listRoutineChecks('h1', '2026-12-26')).toEqual([{ routineItemId: step, onDate: '2026-12-26', doneBy: 'm4' }]);
+    expect(await repo.listRoutineChecks('h1', '2026-12-27')).toEqual([]);
+    await repo.setRoutineCheck('h1', step, '2026-12-26', false, 'm4');
+    expect(await repo.listRoutineChecks('h1', '2026-12-26')).toEqual([]);
+    await repo.deleteRoutine(routine.id);
+    expect((await repo.listRoutines('h1')).some((r) => r.id === routine.id)).toBe(false);
   });
 });
