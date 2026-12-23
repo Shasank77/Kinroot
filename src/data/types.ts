@@ -130,7 +130,7 @@ export interface HouseholdRepo {
   /** Deletes the signed-in person's account and data for good, then signs them out. */
   deleteMyAccount(): Promise<void>;
   /** Jobs and work belong to one adult and are private to them. */
-  listJobs(memberId: string): Promise<Job[]>;
+  listJobs(memberId: string, options?: { includeArchived?: boolean }): Promise<Job[]>;
   createJob(householdId: string, memberId: string, input: JobInput): Promise<Job>;
   updateJob(id: string, input: JobInput): Promise<Job>;
   archiveJob(id: string): Promise<void>;

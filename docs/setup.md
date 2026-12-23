@@ -27,7 +27,7 @@ Apple and Google charge for developer accounts; check their current fees before 
       ```
 3. Copy `.env.example` to `.env` and fill in the project URL and anon key from Project Settings > API.
 4. In Authentication > Providers, turn on Email.
-5. Kinroot signs people in with a 6-digit code instead of a link. In Authentication > Email Templates > Magic Link, put `{{ .Token }}` in the message so the email shows the code, for example: `Your Kinroot code is {{ .Token }}`.
+5. Kinroot signs people in with a 6-digit code instead of a link. In Authentication > Email Templates, change **both** Magic Link (sent when someone signs in) and Confirm signup (sent when someone creates an account). Replace the link with `{{ .Token }}` so the email shows the code, for example: `Your Kinroot code is {{ .Token }}`.
 6. Supabase's built-in email sender only allows a few emails an hour. Before inviting real users, add your own email sender under Authentication > SMTP Settings.
 
 Google and Apple sign-in come later.

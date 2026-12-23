@@ -31,7 +31,7 @@ export default function TabLayout() {
 
   // With a backend: sign in first, then create or join a household.
   if (!sampleMode) {
-    if (ready && !session) return <Redirect href="/sign-in" />;
+    if (ready && !session) return <Redirect href="/welcome" />;
     if (!ready || myHousehold.isLoading) {
       return (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colours.background }}>
