@@ -1,0 +1,58 @@
+import { Pressable, View } from 'react-native';
+
+import { AppText } from '@/components/ui';
+import { formatClock, type TimelineItem } from '@/domain/timeline';
+import { useTheme } from '@/theme';
+
+interface TimelineListProps {
+  items: TimelineItem[];
+  memberName(id: string): string | undefined;
+  onOpenEvent(id: string): void;
+  emptyText?: string;
+}
+
+export function TimelineList({ items, memberName, onOpenEvent, emptyText = 'Nothing planned.' }: TimelineListProps) {
+  const theme = useTheme();
+  if (items.length === 0) return <AppText muted>{emptyText}</AppText>;
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      {items.map((item) => {
+        const names = item.memberIds.map(memberName).filter(Boolean) as string[];
+        const time = item.allDay ? 'All day' : formatClock(item.start);
+        const detail = [
+          item.end && !item.allDay ? `until ${formatClock(item.end)}` : null,
+          item.kind === 'event' && names.length ? names.join(', ') : null,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        const content = (
+          <View style={{ flexDirection: 'row', gap: theme.spacing.md, alignItems: 'center', minHeight: 44 }}>
+            <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: item.colour }} />
+            <AppText variant="caption" muted style={{ width: 64 }}>
+              {time}
+            </AppText>
+            <View style={{ flex: 1 }}>
+              <AppText>{item.title}</AppText>
+              {detail ? (
+                <AppText variant="caption" muted>
+                  {detail}
+                </AppText>
+              ) : null}
+            </View>
+          </View>
+        );
+        return item.eventId ? (
+          <Pressable
+            key={item.key}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.title}, ${time}`}
+            onPress={() => onOpenEvent(item.eventId!)}>
+            {content}
+          </Pressable>
+        ) : (
+          <View key={item.key}>{content}</View>
+        );
+      })}
+    </View>
+  );
+}

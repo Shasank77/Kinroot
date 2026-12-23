@@ -69,6 +69,8 @@ function RootNavigation() {
         <Stack.Screen name="member/new" options={{ title: 'Add someone', presentation: 'modal' }} />
         <Stack.Screen name="member/[id]" options={{ title: 'Edit' }} />
         <Stack.Screen name="invite" options={{ title: 'Invite to the household', presentation: 'modal' }} />
+        <Stack.Screen name="event/new" options={{ title: 'New event', presentation: 'modal' }} />
+        <Stack.Screen name="event/[id]" options={{ title: 'Event' }} />
       </Stack>
     </ThemeProvider>
   );

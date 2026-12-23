@@ -1,7 +1,9 @@
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
 
+import type { EventInput } from '@/domain/eventInput';
 import { normaliseInviteCode } from '@/domain/memberInput';
 import type { MemberKind } from '@/domain/members';
+import type { CalendarEvent, EventType } from '@/domain/timeline';
 
 import { FriendlyError, type Household, type HouseholdRepo, type Member, type MemberPatch } from './types';
 
@@ -23,6 +25,49 @@ interface HouseholdRow {
   time_zone: string;
   state: string | null;
   country: string;
+}
+
+interface EventRow {
+  id: string;
+  household_id: string;
+  title: string;
+  type: EventType;
+  starts_at: string;
+  ends_at: string | null;
+  all_day: boolean;
+  repeat_rule: string | null;
+  member_ids: string[];
+  remind_days_before: number;
+}
+
+const EVENT_COLUMNS = 'id, household_id, title, type, starts_at, ends_at, all_day, repeat_rule, member_ids, remind_days_before';
+
+export function toEvent(row: EventRow): CalendarEvent {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    title: row.title,
+    type: row.type,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    allDay: row.all_day,
+    repeatRule: row.repeat_rule,
+    memberIds: row.member_ids ?? [],
+    remindDaysBefore: row.remind_days_before,
+  };
+}
+
+function eventRow(input: EventInput) {
+  return {
+    title: input.title,
+    type: input.type,
+    starts_at: input.startsAt,
+    ends_at: input.endsAt,
+    all_day: input.allDay,
+    repeat_rule: input.repeatRule,
+    member_ids: input.memberIds,
+    remind_days_before: input.remindDaysBefore,
+  };
 }
 
 const MEMBER_COLUMNS = 'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled';
@@ -160,6 +205,62 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
         .single();
       if (error) throw friendly(error);
       return (data as { code: string }).code;
+    },
+
+    async listEvents(householdId, from, to) {
+      const fromIso = from.toISOString();
+      const { data, error } = await client
+        .from('events')
+        .select(EVENT_COLUMNS)
+        .eq('household_id', householdId)
+        .lt('starts_at', to.toISOString())
+        // One-off events that start or run into the window, plus every repeating event.
+        .or(`repeat_rule.not.is.null,starts_at.gte.${fromIso},ends_at.gt.${fromIso},all_day.eq.true`)
+        .order('starts_at');
+      if (error) throw friendly(error);
+      return (data as EventRow[]).map(toEvent);
+    },
+
+    async busyBlocks(householdId, from, to) {
+      const { data, error } = await client.rpc('household_busy_blocks', {
+        hid: householdId,
+        from_ts: from.toISOString(),
+        to_ts: to.toISOString(),
+      });
+      if (error) throw friendly(error);
+      return (data as { member_id: string; starts_at: string; ends_at: string; colour: string }[]).map((b) => ({
+        memberId: b.member_id,
+        startsAt: b.starts_at,
+        endsAt: b.ends_at,
+        colour: b.colour,
+      }));
+    },
+
+    async getEvent(id) {
+      const { data, error } = await client.from('events').select(EVENT_COLUMNS).eq('id', id).maybeSingle();
+      if (error) throw friendly(error);
+      return data ? toEvent(data as EventRow) : null;
+    },
+
+    async createEvent(householdId, input) {
+      const { data, error } = await client
+        .from('events')
+        .insert({ household_id: householdId, ...eventRow(input) })
+        .select(EVENT_COLUMNS)
+        .single();
+      if (error) throw friendly(error);
+      return toEvent(data as EventRow);
+    },
+
+    async updateEvent(id, input) {
+      const { data, error } = await client.from('events').update(eventRow(input)).eq('id', id).select(EVENT_COLUMNS).single();
+      if (error) throw friendly(error);
+      return toEvent(data as EventRow);
+    },
+
+    async deleteEvent(id) {
+      const { error } = await client.from('events').delete().eq('id', id);
+      if (error) throw friendly(error);
     },
   };
 }

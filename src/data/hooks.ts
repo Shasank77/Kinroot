@@ -3,11 +3,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
 
 import { useRepo } from './RepoProvider';
+import type { EventInput } from '@/domain/eventInput';
+import { buildTimeline } from '@/domain/timeline';
+
 import type { MemberPatch, NewDependent, NewHousehold } from './types';
 
 export const keys = {
   myHousehold: (userId: string | undefined) => ['my-household', userId] as const,
   members: (householdId: string | undefined) => ['members', householdId] as const,
+  events: (householdId: string | undefined, from: number, to: number) => ['events', householdId, from, to] as const,
+  busy: (householdId: string | undefined, from: number, to: number) => ['busy', householdId, from, to] as const,
 };
 
 /** The signed-in person's household and their own member row, or null if they have none yet. */
@@ -100,4 +105,81 @@ export function useCreateInvite() {
 export function errorText(error: unknown): string | undefined {
   if (!error) return undefined;
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
+}
+
+/** The household timeline for [from, to): events, work times and birthdays. */
+export function useTimeline(from: Date, to: Date) {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const members = useMembers();
+  const events = useQuery({
+    queryKey: keys.events(household?.id, from.getTime(), to.getTime()),
+    queryFn: () => repo.listEvents(household!.id, from, to),
+    enabled: !!household,
+  });
+  const busy = useQuery({
+    queryKey: keys.busy(household?.id, from.getTime(), to.getTime()),
+    queryFn: () => repo.busyBlocks(household!.id, from, to),
+    enabled: !!household,
+  });
+  const items =
+    events.data && busy.data && members.data
+      ? buildTimeline(from, to, {
+          events: events.data,
+          busy: busy.data,
+          members: members.data.map((m) => ({ id: m.id, name: m.name, colour: m.colour, birthday: m.birthday })),
+        })
+      : undefined;
+  return {
+    items,
+    events: events.data,
+    isLoading: events.isLoading || busy.isLoading || members.isLoading,
+    error: events.error ?? busy.error ?? members.error,
+    refetch: () => Promise.all([events.refetch(), busy.refetch()]),
+  };
+}
+
+function useInvalidateEvents() {
+  const client = useQueryClient();
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ['events'] }),
+      client.invalidateQueries({ queryKey: ['event'] }),
+    ]);
+}
+
+export function useCreateEvent() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const invalidate = useInvalidateEvents();
+  return useMutation({
+    mutationFn: (input: EventInput) => repo.createEvent(household!.id, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateEvent() {
+  const repo = useRepo();
+  const invalidate = useInvalidateEvents();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: EventInput }) => repo.updateEvent(id, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteEvent() {
+  const repo = useRepo();
+  const invalidate = useInvalidateEvents();
+  return useMutation({ mutationFn: (id: string) => repo.deleteEvent(id), onSuccess: invalidate });
+}
+
+/** One event by id, for the edit screen. */
+export function useEvent(id: string | undefined) {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['event', household?.id, id],
+    queryFn: () => repo.getEvent(id!),
+    enabled: !!household && !!id,
+  });
 }

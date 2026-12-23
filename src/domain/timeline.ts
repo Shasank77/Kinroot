@@ -1,0 +1,160 @@
+/**
+ * The household timeline: Kinroot calendar events, work times and
+ * birthdays for a day or a week, in time order.
+ */
+import { addDays, occurrences, parseRule, startOfDay } from './recurrence';
+
+export type EventType = 'event' | 'birthday' | 'gathering' | 'school';
+
+export interface CalendarEvent {
+  id: string;
+  householdId: string;
+  title: string;
+  type: EventType;
+  startsAt: string; // ISO
+  endsAt: string | null;
+  allDay: boolean;
+  repeatRule: string | null;
+  memberIds: string[];
+  remindDaysBefore: number;
+}
+
+export interface BusyBlock {
+  memberId: string;
+  startsAt: string;
+  endsAt: string;
+  colour: string;
+}
+
+export interface TimelineMember {
+  id: string;
+  name: string;
+  colour: string;
+  birthday: string | null; // YYYY-MM-DD
+}
+
+export interface TimelineItem {
+  key: string;
+  kind: 'event' | 'work' | 'birthday';
+  title: string;
+  start: Date;
+  end: Date | null;
+  allDay: boolean;
+  memberIds: string[];
+  colour: string;
+  eventId?: string;
+}
+
+const NEUTRAL = '#64748B';
+const DAY_MS = 86_400_000;
+
+export function buildTimeline(
+  from: Date,
+  to: Date,
+  data: { events: CalendarEvent[]; busy: BusyBlock[]; members: TimelineMember[] },
+): TimelineItem[] {
+  const byId = new Map(data.members.map((m) => [m.id, m]));
+  const colourFor = (ids: string[]) => (ids.length === 1 ? byId.get(ids[0])?.colour ?? NEUTRAL : NEUTRAL);
+  const items: TimelineItem[] = [];
+
+  for (const event of data.events) {
+    const start = new Date(event.startsAt);
+    const end = event.endsAt ? new Date(event.endsAt) : null;
+    const duration = event.allDay ? Math.max(DAY_MS, end ? end.getTime() - start.getTime() : 0) : end ? end.getTime() - start.getTime() : 0;
+    for (const when of occurrences(start, duration, parseRule(event.repeatRule), from, to)) {
+      items.push({
+        key: `event:${event.id}:${when.getTime()}`,
+        kind: 'event',
+        title: event.title,
+        start: when,
+        end: event.allDay ? null : end ? new Date(when.getTime() + duration) : null,
+        allDay: event.allDay,
+        memberIds: event.memberIds,
+        colour: colourFor(event.memberIds),
+        eventId: event.id,
+      });
+    }
+  }
+
+  for (const block of data.busy) {
+    const start = new Date(block.startsAt);
+    const end = new Date(block.endsAt);
+    if (start >= to || end <= from) continue;
+    const name = byId.get(block.memberId)?.name;
+    items.push({
+      key: `work:${block.memberId}:${start.getTime()}`,
+      kind: 'work',
+      title: name ? `${name} at work` : 'At work',
+      start,
+      end,
+      allDay: false,
+      memberIds: [block.memberId],
+      colour: block.colour,
+    });
+  }
+
+  for (const member of data.members) {
+    if (!member.birthday) continue;
+    const [y, m, d] = member.birthday.split('-').map(Number);
+    for (const when of occurrences(new Date(y, m - 1, d), DAY_MS, parseRule('FREQ=YEARLY'), from, to)) {
+      const age = when.getFullYear() - y;
+      items.push({
+        key: `birthday:${member.id}:${when.getFullYear()}`,
+        kind: 'birthday',
+        title: age > 0 ? `${member.name}'s birthday (${age})` : `${member.name}'s birthday`,
+        start: when,
+        end: null,
+        allDay: true,
+        memberIds: [member.id],
+        colour: member.colour,
+      });
+    }
+  }
+
+  return items.sort(
+    (a, b) => Number(b.allDay) - Number(a.allDay) || a.start.getTime() - b.start.getTime() || a.title.localeCompare(b.title),
+  );
+}
+
+/** Keeps items for one person, or everything when no one is picked. */
+export function filterByMember(items: TimelineItem[], memberId: string | null): TimelineItem[] {
+  return memberId ? items.filter((item) => item.memberIds.includes(memberId)) : items;
+}
+
+export interface TimelineDay {
+  date: Date;
+  items: TimelineItem[];
+}
+
+/** Splits items into days; an item that spans days shows on each day it touches. */
+export function groupByDay(items: TimelineItem[], from: Date, days: number): TimelineDay[] {
+  const result: TimelineDay[] = [];
+  for (let i = 0; i < days; i += 1) {
+    const dayStart = addDays(startOfDay(from), i);
+    const dayEnd = addDays(dayStart, 1);
+    result.push({
+      date: dayStart,
+      items: items.filter((item) => {
+        const end = item.end ?? new Date(item.start.getTime() + (item.allDay ? DAY_MS : 1));
+        return item.start < dayEnd && end > dayStart;
+      }),
+    });
+  }
+  return result;
+}
+
+export function formatClock(date: Date): string {
+  const h = date.getHours();
+  const m = date.getMinutes();
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+export function formatDayLabel(date: Date, today: Date = new Date()): string {
+  const diff = Math.round((startOfDay(date).getTime() - startOfDay(today).getTime()) / DAY_MS);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  if (diff === -1) return 'Yesterday';
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${days[date.getDay()]} ${date.getDate()} ${months[date.getMonth()]}`;
+}
