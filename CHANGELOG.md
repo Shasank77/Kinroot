@@ -8,7 +8,11 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - App foundation, pull request #1 (23 Dec 2026).
 
 ### Fixed
+- The web build starts again: pages were loading without the app’s scripts, so nothing could be tapped (23 Dec 2026).
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
+
+### Changed
+- On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
 - Work tab shows estimated taxable income, tax and income after tax for the full tax year in Australia and the United States (federal tax only); other countries show gross income. Me has location and currency choices, saved on the device (23 Dec 2026).

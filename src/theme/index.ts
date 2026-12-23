@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { colours, radii, spacing, typeScale, type ColourScheme, type ThemeColours } from './tokens';
@@ -16,7 +17,15 @@ export function themeFor(scheme: ColourScheme): Theme {
   return { scheme, colours: colours[scheme], spacing, radii, type: typeScale };
 }
 
-/** The current theme, following the phone's light or dark setting. */
+const neverChanges = () => () => undefined;
+
+/**
+ * The current theme, following the phone's light or dark setting. Web pages
+ * are pre-rendered in light, so the first web render is light too; starting
+ * in dark would leave the pre-rendered light colours behind dark-theme text.
+ */
 export function useTheme(): Theme {
-  return themeFor(useColorScheme() === 'dark' ? 'dark' : 'light');
+  const scheme = useColorScheme();
+  const started = useSyncExternalStore(neverChanges, () => true, () => false);
+  return themeFor(started && scheme === 'dark' ? 'dark' : 'light');
 }
