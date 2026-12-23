@@ -6,9 +6,9 @@ const DESCRIPTION =
 
 // Web only: the root HTML for every page during static rendering.
 //
-// The web app is private, so no page of it belongs in search results. The page people should find
-// is the public one at gurkstudio.com.au/kinroot. Search engines have to load a page to see noindex,
-// so public/robots.txt must not block them. A route's generateMetadata can't undo this noindex.
+// The web app is private, so no page of it belongs in search results. Kinroot's public page will
+// be on its own domain later. Search engines have to load a page to see noindex, so
+// public/robots.txt must not block them. A route's generateMetadata can't undo this noindex.
 export default function Root({ children }: { children: ReactNode }) {
   // Expo puts the app's scripts, styles and fonts in these; without them the page never starts.
   const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } = useServerDocumentContext();
