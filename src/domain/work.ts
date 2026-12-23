@@ -1,0 +1,137 @@
+/** Jobs, work entries, hours and pay periods. */
+import { addDays, startOfDay } from './recurrence';
+
+export type JobKind = 'employer' | 'client';
+export type PayType = 'hourly' | 'day_rate' | 'fixed_per_job';
+export type PayCycle = 'weekly' | 'fortnightly' | 'monthly';
+export type WorkEntryKind = 'shift' | 'site_visit' | 'client_hours';
+
+export interface Job {
+  id: string;
+  householdId: string;
+  memberId: string;
+  name: string;
+  kind: JobKind;
+  payType: PayType;
+  baseRate: number;
+  currency: string;
+  payCycle: PayCycle;
+  payCycleAnchor: string | null; // YYYY-MM-DD, a day a pay period starts
+  colour: string;
+}
+
+export type JobInput = Omit<Job, 'id' | 'householdId' | 'memberId'>;
+
+export interface WorkEntry {
+  id: string;
+  jobId: string;
+  memberId: string;
+  kind: WorkEntryKind;
+  startsAt: string;
+  endsAt: string;
+  breakMinutes: number;
+  fixedAmount: number | null;
+  status: 'planned' | 'done';
+  notes: string | null;
+}
+
+export type WorkEntryInput = Omit<WorkEntry, 'id' | 'memberId'>;
+
+export const PAY_TYPE_LABELS: Record<PayType, string> = {
+  hourly: 'Hourly',
+  day_rate: 'Day rate',
+  fixed_per_job: 'Fixed price per job',
+};
+
+export const ENTRY_KIND_LABELS: Record<WorkEntryKind, string> = {
+  shift: 'Shift',
+  site_visit: 'Site visit',
+  client_hours: 'Client hours',
+};
+
+/** Paid hours for an entry: its length minus the break, never below zero. */
+export function entryHours(entry: Pick<WorkEntry, 'startsAt' | 'endsAt' | 'breakMinutes'>): number {
+  const ms = new Date(entry.endsAt).getTime() - new Date(entry.startsAt).getTime();
+  return Math.max(0, ms / 3_600_000 - entry.breakMinutes / 60);
+}
+
+export interface PayPeriod {
+  start: Date;
+  end: Date; // exclusive
+}
+
+/**
+ * The pay period that contains a day. Weekly and fortnightly periods count
+ * from the anchor date (a Monday if none is set); monthly periods start on
+ * the anchor's day of the month (the 1st if none is set).
+ */
+export function payPeriodFor(day: Date, cycle: PayCycle, anchorText: string | null): PayPeriod {
+  const date = startOfDay(day);
+  if (cycle === 'monthly') {
+    const anchorDay = anchorText ? Math.min(Number(anchorText.slice(8, 10)), 28) : 1;
+    let start = new Date(date.getFullYear(), date.getMonth(), anchorDay);
+    if (start > date) start = new Date(date.getFullYear(), date.getMonth() - 1, anchorDay);
+    return { start, end: new Date(start.getFullYear(), start.getMonth() + 1, anchorDay) };
+  }
+  const length = cycle === 'weekly' ? 7 : 14;
+  const anchor = anchorText ? parseLocalDate(anchorText) : new Date(2024, 0, 1); // 1 Jan 2024 was a Monday
+  const daysSince = Math.round((date.getTime() - anchor.getTime()) / 86_400_000);
+  const offset = ((daysSince % length) + length) % length;
+  const start = addDays(date, -offset);
+  return { start, end: addDays(start, length) };
+}
+
+export interface HoursSummary {
+  totalHours: number;
+  entries: number;
+  byJob: { jobId: string; hours: number; entries: number }[];
+}
+
+/** Hours per job for entries that start within [from, to). */
+export function summariseHours(entries: WorkEntry[], from: Date, to: Date): HoursSummary {
+  const byJob = new Map<string, { jobId: string; hours: number; entries: number }>();
+  let totalHours = 0;
+  let count = 0;
+  for (const entry of entries) {
+    const start = new Date(entry.startsAt);
+    if (start < from || start >= to) continue;
+    const hours = entryHours(entry);
+    totalHours += hours;
+    count += 1;
+    const row = byJob.get(entry.jobId) ?? { jobId: entry.jobId, hours: 0, entries: 0 };
+    row.hours += hours;
+    row.entries += 1;
+    byJob.set(entry.jobId, row);
+  }
+  return { totalHours, entries: count, byJob: [...byJob.values()].sort((a, b) => b.hours - a.hours) };
+}
+
+/** Entries from one week moved to the next, for "copy last week". */
+export function copyEntriesForward(entries: WorkEntry[], days = 7): WorkEntryInput[] {
+  return entries.map((e) => ({
+    jobId: e.jobId,
+    kind: e.kind,
+    startsAt: shift(e.startsAt, days),
+    endsAt: shift(e.endsAt, days),
+    breakMinutes: e.breakMinutes,
+    fixedAmount: e.fixedAmount,
+    status: 'planned',
+    notes: e.notes,
+  }));
+}
+
+/** "7.5 h", "45 min", "0 h". */
+export function formatHours(hours: number): string {
+  if (hours > 0 && hours < 1) return `${Math.round(hours * 60)} min`;
+  return `${Number(hours.toFixed(2))} h`;
+}
+
+function shift(iso: string, days: number): string {
+  const d = new Date(iso);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, d.getHours(), d.getMinutes()).toISOString();
+}
+
+function parseLocalDate(text: string): Date {
+  const [y, m, d] = text.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}

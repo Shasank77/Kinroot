@@ -1,0 +1,56 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+
+import { JobForm } from '@/components/work/JobForm';
+import { AppText, Button, Card, Screen } from '@/components/ui';
+import { errorText, useArchiveJob, useJobs, useSaveJob } from '@/data/hooks';
+import { jobDraftToInput, jobToDraft } from '@/domain/workInput';
+import { confirm } from '@/lib/confirm';
+import { useTheme } from '@/theme';
+
+export default function EditJobScreen() {
+  const theme = useTheme();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const jobs = useJobs();
+  const save = useSaveJob();
+  const archive = useArchiveJob();
+  const job = jobs.data?.find((j) => j.id === id);
+
+  if (!job) {
+    return (
+      <Screen>
+        <AppText muted>{jobs.isLoading ? 'Loading…' : 'This job is no longer in your list.'}</AppText>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: job.name }} />
+      <JobForm
+        initial={jobToDraft(job)}
+        submitLabel="Save"
+        busy={save.isPending}
+        serverError={errorText(save.error)}
+        onSubmit={(draft) => save.mutate({ id: job.id, input: jobDraftToInput(draft) }, { onSuccess: () => router.back() })}
+      />
+      <Card style={{ gap: theme.spacing.sm }}>
+        <AppText muted>Archiving hides this job. Its logged work stays saved for your records.</AppText>
+        {archive.error ? (
+          <AppText variant="caption" colour={theme.colours.danger}>
+            {errorText(archive.error)}
+          </AppText>
+        ) : null}
+        <Button
+          label="Archive job"
+          variant="danger"
+          loading={archive.isPending}
+          onPress={async () => {
+            if (await confirm(`Archive ${job.name}?`, 'You can no longer log work for it.', 'Archive')) {
+              archive.mutate(job.id, { onSuccess: () => router.back() });
+            }
+          }}
+        />
+      </Card>
+    </Screen>
+  );
+}

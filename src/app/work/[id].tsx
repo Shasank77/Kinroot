@@ -1,0 +1,60 @@
+import { router, useLocalSearchParams } from 'expo-router';
+
+import { WorkForm } from '@/components/work/WorkForm';
+import { AppText, Button, Card, Screen } from '@/components/ui';
+import { errorText, useDeleteWork, useJobs, useUpdateWork, useWorkEntries } from '@/data/hooks';
+import { parseDate } from '@/domain/eventInput';
+import { addDays } from '@/domain/recurrence';
+import { workDraftToInput, workToDraft } from '@/domain/workInput';
+import { confirm } from '@/lib/confirm';
+import { useTheme } from '@/theme';
+
+export default function EditWorkScreen() {
+  const theme = useTheme();
+  const { id, date } = useLocalSearchParams<{ id: string; date?: string }>();
+  const day = (date && parseDate(date)) || new Date();
+  const jobs = useJobs();
+  // The entry is looked up around the day it was opened from.
+  const entries = useWorkEntries(addDays(day, -1), addDays(day, 2));
+  const update = useUpdateWork();
+  const remove = useDeleteWork();
+  const entry = entries.data?.find((e) => e.id === id);
+
+  if (!entry || !jobs.data) {
+    return (
+      <Screen>
+        <AppText muted>{entries.isLoading || jobs.isLoading ? 'Loading…' : 'This work entry no longer exists.'}</AppText>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <WorkForm
+        initial={workToDraft(entry)}
+        jobs={jobs.data}
+        submitLabel="Save"
+        busy={update.isPending}
+        serverError={errorText(update.error)}
+        onSubmit={(draft) => update.mutate({ id: entry.id, input: workDraftToInput(draft) }, { onSuccess: () => router.back() })}
+      />
+      <Card style={{ gap: theme.spacing.sm }}>
+        {remove.error ? (
+          <AppText variant="caption" colour={theme.colours.danger}>
+            {errorText(remove.error)}
+          </AppText>
+        ) : null}
+        <Button
+          label="Delete entry"
+          variant="danger"
+          loading={remove.isPending}
+          onPress={async () => {
+            if (await confirm('Delete this work entry?', 'This cannot be undone.', 'Delete')) {
+              remove.mutate(entry.id, { onSuccess: () => router.back() });
+            }
+          }}
+        />
+      </Card>
+    </Screen>
+  );
+}

@@ -3,7 +3,9 @@ import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
 import type { EventInput } from '@/domain/eventInput';
 import { normaliseInviteCode } from '@/domain/memberInput';
 import type { MemberKind } from '@/domain/members';
+import type { PlanId } from '@/domain/plans';
 import type { CalendarEvent, EventType } from '@/domain/timeline';
+import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
 import { FriendlyError, type Household, type HouseholdRepo, type Member, type MemberPatch } from './types';
 
@@ -70,6 +72,94 @@ function eventRow(input: EventInput) {
   };
 }
 
+interface JobRow {
+  id: string;
+  household_id: string;
+  member_id: string;
+  name: string;
+  kind: Job['kind'];
+  pay_type: Job['payType'];
+  base_rate: number | string;
+  currency: string;
+  pay_cycle: Job['payCycle'];
+  pay_cycle_anchor: string | null;
+  colour: string;
+}
+
+const JOB_COLUMNS = 'id, household_id, member_id, name, kind, pay_type, base_rate, currency, pay_cycle, pay_cycle_anchor, colour';
+
+export function toJob(row: JobRow): Job {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    memberId: row.member_id,
+    name: row.name,
+    kind: row.kind,
+    payType: row.pay_type,
+    baseRate: Number(row.base_rate),
+    currency: row.currency,
+    payCycle: row.pay_cycle,
+    payCycleAnchor: row.pay_cycle_anchor,
+    colour: row.colour,
+  };
+}
+
+function jobRow(input: JobInput) {
+  return {
+    name: input.name.trim(),
+    kind: input.kind,
+    pay_type: input.payType,
+    base_rate: input.baseRate,
+    currency: input.currency,
+    pay_cycle: input.payCycle,
+    pay_cycle_anchor: input.payCycleAnchor,
+    colour: input.colour,
+  };
+}
+
+interface WorkRow {
+  id: string;
+  job_id: string;
+  member_id: string;
+  kind: WorkEntry['kind'];
+  starts_at: string;
+  ends_at: string;
+  break_minutes: number;
+  fixed_amount: number | string | null;
+  status: WorkEntry['status'];
+  notes: string | null;
+}
+
+const WORK_COLUMNS = 'id, job_id, member_id, kind, starts_at, ends_at, break_minutes, fixed_amount, status, notes';
+
+export function toWorkEntry(row: WorkRow): WorkEntry {
+  return {
+    id: row.id,
+    jobId: row.job_id,
+    memberId: row.member_id,
+    kind: row.kind,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    breakMinutes: row.break_minutes,
+    fixedAmount: row.fixed_amount === null ? null : Number(row.fixed_amount),
+    status: row.status,
+    notes: row.notes,
+  };
+}
+
+function workRow(input: WorkEntryInput) {
+  return {
+    job_id: input.jobId,
+    kind: input.kind,
+    starts_at: input.startsAt,
+    ends_at: input.endsAt,
+    break_minutes: input.breakMinutes,
+    fixed_amount: input.fixedAmount,
+    status: input.status,
+    notes: input.notes,
+  };
+}
+
 const MEMBER_COLUMNS = 'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled';
 
 export function toMember(row: MemberRow): Member {
@@ -105,7 +195,9 @@ function toRow(patch: MemberPatch): Record<string, unknown> {
 export function friendly(error: PostgrestError | { message: string; code?: string }): FriendlyError {
   const message = error.message ?? '';
   if (error.code === '23514' || /allows up to/.test(message)) {
-    return new FriendlyError(`${message.replace(/\.$/, '')}. Plus and Pro allow more.`);
+    return new FriendlyError(
+      /allows up to/.test(message) ? `${message.replace(/\.$/, '')}. Plus and Pro allow more.` : 'Check the details and try again.',
+    );
   }
   if (error.code === '42501') return new FriendlyError('Only adults in the household can do that.');
   if (/invite code/.test(message)) return new FriendlyError(message);
@@ -260,6 +352,87 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
 
     async deleteEvent(id) {
       const { error } = await client.from('events').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async myPlan() {
+      // Subscriptions are written by the server; people can read only their own row.
+      const { data, error } = await client
+        .from('subscriptions')
+        .select('plan, status')
+        .in('status', ['trialing', 'active'])
+        .maybeSingle();
+      if (error) throw friendly(error);
+      return ((data as { plan: PlanId } | null)?.plan ?? 'free') as PlanId;
+    },
+
+    async listJobs(memberId) {
+      const { data, error } = await client
+        .from('jobs')
+        .select(JOB_COLUMNS)
+        .eq('member_id', memberId)
+        .is('archived_at', null)
+        .order('created_at');
+      if (error) throw friendly(error);
+      return (data as JobRow[]).map(toJob);
+    },
+
+    async createJob(householdId, memberId, input) {
+      const { data, error } = await client
+        .from('jobs')
+        .insert({ household_id: householdId, member_id: memberId, ...jobRow(input) })
+        .select(JOB_COLUMNS)
+        .single();
+      if (error) throw friendly(error);
+      return toJob(data as JobRow);
+    },
+
+    async updateJob(id, input) {
+      const { data, error } = await client.from('jobs').update(jobRow(input)).eq('id', id).select(JOB_COLUMNS).single();
+      if (error) throw friendly(error);
+      return toJob(data as JobRow);
+    },
+
+    async archiveJob(id) {
+      const { error } = await client.from('jobs').update({ archived_at: new Date().toISOString() }).eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async listWorkEntries(memberId, from, to) {
+      const { data, error } = await client
+        .from('work_entries')
+        .select(WORK_COLUMNS)
+        .eq('member_id', memberId)
+        .lt('starts_at', to.toISOString())
+        .gt('ends_at', from.toISOString())
+        .order('starts_at');
+      if (error) throw friendly(error);
+      return (data as WorkRow[]).map(toWorkEntry);
+    },
+
+    async createWorkEntries(householdId, memberId, inputs) {
+      if (inputs.length === 0) return [];
+      const { data, error } = await client
+        .from('work_entries')
+        .insert(inputs.map((input) => ({ household_id: householdId, member_id: memberId, ...workRow(input) })))
+        .select(WORK_COLUMNS);
+      if (error) throw friendly(error);
+      return (data as WorkRow[]).map(toWorkEntry);
+    },
+
+    async updateWorkEntry(id, input) {
+      const { data, error } = await client
+        .from('work_entries')
+        .update(workRow(input))
+        .eq('id', id)
+        .select(WORK_COLUMNS)
+        .single();
+      if (error) throw friendly(error);
+      return toWorkEntry(data as WorkRow);
+    },
+
+    async deleteWorkEntry(id) {
+      const { error } = await client.from('work_entries').delete().eq('id', id);
       if (error) throw friendly(error);
     },
   };
