@@ -9,6 +9,7 @@ import {
   freeAccessActive,
   isPromoCodeShape,
   normalisePromoCode,
+  perPersonPrice,
   yearlySaving,
   householdPlan,
   planAction,
@@ -139,5 +140,17 @@ describe('plans page', () => {
     expect(row('Jobs and clients')).toEqual({ free: '1', plus: '5', pro: 'No limit', family: 'No limit' });
     expect(row('Dependents and pets')).toEqual({ free: '3', plus: '6', pro: 'No limit', family: 'No limit' });
     expect(row('Income estimate')).toEqual({ free: false, plus: true, pro: true, family: true });
+  });
+});
+
+describe('perPersonPrice', () => {
+  it('splits Family across six people, rounded up to the cent', () => {
+    expect(perPersonPrice('family', 'AUD')).toBe('A$1.67 a person a month');
+    expect(perPersonPrice('family', 'USD')).toBe('US$1.34 a person a month');
+    expect(perPersonPrice('family', 'AUD', 'year')).toBe('A$15.00 a person a year');
+  });
+  it('is null for plans that cover one person', () => {
+    expect(perPersonPrice('pro', 'AUD')).toBeNull();
+    expect(perPersonPrice('free', 'USD')).toBeNull();
   });
 });

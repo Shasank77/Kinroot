@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { AppText, Button, Card } from '@/components/ui';
 import {
   formatPrice,
+  perPersonPrice,
   PLAN_SUMMARIES,
   planAction,
   PLANS,
@@ -29,6 +30,7 @@ export function PlanOption({ id, currency, period, subscribed, message, onChoose
   const action = planAction(id, subscribed);
   const current = action.kind === 'current';
   const saving = period === 'year' ? yearlySaving(id, currency) : 0;
+  const perPerson = perPersonPrice(id, currency, period);
   return (
     <Card style={current ? { borderColor: theme.colours.primary, borderWidth: 2 } : undefined}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: theme.spacing.md }}>
@@ -37,6 +39,7 @@ export function PlanOption({ id, currency, period, subscribed, message, onChoose
         </AppText>
         <AppText variant="subtitle">{formatPrice(id, currency, period)}</AppText>
       </View>
+      {perPerson ? <AppText variant="caption">{`Shared by up to ${PLANS[id].seats} people: ${perPerson}`}</AppText> : null}
       <AppText muted>{PLAN_SUMMARIES[id]}</AppText>
       {saving > 0 || action.kind === 'subscribe' ? (
         <AppText variant="caption" colour={theme.colours.primary}>

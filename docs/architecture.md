@@ -4,7 +4,7 @@ Kinroot follows the Kinroot system design doc. This page records how the code is
 
 ## App
 
-- **Routing**: Expo Router, file-based, in `src/app`. The `(tabs)` group holds Today (index), Work, Family, Health and Me. On screens 1024 px and wider the tabs move to a left sidebar.
+- **Routing**: Expo Router, file-based, in `src/app`. The `(tabs)` group holds Today (index), Work, Family, Health and Me. Health stays hidden until its release, and `visibleTabs()` in `src/domain/access.ts` hides Work or Family for someone given no access to them (the primary account holder sees every tab). On screens 1024 px and wider the tabs move to a left sidebar.
 - **Theme**: `src/theme/tokens.ts` holds colours, spacing, radii and the type scale; `useTheme()` picks light or dark from the phone setting.
 - **Data**: `src/lib/supabase.ts` creates one Supabase client from `EXPO_PUBLIC_` settings, or `null` when they are missing, so screens fall back to sample data.
 - **Rules without UI** live in `src/domain` and have unit tests.
@@ -33,7 +33,7 @@ Each household has a **primary account holder** (the adult who made it, until th
 | Shopping | Shopping: View | Shopping: Edit |
 | Tasks | Tasks: View; anyone assigned a task, at every level | Tasks: Edit; anyone keeps tasks only for themselves, and people assigned can tick (`private.sees_tasks()`, `private.edits_tasks()`) |
 | Jobs, pay rates, work entries | Only the person they belong to | Only that person |
-| Work times on the timeline | Work times: View, through `household_busy_blocks()` (times and colour only); Own only sees their own | Nobody directly |
+| Work times on the timeline | Work times: View, through `household_busy_blocks()` (times and colour only); Own only sees their own; None hides the Work tab and blocks adding or changing jobs and work entries | Nobody directly |
 | Invites | Whoever made it, and the primary holder | People: Edit, never giving more than they have, when the primary holder is on the Family plan or the launch offer is on (Free, Plus and Pro are for one person); only the primary holder invites with full access. An invite can carry an email address, and `my_invites()` shows it to whoever signs in with that address |
 | Calendar connections and tokens | Owner (tokens: server only) | Owner |
 | Subscriptions, Family plan | The person themselves | Server only (RevenueCat webhook) |

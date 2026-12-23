@@ -171,6 +171,18 @@ export function formatPrice(plan: PlanId, currency: 'USD' | 'AUD', period: Billi
   return `${symbol}${price[currency].toFixed(2)} a ${period}`;
 }
 
+/**
+ * What a plan for several people works out to per person, for example
+ * "A$1.67 a person a month" for Family, rounded up so it never reads cheaper than it is. Null for plans that cover one person.
+ */
+export function perPersonPrice(plan: PlanId, currency: 'USD' | 'AUD', period: BillingPeriod = 'month'): string | null {
+  const { seats } = PLANS[plan];
+  const price = period === 'year' ? PLANS[plan].yearlyPrice : PLANS[plan].monthlyPrice;
+  if (!price || seats <= 1) return null;
+  const symbol = currency === 'USD' ? 'US$' : 'A$';
+  return `${symbol}${(Math.ceil((price[currency] / seats) * 100 - 1e-9) / 100).toFixed(2)} a person a ${period}`;
+}
+
 /** How much a yearly plan saves against 12 monthly payments, in whole percent. */
 export function yearlySaving(plan: PlanId, currency: 'USD' | 'AUD'): number {
   const { monthlyPrice, yearlyPrice } = PLANS[plan];

@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { can } from '@/domain/access';
+import { can, isPrimaryHolder, visibleTabs } from '@/domain/access';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BriefCard } from '@/components/brief/BriefCard';
+import { TasksCard } from '@/components/family/TasksCard';
 import { NoticesCard } from '@/components/notices/NoticesCard';
 import { TimelineList } from '@/components/calendar/TimelineList';
 import { AppText, Button, Card, ChoiceChips, MemberChips, Screen } from '@/components/ui';
@@ -22,7 +23,10 @@ export default function TodayScreen() {
   const [view, setView] = useState<View_>('day');
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
   const [person, setPerson] = useState<string[]>([]);
-  const me = useMyHousehold().data?.me;
+  const myHousehold = useMyHousehold().data;
+  const me = myHousehold?.me;
+  // Without the Family tab, the person's tasks show here instead.
+  const familyHidden = !!me && !visibleTabs(me, isPrimaryHolder(myHousehold?.household, me)).has('family');
   const plan = useMyPlan().data ?? 'free';
   const memberQuery = useMembers();
   const members = useMemo(() => memberQuery.data ?? [], [memberQuery.data]);
@@ -43,6 +47,7 @@ export default function TodayScreen() {
   return (
     <Screen title="Today" subtitle="Your brief and plans, by day or week">
       <NoticesCard />
+      {familyHidden ? <TasksCard /> : null}
       <ChoiceChips<View_>
         label="Show"
         value={view}

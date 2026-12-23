@@ -13,6 +13,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
 
 ### Changed
+- The Health tab is hidden until its release, so the app has four tabs: Today, Work, Family and Me. The primary account holder can give someone no work times, which hides their Work tab, and Family hides for someone who can see none of the calendar, activities, routines or shopping list (their tasks show on Today). The Family plan card shows the price per person (24 Dec 2026).
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added

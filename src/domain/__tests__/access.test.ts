@@ -14,6 +14,8 @@ import {
   matchingAccess,
   normaliseEmail,
   PERMISSION_AREAS,
+  visibleTabs,
+  type Permissions,
 } from '../access';
 
 describe('access', () => {
@@ -80,5 +82,30 @@ describe('access', () => {
     expect(normaliseEmail('  Quinn@Example.com ')).toBe('quinn@example.com');
     expect(normaliseEmail('not an email')).toBeNull();
     expect(normaliseEmail('a@b')).toBeNull();
+  });
+});
+
+describe('visibleTabs', () => {
+  const person = (overrides: Partial<Permissions> = {}) => ({ permissions: { ...ACCESS_PRESETS.own, ...overrides } });
+
+  it('hides Health for everyone until its release', () => {
+    expect([...visibleTabs(person(), false)]).toEqual(['index', 'work', 'family', 'me']);
+    expect(visibleTabs(person(), true).has('health')).toBe(false);
+  });
+
+  it('hides Work for someone given no work times', () => {
+    expect(visibleTabs(person({ workTimes: 'none' }), false).has('work')).toBe(false);
+  });
+
+  it('hides Family when they see no calendar, activities, routines or shopping', () => {
+    const none = person({ calendar: 'none', schedules: 'none', routines: 'none', shopping: 'none' });
+    expect(visibleTabs(none, false).has('family')).toBe(false);
+    expect(visibleTabs(person({ calendar: 'none', schedules: 'none', routines: 'none' }), false).has('family')).toBe(true);
+  });
+
+  it('always shows Today and Me, and every tab to the primary account holder', () => {
+    const none = person({ workTimes: 'none', calendar: 'none', schedules: 'none', routines: 'none', shopping: 'none' });
+    expect([...visibleTabs(none, false)]).toEqual(['index', 'me']);
+    expect([...visibleTabs(none, true)]).toEqual(['index', 'work', 'family', 'me']);
   });
 });
