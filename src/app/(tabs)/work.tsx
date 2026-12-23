@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppText, Button, Card, Screen, TierBadge } from '@/components/ui';
+import { NextUpCard } from '@/components/work/NextUpCard';
 import { errorText, useAddWork, useIncome, useJobs, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { totalIncome } from '@/domain/pay';
@@ -66,6 +67,8 @@ export default function WorkScreen() {
 
   return (
     <Screen title="Work" subtitle="Jobs, clients, hours and income">
+      <NextUpCard />
+
       <Card>
         <AppText variant="subtitle">Hours</AppText>
         <View style={{ flexDirection: 'row', gap: theme.spacing.xl }}>
