@@ -1,5 +1,6 @@
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
+import { Image } from 'react-native';
 
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
 import { errorText } from '@/data/hooks';
@@ -30,7 +31,22 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen title="Kinroot" subtitle="Your household's day in one place">
+    <Screen
+      title="Kinroot"
+      subtitle="Your household's day in one place"
+      header={
+        <Image
+          source={
+            theme.scheme === 'dark'
+              ? require('../../assets/images/wordmark-dark.png')
+              : require('../../assets/images/wordmark.png')
+          }
+          accessibilityRole="header"
+          accessibilityLabel="Kinroot"
+          style={{ width: 202, height: 70 }}
+          resizeMode="contain"
+        />
+      }>
       <Card style={{ gap: theme.spacing.md }}>
         {sentTo ? (
           <>
