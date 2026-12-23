@@ -4,6 +4,7 @@ import type { Challenge } from '@/domain/challenges';
 import type { Activity, Routine, RoutineCheck } from '@/domain/family';
 import type { HealthDay, HealthSettings, Workout } from '@/domain/health';
 import type { RateRule } from '@/domain/pay';
+import { findReminder, type ActivityReminder } from '@/domain/reminders';
 import type { ShoppingItem } from '@/domain/shopping';
 import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, planIncludes, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
@@ -43,6 +44,8 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefTime: '06:00',
         briefEnabled: true,
         eveningBriefTime: null,
+        remindersEnabled: true,
+        reminderMinutes: 15,
         access: m.kind === 'adult' ? ('full' as const) : ('family' as const),
         permissions: ACCESS_PRESETS[m.kind === 'adult' ? 'full' : 'family'],
       }));
@@ -70,6 +73,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   );
   let work: WorkEntry[] = options.empty ? [] : sampleWork(new Date());
   let activities: Activity[] = options.empty ? [] : sampleActivities(new Date());
+  let reminders: ActivityReminder[] = [];
   let routines: Routine[] = options.empty ? [] : sampleRoutines();
   let checks: RoutineCheck[] = [];
   let tasks: FamilyTask[] = options.empty ? [] : sampleTasks(new Date());
@@ -113,6 +117,8 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
           briefTime: '06:00',
           briefEnabled: true,
           eveningBriefTime: null,
+          remindersEnabled: true,
+          reminderMinutes: 15,
           access: 'full',
           permissions: ACCESS_PRESETS.full,
         },
@@ -134,6 +140,8 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefTime: '06:00',
         briefEnabled: true,
         eveningBriefTime: null,
+        remindersEnabled: true,
+        reminderMinutes: 15,
         access: invite.access,
         permissions: ACCESS_PRESETS[invite.access],
       };
@@ -159,6 +167,8 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefTime: '06:00',
         briefEnabled: true,
         eveningBriefTime: null,
+        remindersEnabled: true,
+        reminderMinutes: 15,
         access: 'family',
         permissions: ACCESS_PRESETS.family,
       };
@@ -343,6 +353,13 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     },
     async deleteActivity(id) {
       activities = activities.filter((a) => a.id !== id);
+    },
+    async listReminders() {
+      return reminders;
+    },
+    async setReminder(_householdId, _memberId, target, setting) {
+      const known = findReminder(reminders, target);
+      reminders = [...reminders.filter((r) => r !== known), { eventId: null, activityId: null, taskId: null, ...target, ...setting }];
     },
     async listRoutines(householdId) {
       return routines.filter((r) => r.householdId === householdId);

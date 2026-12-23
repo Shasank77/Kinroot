@@ -4,6 +4,7 @@
  */
 import type { Activity } from './family';
 import { addDays, occurrences, parseRule, startOfDay } from './recurrence';
+import type { ReminderSetting } from './reminders';
 
 export type EventType = 'event' | 'birthday' | 'gathering' | 'school';
 
@@ -18,6 +19,8 @@ export interface CalendarEvent {
   repeatRule: string | null;
   memberIds: string[];
   remindDaysBefore: number;
+  /** Where everyone on it starts with reminders. Empty follows the usual rule (sharedReminder). */
+  reminder?: ReminderSetting | null;
 }
 
 export interface BusyBlock {
@@ -51,6 +54,9 @@ export interface TimelineItem {
   helperId?: string | null;
   /** The phone calendar a phone event came from. */
   source?: string;
+  /** Set for events and activities that happen more than once. */
+  repeats?: boolean;
+  reminder?: ReminderSetting | null;
 }
 
 const NEUTRAL = '#64748B';
@@ -80,6 +86,8 @@ export function buildTimeline(
         memberIds: event.memberIds,
         colour: colourFor(event.memberIds),
         eventId: event.id,
+        ...(event.repeatRule ? { repeats: true } : {}),
+        ...(event.reminder ? { reminder: event.reminder } : {}),
       });
     }
   }
@@ -100,6 +108,8 @@ export function buildTimeline(
         memberIds: activity.helperMemberId ? [activity.memberId, activity.helperMemberId] : [activity.memberId],
         colour: who?.colour ?? NEUTRAL,
         activityId: activity.id,
+        ...(activity.repeatRule ? { repeats: true } : {}),
+        ...(activity.reminder ? { reminder: activity.reminder } : {}),
         helperId: activity.helperMemberId,
       });
     }
@@ -153,6 +163,11 @@ export function sortTimeline(items: TimelineItem[]): TimelineItem[] {
 /** Keeps items for one person, or everything when no one is picked. */
 export function filterByMember(items: TimelineItem[], memberId: string | null): TimelineItem[] {
   return memberId ? items.filter((item) => item.memberIds.includes(memberId)) : items;
+}
+
+/** Involves this person. An event with nobody picked is for the whole household. */
+export function isMine(item: Pick<TimelineItem, 'kind' | 'memberIds'>, meId: string): boolean {
+  return item.memberIds.includes(meId) || (item.kind === 'event' && item.memberIds.length === 0);
 }
 
 export interface TimelineDay {

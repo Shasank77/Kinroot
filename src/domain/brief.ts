@@ -284,6 +284,8 @@ export interface PlannedNotification {
   at: Date;
   title: string;
   body: string;
+  /** The screen a tap opens; Today unless given. */
+  url?: string;
 }
 
 export const BRIEF_NOTIFICATION_PREFIX = 'kinroot-brief-';

@@ -7,6 +7,7 @@ import type { EnergyLevel, Habit, HealthDay, HealthSettings, Interval, Workout, 
 import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
+import type { ActivityReminder, ReminderSetting, ReminderTarget } from '@/domain/reminders';
 import type { ShoppingItem, ShoppingList } from '@/domain/shopping';
 import type { FamilyTask, Notice, TaskInput } from '@/domain/tasks';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
@@ -34,6 +35,10 @@ export interface Member {
   briefEnabled: boolean;
   /** HH:MM for an evening look at tomorrow, or null when off. */
   eveningBriefTime: string | null;
+  /** Off silences every activity reminder. */
+  remindersEnabled: boolean;
+  /** Usual minutes before an activity to remind this person. */
+  reminderMinutes: number;
   /** The starting point last chosen for this member. `permissions` is what counts. */
   access: MemberAccess;
   /** What this member can see and do, area by area; set by the primary account holder. */
@@ -65,7 +70,7 @@ export interface NewDependent {
   birthday: string | null;
 }
 
-export type MemberPatch = Partial<Pick<Member, 'name' | 'kind' | 'colour' | 'birthday' | 'briefTime' | 'briefEnabled' | 'eveningBriefTime'>>;
+export type MemberPatch = Partial<Pick<Member, 'name' | 'kind' | 'colour' | 'birthday' | 'briefTime' | 'briefEnabled' | 'eveningBriefTime' | 'remindersEnabled' | 'reminderMinutes'>>;
 
 export interface NewHousehold {
   name: string;
@@ -162,6 +167,9 @@ export interface HouseholdRepo {
   listActivities(householdId: string): Promise<Activity[]>;
   saveActivity(householdId: string, id: string | null, input: ActivityInput): Promise<Activity>;
   deleteActivity(id: string): Promise<void>;
+  /** What this person chose for their own reminders. Private to them. */
+  listReminders(memberId: string): Promise<ActivityReminder[]>;
+  setReminder(householdId: string, memberId: string, target: ReminderTarget, setting: ReminderSetting): Promise<void>;
   listRoutines(householdId: string): Promise<Routine[]>;
   /** Creates or replaces a routine and all its steps. */
   saveRoutine(householdId: string, id: string | null, input: RoutineInput): Promise<Routine>;

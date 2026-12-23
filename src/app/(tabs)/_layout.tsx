@@ -5,6 +5,7 @@ import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 import { useBriefNotifications } from '@/data/brief';
 import { useSyncChallengeMinutes } from '@/data/challenges';
 import { useSyncQuietWindows } from '@/data/health';
+import { useReminderNotifications } from '@/data/reminders';
 import { useMyHousehold } from '@/data/hooks';
 import { useLiveHousehold } from '@/data/live';
 import { isPrimaryHolder, visibleTabs, type TabName } from '@/domain/access';
@@ -32,6 +33,7 @@ export default function TabLayout() {
   useBriefNotifications();
   useSyncQuietWindows();
   useSyncChallengeMinutes();
+  useReminderNotifications();
   usePush(myHousehold.data?.me.id);
 
   // With a backend: sign in first, then create or join a household.

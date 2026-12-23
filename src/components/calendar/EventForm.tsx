@@ -1,18 +1,24 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
+import { PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, ChoiceChips, MemberChips, TextField } from '@/components/ui';
 import { validateEventDraft, type EventDraft, type EventDraftErrors, type RepeatChoice } from '@/domain/eventInput';
-import type { EventType } from '@/domain/timeline';
+import type { ReminderSetting } from '@/domain/reminders';
+import { isMine, type EventType } from '@/domain/timeline';
 import { useTheme } from '@/theme';
 
 interface EventFormProps {
+  /** True when making a new one. */
+  isNew?: boolean;
   initial: EventDraft;
   members: { id: string; name: string; colour: string }[];
+  /** What was chosen before, for everyone on it. */
+  savedReminder?: ReminderSetting | null;
   submitLabel: string;
   busy?: boolean;
   serverError?: string;
-  onSubmit(draft: EventDraft): void;
+  onSubmit(draft: EventDraft, reminder: PlanReminderChoice): void;
 }
 
 const TYPES: { value: EventType; label: string }[] = [
@@ -30,11 +36,17 @@ const REPEATS: { value: RepeatChoice; label: string }[] = [
   { value: 'yearly', label: 'Yearly' },
 ];
 
-export function EventForm({ initial, members, submitLabel, busy, serverError, onSubmit }: EventFormProps) {
+export function EventForm({ isNew, initial, savedReminder, members, submitLabel, busy, serverError, onSubmit }: EventFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState<EventDraft>(initial);
   const [errors, setErrors] = useState<EventDraftErrors>({});
   const update = (patch: Partial<EventDraft>) => setDraft((d) => ({ ...d, ...patch }));
+  const reminder = usePlanReminder({
+    isNew,
+    saved: savedReminder,
+    repeats: draft.repeat !== 'none',
+    mine: (meId) => isMine({ kind: 'event', memberIds: draft.memberIds }, meId),
+  });
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
@@ -96,7 +108,7 @@ export function EventForm({ initial, members, submitLabel, busy, serverError, on
         onChange={(memberIds) => update({ memberIds })}
       />
       <ChoiceChips
-        label="Remind me"
+        label="Highlight in Coming up"
         value={String(draft.remindDaysBefore)}
         onChange={(value) => update({ remindDaysBefore: Number(value) })}
         options={[
@@ -105,6 +117,13 @@ export function EventForm({ initial, members, submitLabel, busy, serverError, on
           { value: '7', label: 'A week before' },
         ]}
       />
+      {draft.allDay ? (
+        <AppText variant="caption" muted>
+          All-day plans show in your brief. Add a start time to get a reminder.
+        </AppText>
+      ) : (
+        <PlanReminderPicker state={reminder} />
+      )}
       {serverError ? (
         <AppText variant="caption" colour={theme.colours.danger}>
           {serverError}
@@ -116,7 +135,8 @@ export function EventForm({ initial, members, submitLabel, busy, serverError, on
         onPress={() => {
           const found = validateEventDraft(draft);
           setErrors(found);
-          if (Object.keys(found).length === 0) onSubmit(draft);
+          const reminderOk = draft.allDay || reminder.check();
+          if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(!draft.allDay));
         }}
       />
     </Card>

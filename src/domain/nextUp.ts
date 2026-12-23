@@ -1,5 +1,5 @@
 /** What the signed-in person has next: a shift or an activity, with a countdown. */
-import { formatClock, formatDayLabel, type TimelineItem } from './timeline';
+import { formatClock, formatDayLabel, isMine, type TimelineItem } from './timeline';
 import type { Job, WorkEntry, WorkEntryKind } from './work';
 
 export interface NextUpItem {
@@ -85,11 +85,6 @@ export function nextUp(
     next,
     nextWork: next?.kind === 'work' ? null : nextWork,
   };
-}
-
-/** An event with nobody picked is for the whole household. */
-function isMine(item: TimelineItem, meId: string): boolean {
-  return item.memberIds.includes(meId) || (item.kind === 'event' && item.memberIds.length === 0);
 }
 
 /** Time left in words: "13 hours", "1 hour 5 min", "2 days 3 hours". Part minutes round up. */

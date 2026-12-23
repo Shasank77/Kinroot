@@ -1,26 +1,38 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, ChoiceChips, MemberChips, TextField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { validateActivityDraft, type ActivityDraft, type ActivityDraftErrors } from '@/domain/activityInput';
 import type { RepeatChoice } from '@/domain/eventInput';
+import type { ReminderSetting } from '@/domain/reminders';
 import { useTheme } from '@/theme';
 
 interface ActivityFormProps {
+  /** True when making a new one. */
+  isNew?: boolean;
   initial: ActivityDraft;
   members: Member[];
+  /** What was chosen before, for everyone on it. */
+  savedReminder?: ReminderSetting | null;
   submitLabel: string;
   busy?: boolean;
   serverError?: string;
-  onSubmit(draft: ActivityDraft): void;
+  onSubmit(draft: ActivityDraft, reminder: PlanReminderChoice): void;
 }
 
-export function ActivityForm({ initial, members, submitLabel, busy, serverError, onSubmit }: ActivityFormProps) {
+export function ActivityForm({ isNew, initial, savedReminder, members, submitLabel, busy, serverError, onSubmit }: ActivityFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState<ActivityDraft>(initial);
   const [errors, setErrors] = useState<ActivityDraftErrors>({});
   const update = (patch: Partial<ActivityDraft>) => setDraft((d) => ({ ...d, ...patch }));
+  const reminder = usePlanReminder({
+    isNew,
+    saved: savedReminder,
+    repeats: draft.repeat !== 'none',
+    mine: (meId) => draft.memberId === meId || draft.helperMemberId === meId,
+  });
   const dependents = members.filter((m) => m.kind !== 'adult');
   const helpers = members.filter((m) => (m.kind === 'adult' || m.kind === 'teen') && m.id !== draft.memberId);
 
@@ -63,13 +75,14 @@ export function ActivityForm({ initial, members, submitLabel, busy, serverError,
         ]}
       />
       <MemberChips
-        label="Who helps? They get the reminder."
+        label="Who helps?"
         members={helpers}
         selected={draft.helperMemberId ? [draft.helperMemberId] : []}
         mode="single"
         onChange={([helperMemberId]) => update({ helperMemberId: helperMemberId ?? null })}
       />
       <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} placeholder="Bring goggles" />
+      <PlanReminderPicker state={reminder} />
       {serverError ? <AppText variant="caption" colour={theme.colours.danger}>{serverError}</AppText> : null}
       <Button
         label={submitLabel}
@@ -77,7 +90,8 @@ export function ActivityForm({ initial, members, submitLabel, busy, serverError,
         onPress={() => {
           const found = validateActivityDraft(draft);
           setErrors(found);
-          if (Object.keys(found).length === 0) onSubmit(draft);
+          const reminderOk = reminder.check();
+          if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take());
         }}
       />
     </Card>

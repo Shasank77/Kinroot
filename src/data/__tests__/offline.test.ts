@@ -10,7 +10,7 @@ describe('offline mode', () => {
 
   it('keeps each sign-in’s saved data apart', () => {
     expect(cacheBuster('a')).not.toBe(cacheBuster('b'));
-    expect(cacheBuster(null)).toBe('2:signed-out');
+    expect(cacheBuster(null)).toBe('3:signed-out');
   });
 
   it('explains what is happening', () => {
