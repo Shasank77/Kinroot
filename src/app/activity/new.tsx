@@ -12,12 +12,13 @@ export default function NewActivityScreen() {
   return (
     <Screen>
       <ActivityForm
+        isNew
         initial={newActivityDraft(new Date(), memberId)}
         members={members}
         submitLabel="Add activity"
         busy={save.isPending}
         serverError={errorText(save.error)}
-        onSubmit={(draft) => save.mutate({ input: activityDraftToInput(draft) }, { onSuccess: () => router.back() })}
+        onSubmit={(draft, reminder) => save.mutate({ input: { ...activityDraftToInput(draft), reminder: reminder.shared }, myReminder: reminder.mine }, { onSuccess: () => router.back() })}
       />
     </Screen>
   );

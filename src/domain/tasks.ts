@@ -2,6 +2,7 @@
 import { can, type Permissions } from './access';
 import { parseDate, toDateText } from './eventInput';
 import type { MemberKind } from './members';
+import type { ReminderSetting } from './reminders';
 import { formatTime, parseTime } from './time';
 import { formatDayLabel } from './timeline';
 
@@ -16,9 +17,11 @@ export interface FamilyTask {
   createdBy: string | null;
   doneAt: string | null;
   doneBy: string | null;
+  /** Where everyone on it starts with reminders. Empty follows the usual rule (sharedReminder). */
+  reminder?: ReminderSetting | null;
 }
 
-export type TaskInput = Pick<FamilyTask, 'title' | 'notes' | 'dueOn' | 'dueTime' | 'memberIds'>;
+export type TaskInput = Pick<FamilyTask, 'title' | 'notes' | 'dueOn' | 'dueTime' | 'memberIds' | 'reminder'>;
 
 /** An unread notification, such as being given a task. */
 export interface Notice {

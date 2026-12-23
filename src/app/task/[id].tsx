@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { TaskForm } from '@/components/family/TaskForm';
+import { ReminderCard } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { errorText, useDeleteTask, useMembers, useMyHousehold, useSaveTask, useTasks } from '@/data/hooks';
-import { canEditTask, canEditTasks, draftToTask, taskToDraft } from '@/domain/tasks';
+import { canEditTask, canEditTasks, describeDue, draftToTask, taskToDraft } from '@/domain/tasks';
 import { confirm } from '@/lib/confirm';
 import { useTheme } from '@/theme';
 
@@ -17,11 +18,35 @@ export default function EditTaskScreen() {
   const remove = useDeleteTask();
   const task = tasks.data?.find((t) => t.id === id);
 
-  if (!me || !members || !task || !canEditTask(task, me)) {
+  if (!me || !members || !task) {
     const waiting = !me || !members || tasks.isLoading;
     return (
       <Screen>
-        <AppText muted>{waiting ? 'Loading…' : task ? 'Only people who manage tasks can change this one.' : 'This task no longer exists.'}</AppText>
+        <AppText muted>{waiting ? 'Loading…' : 'This task no longer exists.'}</AppText>
+      </Screen>
+    );
+  }
+
+  const myReminder =
+    task.dueTime && !task.doneAt ? (
+      <ReminderCard
+        target={{ taskId: task.id }}
+        plan={{ reminder: task.reminder, repeats: false, mine: (meId) => task.memberIds.includes(meId) }}
+      />
+    ) : null;
+
+  if (!canEditTask(task, me)) {
+    return (
+      <Screen>
+        <Card>
+          <AppText variant="subtitle">{task.title}</AppText>
+          <AppText muted>{task.doneAt ? 'Done' : describeDue(task, new Date())}</AppText>
+          {task.notes ? <AppText>{task.notes}</AppText> : null}
+          <AppText variant="caption" muted>
+            Only people who manage tasks can change this one.
+          </AppText>
+        </Card>
+        {myReminder}
       </Screen>
     );
   }
@@ -32,13 +57,20 @@ export default function EditTaskScreen() {
     <Screen>
       <TaskForm
         initial={draft}
+        savedReminder={task.reminder}
         members={members}
         canAssign={canEditTasks(me)}
         submitLabel="Save"
         busy={save.isPending}
         serverError={errorText(save.error)}
-        onSubmit={(next) => save.mutate({ id: task.id, input: draftToTask(next, new Date()) }, { onSuccess: () => router.back() })}
+        onSubmit={(next, reminder) =>
+          save.mutate(
+            { id: task.id, input: { ...draftToTask(next, new Date()), reminder: reminder.shared } },
+            { onSuccess: () => router.back() },
+          )
+        }
       />
+      {myReminder}
       <Card style={{ gap: theme.spacing.sm }}>
         {remove.error ? <AppText variant="caption" colour={theme.colours.danger}>{errorText(remove.error)}</AppText> : null}
         <Button

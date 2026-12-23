@@ -16,6 +16,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Activity reminders, separate from the brief: choose yes or no and how many minutes before when you make an event, activity or timed task. That is where everyone on it starts, and each person can change their own. Me has one switch for all of them and your usual time. Unless someone chooses, one-off plans remind you and repeating ones don't (24 Dec 2026).
 - Manage users under Me: the primary account holder sets, for each person, No access, Own only, View or Edit for the calendar, activities, routines, tasks, shopping list, work times and people. The database enforces it. Family access is now view only for activities and routines, apart from ticking steps you help with (23 Dec 2026).
 - Family tasks: assign a task to one or more people under Family, with an optional date, time and notes. Each person with a sign-in gets a notification, and the task shows in their day and week brief until someone ticks it off. Push to the phone needs the Expo setup in docs/setup.md (23 Dec 2026).
 - The people involved show as avatars in their colours beside tasks, routine steps and activities on the Family tab (23 Dec 2026).

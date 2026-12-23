@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { useAuth } from '@/lib/auth';
 
@@ -8,6 +8,7 @@ import { toDateText, type EventInput } from '@/domain/eventInput';
 import type { Permissions } from '@/domain/access';
 import type { ActivityInput, RoutineInput } from '@/domain/family';
 import { addDays, startOfDay } from '@/domain/recurrence';
+import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
 import type { ShoppingItem } from '@/domain/shopping';
 import { phoneEventsToItems, type PhoneCalendarSettings } from '@/domain/phoneCalendar';
 import type { FamilyTask, TaskInput } from '@/domain/tasks';
@@ -230,22 +231,34 @@ function useInvalidateEvents() {
     ]);
 }
 
-export function useCreateEvent() {
+/**
+ * Saves an event, activity or task, then the person's own reminder when they
+ * aren't on the plan but want one. If only the reminder fails, saving again doesn't add a second copy.
+ */
+function useSaveWithReminder<Input>(save: (id: string | null, input: Input) => Promise<{ id: string }>, targetOf: (id: string) => ReminderTarget) {
   const repo = useRepo();
-  const household = useMyHousehold().data?.household;
-  const invalidate = useInvalidateEvents();
-  return useMutation({
-    mutationFn: (input: EventInput) => repo.createEvent(household!.id, input),
-    onSuccess: invalidate,
-  });
+  const mine = useMyHousehold().data;
+  const created = useRef<string | null>(null);
+  return async ({ id, input, myReminder }: { id?: string; input: Input; myReminder?: ReminderSetting | null }) => {
+    const saved = await save(id ?? created.current, input);
+    created.current = saved.id;
+    if (myReminder) await repo.setReminder(mine!.household.id, mine!.me.id, targetOf(saved.id), myReminder);
+  };
 }
 
-export function useUpdateEvent() {
+export function useSaveEvent() {
   const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const client = useQueryClient();
   const invalidate = useInvalidateEvents();
+  const save = useSaveWithReminder(
+    (id: string | null, input: EventInput) => (id ? repo.updateEvent(id, input) : repo.createEvent(household!.id, input)),
+    (eventId) => ({ eventId }),
+  );
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: EventInput }) => repo.updateEvent(id, input),
-    onSuccess: invalidate,
+    mutationFn: save,
+    // After a failure too, in case only the reminder failed.
+    onSettled: () => Promise.all([invalidate(), client.invalidateQueries({ queryKey: ['reminders'] })]),
   });
 }
 
@@ -441,9 +454,14 @@ export function useSaveActivity() {
   const repo = useRepo();
   const household = useMyHousehold().data?.household;
   const client = useQueryClient();
+  const save = useSaveWithReminder(
+    (id: string | null, input: ActivityInput) => repo.saveActivity(household!.id, id, input),
+    (activityId) => ({ activityId }),
+  );
   return useMutation({
-    mutationFn: ({ id, input }: { id?: string; input: ActivityInput }) => repo.saveActivity(household!.id, id ?? null, input),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['activities'] }),
+    mutationFn: save,
+    onSettled: () =>
+      Promise.all(['activities', 'reminders'].map((key) => client.invalidateQueries({ queryKey: [key] }))),
   });
 }
 
@@ -532,9 +550,13 @@ export function useSaveTask() {
   const repo = useRepo();
   const household = useMyHousehold().data?.household;
   const client = useQueryClient();
+  const save = useSaveWithReminder(
+    (id: string | null, input: TaskInput) => repo.saveTask(household!.id, id, input),
+    (taskId) => ({ taskId }),
+  );
   return useMutation({
-    mutationFn: ({ id, input }: { id?: string; input: TaskInput }) => repo.saveTask(household!.id, id ?? null, input),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['tasks'] }),
+    mutationFn: save,
+    onSettled: () => Promise.all(['tasks', 'reminders'].map((key) => client.invalidateQueries({ queryKey: [key] }))),
   });
 }
 

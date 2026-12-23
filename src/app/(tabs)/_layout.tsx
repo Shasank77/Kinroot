@@ -5,6 +5,7 @@ import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 import { useBriefNotifications } from '@/data/brief';
 import { useMyHousehold } from '@/data/hooks';
 import { useLiveHousehold } from '@/data/live';
+import { useReminderNotifications } from '@/data/reminders';
 import { useAuth } from '@/lib/auth';
 import { usePush } from '@/lib/push';
 
@@ -27,6 +28,7 @@ export default function TabLayout() {
   const myHousehold = useMyHousehold();
   useLiveHousehold(myHousehold.data?.household.id);
   useBriefNotifications();
+  useReminderNotifications();
   usePush(myHousehold.data?.me.id);
 
   // With a backend: sign in first, then create or join a household.

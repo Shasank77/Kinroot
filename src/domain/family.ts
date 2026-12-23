@@ -1,5 +1,6 @@
 /** Kids' schedules with helpers, and daily routines for any dependent. */
 import { toDateText } from './eventInput';
+import type { ReminderSetting } from './reminders';
 
 export interface Activity {
   id: string;
@@ -12,6 +13,8 @@ export interface Activity {
   repeatRule: string | null;
   helperMemberId: string | null; // the adult or teen who helps
   notes: string | null;
+  /** Where everyone on it starts with reminders. Empty follows the usual rule (sharedReminder). */
+  reminder?: ReminderSetting | null;
 }
 
 export type ActivityInput = Omit<Activity, 'id' | 'householdId'>;

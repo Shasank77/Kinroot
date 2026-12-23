@@ -63,7 +63,7 @@ export function usePush(memberId: string | undefined): void {
     if (!memberId || Platform.OS === 'web') return;
     const open = (response: Notifications.NotificationResponse | null) => {
       const url = response?.notification.request.content.data?.url;
-      if (url !== '/' && url !== '/family') return;
+      if (typeof url !== 'string' || !/^\/(family|(event|activity|task)\/[\w-]+)?$/.test(url)) return;
       Notifications.clearLastNotificationResponse();
       router.navigate(url as Href);
     };

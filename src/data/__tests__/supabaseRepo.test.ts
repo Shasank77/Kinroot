@@ -14,6 +14,8 @@ describe('supabase mapping', () => {
         brief_time: '06:00:00',
         brief_enabled: true,
         evening_brief_time: '19:30:00',
+        reminders_enabled: true,
+        reminder_minutes: 20,
         access: 'family',
         can_people: 'view',
         can_calendar: 'edit',
@@ -34,6 +36,8 @@ describe('supabase mapping', () => {
       briefTime: '06:00',
       briefEnabled: true,
       eveningBriefTime: '19:30',
+      remindersEnabled: true,
+      reminderMinutes: 20,
       access: 'family',
       permissions: { people: 'view', calendar: 'edit', schedules: 'own', routines: 'none', tasks: 'own', shopping: 'edit', workTimes: 'view' },
     });
