@@ -8,6 +8,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - App foundation, pull request #1 (23 Dec 2026).
 
 ### Added
+- Public holiday dates for every state and territory for 2026 and 2027, from the Fair Work Ombudsman, so holiday pay rates work in the income estimate (23 Dec 2026).
 - Phone calendars: show events from the calendars on your phone (Apple, and Google or Outlook accounts on the phone) on Today and in your brief; they stay on the phone (23 Dec 2026).
 - Offline mode: the last loaded data shows without a connection, changes wait and send when the phone is back online, and a note says when you're offline (23 Dec 2026).
 - Morning brief on Today: your work, the household's plans and, on Plus, who you're helping, birthdays this week, income so far and the shopping list (23 Dec 2026).

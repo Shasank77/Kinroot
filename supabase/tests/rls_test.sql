@@ -197,4 +197,17 @@ do $$ begin
 end $$;
 
 reset role;
+
+-- Public holidays: loaded for every state and readable by anyone signed in.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
+do $$ begin
+  assert (select count(*) from public.public_holidays where state = 'NSW' and on_date between '2026-01-01' and '2026-12-31') = 13,
+    'NSW should have 13 public holidays in 2026';
+  assert (select count(distinct state) from public.public_holidays) = 8, 'every state and territory should have holidays';
+  assert exists (select 1 from public.public_holidays where state = 'QLD' and on_date = '2027-10-04' and name = 'King''s Birthday'),
+    'QLD King''s Birthday 2027 should be loaded';
+end $$;
+reset role;
+
 select 'All Kinroot RLS tests passed' as result;
