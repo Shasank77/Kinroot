@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, TimeField } from '@/components/ui';
 import { errorText, useUpdateMember } from '@/data/hooks';
 import type { Member } from '@/data/types';
 import { formatTime, parseTime } from '@/domain/time';
@@ -69,15 +69,14 @@ export function BriefSettings({ me }: { me: Member }) {
       />
       {onOff === 'on' ? (
         <>
-          <TextField label="Morning brief time" value={morning} onChangeText={setMorning} error={errors.morning} autoCapitalize="none" />
-          <TextField
+          <TimeField label="Morning brief time" value={morning} onChange={setMorning} error={errors.morning} />
+          <TimeField
             label="Evening look at tomorrow (optional)"
+            optional
             value={evening}
-            onChangeText={setEvening}
+            onChange={setEvening}
             error={errors.evening}
             hint="Leave empty for no evening reminder."
-            placeholder="8:00 pm"
-            autoCapitalize="none"
           />
         </>
       ) : null}

@@ -76,7 +76,7 @@ function ShareSwitch() {
         accessibilityLabel="Add my active minutes by itself"
         value={choices.shareMinutes}
         onValueChange={(shareMinutes) => save.mutate({ shareMinutes })}
-        trackColor={{ true: theme.colours.primary, false: theme.colours.border }}
+        trackColor={{ true: theme.colours.primaryFill, false: theme.colours.border }}
       />
     </View>
   );

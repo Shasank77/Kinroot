@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, MemberChips, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, MemberChips, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import type { ReminderSetting } from '@/domain/reminders';
 import { assignableMembers, noSignInNote, validateTaskDraft, type DueChoice, type TaskDraft, type TaskDraftErrors } from '@/domain/tasks';
@@ -61,21 +61,19 @@ export function TaskForm({ isNew, initial, savedReminder, members, canAssign, su
         ]}
       />
       {draft.due === 'date' ? (
-        <TextField
+        <DateField
           label="Date"
           value={draft.date}
-          onChangeText={(date) => update({ date })}
-          placeholder="YYYY-MM-DD"
-          keyboardType="numbers-and-punctuation"
+          onChange={(date) => update({ date })}
           error={errors.date}
         />
       ) : null}
       {draft.due !== 'any' ? (
-        <TextField
+        <TimeField
           label="Time (optional)"
+          optional
           value={draft.time}
-          onChangeText={(time) => update({ time })}
-          placeholder="5:00 pm"
+          onChange={(time) => update({ time })}
           error={errors.time}
         />
       ) : null}

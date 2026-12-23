@@ -14,8 +14,8 @@ export function CheckBox({ on }: { on: boolean }) {
         height: 24,
         borderRadius: 6,
         borderWidth: 2,
-        borderColor: on ? theme.colours.primary : theme.colours.border,
-        backgroundColor: on ? theme.colours.primary : 'transparent',
+        borderColor: on ? theme.colours.primaryFill : theme.colours.border,
+        backgroundColor: on ? theme.colours.primaryFill : 'transparent',
         alignItems: 'center',
         justifyContent: 'center',
       }}>

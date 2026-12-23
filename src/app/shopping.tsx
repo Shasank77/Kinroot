@@ -33,7 +33,7 @@ export default function ShoppingScreen() {
       <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48 }}>
         <Pressable
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: done, disabled: saving || !canEdit }}
+          aria-checked={done}
           disabled={saving || !canEdit}
           accessibilityLabel={`${item.quantity ? `${item.quantity} ` : ''}${item.name}`}
           onPress={() => actions.toggle.mutate({ id: item.id, checked: !done })}
@@ -45,7 +45,7 @@ export default function ShoppingScreen() {
               borderRadius: 12,
               borderWidth: 2,
               borderColor: done ? theme.colours.primary : theme.colours.border,
-              backgroundColor: done ? theme.colours.primary : 'transparent',
+              backgroundColor: done ? theme.colours.primaryFill : 'transparent',
             }}
           />
           <View style={{ flex: 1 }}>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
 import { PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, MemberChips, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, MemberChips, TextField, TimeField } from '@/components/ui';
 import { validateEventDraft, type EventDraft, type EventDraftErrors, type RepeatChoice } from '@/domain/eventInput';
 import type { ReminderSetting } from '@/domain/reminders';
 import { isMine, type EventType } from '@/domain/timeline';
@@ -59,12 +59,10 @@ export function EventForm({ isNew, initial, savedReminder, members, submitLabel,
         }
         options={TYPES}
       />
-      <TextField
+      <DateField
         label="Date"
         value={draft.date}
-        onChangeText={(date) => update({ date })}
-        placeholder="YYYY-MM-DD"
-        keyboardType="numbers-and-punctuation"
+        onChange={(date) => update({ date })}
         error={errors.date}
       />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
@@ -73,28 +71,25 @@ export function EventForm({ isNew, initial, savedReminder, members, submitLabel,
           accessibilityLabel="All day"
           value={draft.allDay}
           onValueChange={(allDay) => update({ allDay })}
-          trackColor={{ true: theme.colours.primary, false: theme.colours.border }}
+          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.border }}
         />
       </View>
       {draft.allDay ? null : (
         <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
           <View style={{ flex: 1 }}>
-            <TextField
+            <TimeField
               label="Starts"
               value={draft.startTime}
-              onChangeText={(startTime) => update({ startTime })}
-              placeholder="16:30"
-              keyboardType="numbers-and-punctuation"
+              onChange={(startTime) => update({ startTime })}
               error={errors.startTime}
             />
           </View>
           <View style={{ flex: 1 }}>
-            <TextField
+            <TimeField
               label="Ends (optional)"
+              optional
               value={draft.endTime}
-              onChangeText={(endTime) => update({ endTime })}
-              placeholder="17:30"
-              keyboardType="numbers-and-punctuation"
+              onChange={(endTime) => update({ endTime })}
               error={errors.endTime}
               hint="Earlier than the start means the next day."
             />

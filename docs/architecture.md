@@ -5,7 +5,8 @@ Kinroot follows the Kinroot system design doc. This page records how the code is
 ## App
 
 - **Routing**: Expo Router, file-based, in `src/app`. The `(tabs)` group holds Today (index), Work, Family, Health and Me. My Health is for adults, family challenges are for everyone, and `visibleTabs()` in `src/domain/access.ts` hides Work or Family for someone given no access to them (the primary account holder sees every tab). On screens 1024 px and wider the tabs move to a left sidebar.
-- **Theme**: `src/theme/tokens.ts` holds colours, spacing, radii and the type scale; `useTheme()` picks light or dark from the phone setting.
+- **Theme**: `src/theme/tokens.ts` holds colours, spacing, radii and the type scale; `useTheme()` picks light or dark from the phone setting. Use `primaryFill` and `dangerFill` behind white text, and `textOn(colour)` for text on a person's colour.
+- **Dates and times**: use `DateField` and `TimeField` from `src/components/ui`. They use the phone's picker (`DateTimeFields.tsx`) or the browser's (`DateTimeFields.web.tsx`), and keep values as `YYYY-MM-DD` and `HH:MM`. On the web, mark a chosen option with `aria-checked`, because react-native-web ignores `accessibilityState`.
 - **Data**: `src/lib/supabase.ts` creates one Supabase client from `EXPO_PUBLIC_` settings, or `null` when they are missing, so screens fall back to sample data.
 - **Rules without UI** live in `src/domain` and have unit tests.
 - **Offline**: `src/data/RepoProvider.tsx` saves successful React Query loads to AsyncStorage (`@tanstack/react-query-persist-client`) for 7 days, keyed to the signed-in person and cleared on sign-out. `src/lib/online.ts` feeds NetInfo into React Query's online state, so saves made offline pause and resume. The rule for clashes is last save wins (`src/data/offline.ts`); ticks are per item and day, so they don't clash.

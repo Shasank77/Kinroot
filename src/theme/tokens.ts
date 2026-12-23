@@ -7,6 +7,7 @@ export const palette = {
   teal900: '#134E4A',
   teal700: '#0F766E',
   teal600: '#0D9488',
+  teal300: '#5EEAD4',
   teal100: '#CCFBF1',
   teal50: '#F0FDFA',
   amber500: '#F59E0B',
@@ -14,6 +15,7 @@ export const palette = {
   coral500: '#F97362',
   violet500: '#8B5CF6',
   sky500: '#0EA5E9',
+  green700: '#15803D',
   green600: '#16A34A',
   red600: '#DC2626',
   slate950: '#0B1220',
@@ -47,12 +49,18 @@ export interface ThemeColours {
   border: string;
   text: string;
   textMuted: string;
+  /** Brand colour for text, icons and outlines. */
   primary: string;
+  /** Brand colour behind primaryText, such as buttons. */
+  primaryFill: string;
   primaryText: string;
   primarySoft: string;
   accent: string;
   accentSoft: string;
+  /** Red for text and outlines. */
   danger: string;
+  /** Red behind primaryText. */
+  dangerFill: string;
   success: string;
   tabInactive: string;
 }
@@ -66,12 +74,14 @@ export const colours: Record<ColourScheme, ThemeColours> = {
     text: palette.slate900,
     textMuted: palette.slate500,
     primary: palette.teal700,
+    primaryFill: palette.teal700,
     primaryText: palette.white,
     primarySoft: palette.teal50,
     accent: palette.amber500,
     accentSoft: palette.amber100,
     danger: palette.red600,
-    success: palette.green600,
+    dangerFill: palette.red600,
+    success: palette.green700,
     tabInactive: palette.slate500,
   },
   dark: {
@@ -81,16 +91,40 @@ export const colours: Record<ColourScheme, ThemeColours> = {
     border: palette.slate700,
     text: palette.slate50,
     textMuted: palette.slate400,
-    primary: palette.teal600,
+    primary: palette.teal300,
+    primaryFill: palette.teal700,
     primaryText: palette.white,
     primarySoft: palette.teal900,
     accent: palette.amber500,
     accentSoft: '#3B2F12',
     danger: '#F87171',
+    dangerFill: palette.red600,
     success: '#4ADE80',
     tabInactive: palette.slate400,
   },
 };
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** How far apart two #RRGGBB colours are, from 1 to 21. Small text needs 4.5. */
+export function contrast(a: string, b: string): number {
+  const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+const INK = '#020617';
+
+/** White, or near-black where white would be hard to read, for text on a colour someone picked. */
+export function textOn(background: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(background)) return palette.white;
+  return contrast(palette.white, background) >= 4.5 ? palette.white : INK;
+}
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 

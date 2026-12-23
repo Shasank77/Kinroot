@@ -66,7 +66,7 @@ export function PhoneCalendarSettings() {
               <Pressable
                 key={calendar.id}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked }}
+                aria-checked={checked}
                 accessibilityLabel={`${calendar.title}${calendar.account ? `, ${calendar.account}` : ''}`}
                 onPress={() => toggle(calendar.id)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>

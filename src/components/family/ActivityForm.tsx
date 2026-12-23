@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, MemberChips, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, MemberChips, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { validateActivityDraft, type ActivityDraft, type ActivityDraftErrors } from '@/domain/activityInput';
 import type { RepeatChoice } from '@/domain/eventInput';
@@ -47,20 +47,18 @@ export function ActivityForm({ isNew, initial, savedReminder, members, submitLab
       {errors.memberId ? <AppText variant="caption" colour={theme.colours.danger}>{errors.memberId}</AppText> : null}
       <TextField label="Activity" value={draft.title} onChangeText={(title) => update({ title })} placeholder="Swimming lesson" error={errors.title} />
       <TextField label="Place (optional)" value={draft.place} onChangeText={(place) => update({ place })} />
-      <TextField
+      <DateField
         label="First date"
         value={draft.date}
-        onChangeText={(date) => update({ date })}
-        placeholder="YYYY-MM-DD"
-        keyboardType="numbers-and-punctuation"
+        onChange={(date) => update({ date })}
         error={errors.date}
       />
       <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
         <View style={{ flex: 1 }}>
-          <TextField label="Starts" value={draft.startTime} onChangeText={(startTime) => update({ startTime })} keyboardType="numbers-and-punctuation" error={errors.startTime} />
+          <TimeField label="Starts" value={draft.startTime} onChange={(startTime) => update({ startTime })} error={errors.startTime} />
         </View>
         <View style={{ flex: 1 }}>
-          <TextField label="Ends (optional)" value={draft.endTime} onChangeText={(endTime) => update({ endTime })} keyboardType="numbers-and-punctuation" error={errors.endTime} hint="Earlier than the start means the next day." />
+          <TimeField label="Ends (optional)" optional value={draft.endTime} onChange={(endTime) => update({ endTime })} error={errors.endTime} hint="Earlier than the start means the next day." />
         </View>
       </View>
       <ChoiceChips<RepeatChoice>

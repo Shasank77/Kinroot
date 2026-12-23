@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, ChoiceChips, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, TextField } from '@/components/ui';
 import {
   CHALLENGE_IDEAS,
   CHALLENGE_LENGTHS,
@@ -36,12 +36,10 @@ export function ChallengeForm({ initial, submitLabel, busy, serverError, onSubmi
       />
       <TextField label="Name" value={draft.title} onChangeText={(title) => update({ title })} error={errors.title} />
       <ChoiceChips label="How long" value={draft.days} onChange={(days) => update({ days })} options={CHALLENGE_LENGTHS} />
-      <TextField
+      <DateField
         label="Starts"
         value={draft.startsOn}
-        onChangeText={(startsOn) => update({ startsOn })}
-        placeholder="YYYY-MM-DD"
-        keyboardType="numbers-and-punctuation"
+        onChange={(startsOn) => update({ startsOn })}
         error={errors.startsOn}
       />
       <TextField

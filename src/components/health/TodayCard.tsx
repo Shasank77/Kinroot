@@ -27,7 +27,7 @@ export function TodayCard({ today }: { today: Date }) {
               <Pressable
                 key={name}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 accessibilityLabel={label}
                 onPress={() => habit.mutate({ habit: name, done: !on })}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, minHeight: 44 }}>

@@ -40,6 +40,36 @@ export interface BriefSection {
   lines: string[];
 }
 
+const HEADINGS = {
+  tasks: 'Your tasks',
+  helping: 'You are helping with',
+  birthdays: 'Birthdays',
+  birthdaysToday: 'Birthdays today',
+  birthdaysSoon: 'Birthdays and events this week',
+} as const;
+
+/** What needs doing first; the rest of the day is on the timeline under the brief. */
+const SHORT_ORDER: string[] = [HEADINGS.tasks, HEADINGS.helping, HEADINGS.birthdays, HEADINGS.birthdaysToday, HEADINGS.birthdaysSoon];
+
+/**
+ * The brief cut down to a few lines: tasks, then who to help, then
+ * birthdays. With none of those, it starts with whatever the day holds.
+ */
+export function shortenBrief(brief: Brief, maxLines = 4): { sections: BriefSection[]; hidden: number } {
+  const total = brief.sections.reduce((sum, s) => sum + s.lines.length, 0);
+  if (total <= maxLines) return { sections: brief.sections, hidden: 0 };
+  const urgent = SHORT_ORDER.flatMap((heading) => brief.sections.filter((s) => s.heading === heading));
+  const sections: BriefSection[] = [];
+  let left = maxLines;
+  for (const section of urgent.length ? urgent : brief.sections) {
+    if (left === 0) break;
+    const lines = section.lines.slice(0, left);
+    sections.push({ heading: section.heading, lines });
+    left -= lines.length;
+  }
+  return { sections, hidden: total - (maxLines - left) };
+}
+
 export interface Brief {
   headline: string;
   sections: BriefSection[];
@@ -164,16 +194,16 @@ export function buildBrief(input: BriefInput): Brief {
   const sections: BriefSection[] = [];
 
   if (work.length) sections.push({ heading: 'Your work', lines: work.map(dayLine) });
-  if (tasks.length) sections.push({ heading: 'Your tasks', lines: tasks.map(dayLine) });
+  if (tasks.length) sections.push({ heading: HEADINGS.tasks, lines: tasks.map(dayLine) });
   if (phone.length) sections.push({ heading: 'Your calendar', lines: phone.map(dayLine) });
   if (workouts.length) sections.push({ heading: 'Your workouts', lines: workouts.map(dayLine) });
   if (family.length) sections.push({ heading: onTheDay ? 'Household today' : 'Household plans', lines: family.map(dayLine) });
-  if (helping.length) sections.push({ heading: 'You are helping with', lines: helping.map(dayLine) });
+  if (helping.length) sections.push({ heading: HEADINGS.helping, lines: helping.map(dayLine) });
 
   const soon = full && onTheDay ? input.upcoming.filter((u) => u.daysAway > 0 && u.daysAway <= 7) : [];
   if (birthdays.length || soon.length) {
     sections.push({
-      heading: !onTheDay ? 'Birthdays' : full ? 'Birthdays and events this week' : 'Birthdays today',
+      heading: !onTheDay ? HEADINGS.birthdays : full ? HEADINGS.birthdaysSoon : HEADINGS.birthdaysToday,
       lines: [
         ...birthdays.map((b) => (onTheDay ? `Today: ${b.text}` : b.text)),
         ...soon.map((u) => `${countdown(u.daysAway)}: ${u.title}${u.age ? ` (${u.age})` : ''}`),
@@ -250,12 +280,12 @@ export function buildWeekBrief(days: { date: Date; input: BriefInput }[]): Brief
 
   const sections: BriefSection[] = [
     { heading: 'Your work', lines: work.lines },
-    { heading: 'Your tasks', lines: tasks.lines },
+    { heading: HEADINGS.tasks, lines: tasks.lines },
     { heading: 'Your calendar', lines: phone.lines },
     { heading: 'Your workouts', lines: workouts.lines },
     { heading: 'Household plans', lines: family.lines },
-    { heading: 'You are helping with', lines: helping.lines },
-    { heading: 'Birthdays', lines: birthdays.lines },
+    { heading: HEADINGS.helping, lines: helping.lines },
+    { heading: HEADINGS.birthdays, lines: birthdays.lines },
     ...days.flatMap((d) => extraSections(d.input)),
   ].filter((section) => section.lines.length > 0);
 

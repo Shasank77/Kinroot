@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, TextField, TierBadge } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, TierBadge, TimeField } from '@/components/ui';
 import { useSaveHealthSettings, useSleepWindows } from '@/data/health';
 import { errorText, useMyPlan } from '@/data/hooks';
 import { describeWindow, formatLength, nextSleep, type HealthSettings } from '@/domain/health';
@@ -85,7 +85,7 @@ export function SleepCard({ now, settings }: { now: Date; settings: HealthSettin
               accessibilityLabel="Mute alerts while I sleep"
               value={settings.muteWhileAsleep}
               onValueChange={(muteWhileAsleep) => save.mutate({ ...settings, muteWhileAsleep })}
-              trackColor={{ true: theme.colours.primary, false: theme.colours.border }}
+              trackColor={{ true: theme.colours.primaryFill, false: theme.colours.border }}
             />
           </View>
           <ChoiceChips
@@ -94,7 +94,7 @@ export function SleepCard({ now, settings }: { now: Date; settings: HealthSettin
             onChange={(value) => save.mutate({ ...settings, sleepMinutes: Number(value) })}
             options={LENGTHS}
           />
-          <TextField label="Usual bedtime" value={bedtime} onChangeText={setBedtime} error={error} autoCapitalize="none" onSubmitEditing={saveBedtime} />
+          <TimeField label="Usual bedtime" value={bedtime} onChange={setBedtime} error={error} />
           {parseTime(bedtime) === settings.bedtime ? null : (
             <Button label="Save bedtime" variant="secondary" loading={save.isPending} onPress={saveBedtime} />
           )}

@@ -84,7 +84,7 @@ function TaskRow({ task, people, now, canTick, canOpen, onToggle }: TaskRowProps
       <Pressable
         disabled={!canTick}
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: done, disabled: !canTick }}
+        aria-checked={done}
         accessibilityLabel={task.title}
         onPress={onToggle}
         style={{ minWidth: 44, minHeight: 48, justifyContent: 'center', opacity: canTick ? 1 : 0.5 }}>

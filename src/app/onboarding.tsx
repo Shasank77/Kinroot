@@ -108,7 +108,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
               label="Household name"
               value={householdName}
               onChangeText={setHouseholdName}
-              placeholder="The Ghimire home"
+              placeholder="The Smith home"
             />
             <ChoiceChips
               label="State (for public holidays)"
@@ -136,7 +136,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
               onChangeText={setCode}
               autoCapitalize="characters"
               placeholder="8 letters or numbers"
-              hint="Ask an adult in the household to send you one from Family > Invite."
+              hint="Ask an adult in the household for one. They can make it in Me > Manage users."
             />
             <Button
               label="Join household"

@@ -141,7 +141,7 @@ function WorkoutRow({ workout, now, busy, onTick, onEase }: { workout: Workout; 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48 }}>
         <Pressable
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: done, disabled: busy }}
+          aria-checked={done}
           accessibilityLabel={`${workout.title}, ${when}, done`}
           disabled={busy}
           onPress={onTick}

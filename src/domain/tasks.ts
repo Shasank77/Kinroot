@@ -146,8 +146,8 @@ export function validateTaskDraft(draft: TaskDraft): TaskDraftErrors {
   if (!title) errors.title = 'Say what needs doing.';
   else if (title.length > 120) errors.title = 'Keep it under 120 characters.';
   if (draft.memberIds.length === 0) errors.memberIds = 'Pick at least one person.';
-  if (draft.due === 'date' && !parseDate(draft.date)) errors.date = 'Use a date like 2026-12-25.';
-  if (draft.due !== 'any' && draft.time.trim() && !parseTime(draft.time)) errors.time = 'Use a time like 5:00 pm.';
+  if (draft.due === 'date' && !parseDate(draft.date)) errors.date = 'Pick a date.';
+  if (draft.due !== 'any' && draft.time.trim() && !parseTime(draft.time)) errors.time = 'Pick a time.';
   return errors;
 }
 

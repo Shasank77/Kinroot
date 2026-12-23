@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, ColourPicker, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ColourPicker, DateField, TextField, TimeField } from '@/components/ui';
 import { currencySymbol } from '@/domain/moneySettings';
 import { PAY_TYPE_LABELS, type PayType } from '@/domain/work';
 import {
@@ -93,13 +93,17 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
           {rateField('publicHoliday', 'Public holiday', '2.25')}
           <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
             <View style={{ flex: 1 }}>{rateField('night', 'Night', '1.15')}</View>
-            <View style={{ flex: 1 }}>{rateField('nightStart', 'From', '22:00')}</View>
-            <View style={{ flex: 1 }}>{rateField('nightEnd', 'Until', '06:00')}</View>
+            <View style={{ flex: 1 }}>{rateField('overtime', 'Overtime', '1.5')}</View>
           </View>
           <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-            <View style={{ flex: 1 }}>{rateField('overtime', 'Overtime', '1.5')}</View>
-            <View style={{ flex: 1 }}>{rateField('overtimeAfter', 'After hours a day', '8')}</View>
+            <View style={{ flex: 1 }}>
+              <TimeField label="Night starts" value={rates.nightStart} onChange={(nightStart) => updateRates({ nightStart })} error={rateErrors.nightStart} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <TimeField label="Night ends" value={rates.nightEnd} onChange={(nightEnd) => updateRates({ nightEnd })} error={rateErrors.nightEnd} />
+            </View>
           </View>
+          {rateField('overtimeAfter', 'Overtime starts after how many hours a day?', '8')}
         </View>
       ) : null}
       <ChoiceChips
@@ -112,12 +116,11 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
           { value: 'monthly', label: 'Monthly' },
         ]}
       />
-      <TextField
+      <DateField
         label="A day a pay period starts (optional)"
+        optional
         value={draft.payCycleAnchor}
-        onChangeText={(payCycleAnchor) => update({ payCycleAnchor })}
-        placeholder="YYYY-MM-DD"
-        keyboardType="numbers-and-punctuation"
+        onChange={(payCycleAnchor) => update({ payCycleAnchor })}
         error={errors.payCycleAnchor}
         hint="Leave empty for weeks from Monday, or months from the 1st."
       />

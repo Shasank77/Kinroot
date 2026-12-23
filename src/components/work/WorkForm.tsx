@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, TextField, TimeField } from '@/components/ui';
 import { useMoney, useWorkEntries } from '@/data/hooks';
 import { currencySymbol } from '@/domain/moneySettings';
 import { parseDate } from '@/domain/eventInput';
@@ -61,32 +61,26 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
         onChange={(kind) => update({ kind })}
         options={(Object.keys(ENTRY_KIND_LABELS) as WorkEntryKind[]).map((value) => ({ value, label: ENTRY_KIND_LABELS[value] }))}
       />
-      <TextField
+      <DateField
         label="Date"
         value={draft.date}
-        onChangeText={(date) => update({ date })}
-        placeholder="YYYY-MM-DD"
-        keyboardType="numbers-and-punctuation"
+        onChange={(date) => update({ date })}
         error={errors.date}
       />
       <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
         <View style={{ flex: 1 }}>
-          <TextField
+          <TimeField
             label="Starts"
             value={draft.startTime}
-            onChangeText={(startTime) => update({ startTime })}
-            placeholder="07:00"
-            keyboardType="numbers-and-punctuation"
+            onChange={(startTime) => update({ startTime })}
             error={errors.startTime}
           />
         </View>
         <View style={{ flex: 1 }}>
-          <TextField
+          <TimeField
             label="Ends"
             value={draft.endTime}
-            onChangeText={(endTime) => update({ endTime })}
-            placeholder="15:30"
-            keyboardType="numbers-and-punctuation"
+            onChange={(endTime) => update({ endTime })}
             error={errors.endTime}
             hint="Earlier than the start means the next day."
           />
@@ -115,7 +109,7 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
           accessibilityLabel="Worked, not just planned"
           value={draft.done}
           onValueChange={(done) => update({ done })}
-          trackColor={{ true: theme.colours.primary, false: theme.colours.border }}
+          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.border }}
         />
       </View>
       {overlap ? (

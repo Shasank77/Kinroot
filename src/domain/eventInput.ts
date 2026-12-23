@@ -41,10 +41,10 @@ export function validateEventDraft(draft: EventDraft): EventDraftErrors {
   const title = draft.title.trim();
   if (!title) errors.title = 'Add a title.';
   else if (title.length > 120) errors.title = 'Keep the title under 120 characters.';
-  if (!parseDate(draft.date)) errors.date = 'Use the format YYYY-MM-DD, for example 2026-12-24.';
+  if (!parseDate(draft.date)) errors.date = 'Pick a date.';
   if (!draft.allDay) {
-    if (!TIME.test(draft.startTime)) errors.startTime = 'Use a 24-hour time, for example 16:30.';
-    if (draft.endTime && !TIME.test(draft.endTime)) errors.endTime = 'Use a 24-hour time, for example 17:30.';
+    if (!TIME.test(draft.startTime)) errors.startTime = 'Pick a time.';
+    if (draft.endTime && !TIME.test(draft.endTime)) errors.endTime = 'Pick a time.';
     else if (draft.endTime && TIME.test(draft.startTime) && !endFits(draft.startTime, draft.endTime)) {
       errors.endTime = END_TIME_ERROR;
     }

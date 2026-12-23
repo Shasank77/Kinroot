@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, ColourPicker, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ColourPicker, DateField, TextField } from '@/components/ui';
+import { toDateText } from '@/domain/eventInput';
 import { validateDraft, type DraftErrors, type MemberDraft } from '@/domain/memberInput';
 import { MEMBER_KINDS, type MemberKind } from '@/domain/members';
 import { useTheme } from '@/theme';
@@ -34,12 +35,12 @@ export function MemberForm({ initial, kinds, submitLabel, busy, serverError, onS
         />
       ) : null}
       <ColourPicker value={draft.colour} onChange={(colour) => update({ colour })} />
-      <TextField
+      <DateField
         label="Birthday (optional)"
+        optional
+        max={toDateText(new Date())}
         value={draft.birthday}
-        onChangeText={(birthday) => update({ birthday })}
-        placeholder="YYYY-MM-DD"
-        keyboardType="numbers-and-punctuation"
+        onChange={(birthday) => update({ birthday })}
         error={errors.birthday}
         hint="Birthdays get a reminder a week ahead."
       />

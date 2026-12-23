@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { can, isPrimaryHolder, visibleTabs } from '@/domain/access';
+import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -13,7 +14,7 @@ import { errorText, useMembers, useMyHousehold, useMyPlan, useTimeline } from '@
 import { toDateText } from '@/domain/eventInput';
 import { addDays } from '@/domain/recurrence';
 import { PLANS } from '@/domain/plans';
-import { filterByMember, formatDayLabel, groupByDay } from '@/domain/timeline';
+import { filterByMember, formatDayLabel, formatDayRange, groupByDay } from '@/domain/timeline';
 import { useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
@@ -46,29 +47,35 @@ export default function TodayScreen() {
   const grouped = groupByDay(items, from, days);
 
   const isToday = view === 'day' && anchor.getTime() === today.getTime();
-  const title = view === 'day' ? formatDayLabel(anchor) : `Week of ${formatDayLabel(from)}`;
+  const title = view === 'day' ? formatDayLabel(anchor) : formatDayRange(from, addDays(to, -1));
   const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
 
   return (
-    <Screen title="Today" subtitle="Your brief and plans, by day or week">
+    <Screen title="Today">
       <NoticesCard />
       {familyHidden ? <TasksCard /> : null}
-      <ChoiceChips<View_>
-        label="Show"
-        value={view}
-        onChange={setView}
-        options={[
-          { value: 'day', label: 'Day' },
-          { value: 'week', label: 'Week' },
-        ]}
-      />
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <NavButton label="Back" onPress={() => goTo(addDays(anchor, -days))} />
-        <Pressable accessibilityRole="button" accessibilityHint="Go to today" onPress={() => setPicked(null)}>
-          <AppText variant="subtitle">{title}</AppText>
-        </Pressable>
-        <NavButton label="Next" onPress={() => goTo(addDays(anchor, days))} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.xs }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <NavButton to="earlier" onPress={() => goTo(addDays(anchor, -days))} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Go to today"
+            onPress={() => setPicked(null)}
+            style={{ minHeight: 44, justifyContent: 'center' }}>
+            <AppText variant="subtitle">{title}</AppText>
+          </Pressable>
+          <NavButton to="later" onPress={() => goTo(addDays(anchor, days))} />
+        </View>
+        <ChoiceChips<View_>
+          label="Show a day or a week"
+          hideLabel
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'day', label: 'Day' },
+            { value: 'week', label: 'Week' },
+          ]}
+        />
       </View>
 
       {brief || !timeline.error ? (
@@ -82,7 +89,7 @@ export default function TodayScreen() {
       ) : null}
 
       {members.length > 1 ? (
-        <MemberChips label="Whose plans" members={members} selected={person} mode="single" onChange={setPerson} />
+        <MemberChips label="Whose plans" members={members} selected={person} mode="single" oneRow onChange={setPerson} />
       ) : null}
 
       {timeline.error ? (
@@ -115,15 +122,23 @@ export default function TodayScreen() {
   );
 }
 
-function NavButton({ label, onPress }: { label: 'Back' | 'Next'; onPress(): void }) {
+function NavButton({ to, onPress }: { to: 'earlier' | 'later'; onPress(): void }) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label === 'Back' ? 'Earlier' : 'Later'}
+      accessibilityLabel={to === 'earlier' ? 'Earlier' : 'Later'}
       onPress={onPress}
-      style={{ minHeight: 44, minWidth: 64, justifyContent: 'center', alignItems: label === 'Back' ? 'flex-start' : 'flex-end' }}>
-      <AppText colour={theme.colours.primary}>{label === 'Back' ? '‹ Earlier' : 'Later ›'}</AppText>
+      style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <SymbolView
+        name={
+          to === 'earlier'
+            ? { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }
+            : { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }
+        }
+        tintColor={theme.colours.primary}
+        size={24}
+      />
     </Pressable>
   );
 }

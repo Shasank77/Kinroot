@@ -97,8 +97,8 @@ describe('the task form', () => {
   it('needs a title and at least one person', () => {
     expect(Object.keys(validateTaskDraft(newTaskDraft()))).toEqual(['title', 'memberIds']);
     expect(validateTaskDraft({ ...newTaskDraft(['a']), title: 'x', due: 'date', date: 'soon', time: '99' })).toEqual({
-      date: 'Use a date like 2026-12-25.',
-      time: 'Use a time like 5:00 pm.',
+      date: 'Pick a date.',
+      time: 'Pick a time.',
     });
   });
 
