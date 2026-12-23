@@ -839,6 +839,28 @@ select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222
 do $$ begin
   assert (select count(*) from public.tasks) = 0, 'tasks stay inside the household';
 end $$;
+-- Dot deletes their account: their name comes off tasks and events, and a
+-- task given only to Dot goes with them.
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+insert into public.tasks (household_id, title, member_ids)
+select :'ht', 'Dot only', array[id] from public.members where name = 'Dot';
+insert into public.events (household_id, title, starts_at, member_ids)
+select :'ht', 'Swimming', '2026-12-27 09:00+11', array_agg(id) from public.members where name in ('Will', 'Dot');
+select set_config('request.jwt.claim.sub', 'd3333333-3333-3333-3333-333333333333', false);
+select public.delete_my_account();
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert not exists (select 1 from public.members where name = 'Dot'), 'Dot has left';
+  assert not exists (select 1 from public.tasks where title = 'Dot only'), 'a task only Dot had goes with them';
+  assert (select cardinality(member_ids) from public.tasks where title = 'Pick up the cake') = 3,
+    'Dot is off the shared task, the others stay';
+  assert (select done_by from public.tasks where title = 'Pick up the cake') is null, 'who ticked it is cleared';
+  assert (select member_ids from public.events where title = 'Swimming') = (select array[id] from public.members where name = 'Will'),
+    'Dot is off the event, Will stays';
+  assert not exists (select 1 from public.tasks t, unnest(t.member_ids) as ref
+                      where not exists (select 1 from public.members m where m.id = ref)), 'no task names someone who has left';
+end $$;
+
 reset role;
 
 select 'All Kinroot RLS tests passed' as result;
