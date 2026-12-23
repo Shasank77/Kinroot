@@ -53,10 +53,16 @@ People use a code in the app under Me > Your plan.
 
 When the apps are in the stores, Apple and Google have their own offer codes (App Store Connect > Offer Codes, and Google Play Console > Promo codes) that RevenueCat reads. Codes for the stores are made in those consoles, not with this script; Kinroot's own codes keep working for anyone who already used one.
 
-## Expo
+## Expo (test builds)
 
-1. Create an account at expo.dev.
-2. Run `npx eas-cli@latest login` and `npx eas-cli@latest init` in this folder; it adds the project id to `app.json`.
+The repository is set up for the Expo account `kinroot` and the project `kinroot` (see `owner` in `app.json` and the profiles in `eas.json`). The `preview` profile makes an Android APK you can install straight on a phone.
+
+1. **Project ID:** open the project's overview page on expo.dev (Projects > kinroot). It shows the project ID, a long code like `1a2b3c4d-...`. It isn't a secret. It goes in `app.json` under `expo.extra.eas.projectId`.
+2. **App settings for builds:** the `.env` file stays on your computer, so builds need the same two values set in Expo. In the project, open Environment variables, and add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (from Supabase > Project Settings > API) for the preview and production environments. The anon key is made to ship inside the app; never add the service_role key.
+3. **First Android build (one time, from a terminal):** Expo has to make the Android signing key once. In this folder run `npx eas-cli@latest login`, then `npx eas-cli@latest build --platform android --profile preview`, and answer Yes when it offers to generate a new Android keystore. When it finishes, the build page shows a QR code and a link to install the APK on your phone.
+4. **Later builds from the website:** in the project, open Project settings > GitHub, install the Expo GitHub app and link `Shasank77/Kinroot`. Then on the Builds page, press Build from GitHub, pick `main`, Android and `preview`.
+
+iPhone builds need the Apple Developer Program first.
 
 ## Later
 
