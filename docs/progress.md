@@ -2,6 +2,18 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 23 Dec 2026: Jobs, work log and hours
+
+**Done**
+- Jobs and clients (M5): employer or client, paid hourly, by day rate or a fixed price per job, with a weekly, fortnightly or monthly pay period and a colour. Free allows 1, Plus 5, Pro unlimited, checked in the app and the database. Archiving hides a job and keeps its work.
+- Work log (M6): any number of entries a day across jobs, with kind (shift, site visit, client hours), unpaid break, an amount for fixed-price and day-rate work, notes, and planned or worked. An end time before the start counts as the next day.
+- Copy last week: one tap copies last week's entries into an empty week as planned.
+- Hours summary (M7): hours today, this week and in each job's current pay period.
+- Tests: 59 Jest tests, including pay periods, hours with breaks, overnight shifts and job limits.
+
+**Next**
+- Income estimator (M8): pay from rates, weekend, night and public holiday rules.
+
 ## 23 Dec 2026: Kinroot calendar and household timeline
 
 **Done**

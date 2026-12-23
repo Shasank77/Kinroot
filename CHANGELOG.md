@@ -8,6 +8,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - App foundation, pull request #1 (23 Dec 2026).
 
 ### Added
+- Jobs and clients: employers or clients paid hourly, by day rate or a fixed price per job, with a pay period and colour; archive keeps logged work (23 Dec 2026).
+- Work log on the Work tab: several entries a day across jobs, breaks, overnight shifts, planned or worked, and copy last week (23 Dec 2026).
+- Hours summary: today, this week and each job's current pay period (23 Dec 2026).
 - Kinroot calendar: add, edit and delete events, with repeats (daily, weekly on a day, monthly, yearly), who each event is for, and a reminder setting (23 Dec 2026).
 - Household timeline on Today: day and week views, a filter for one person, work times from each adult (times only), and birthdays with ages (23 Dec 2026).
 - Sign-in with a 6-digit email code, and onboarding to start a household or join one with an invite code (23 Dec 2026).

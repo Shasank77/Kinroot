@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { useRepo } from './RepoProvider';
 import type { EventInput } from '@/domain/eventInput';
 import { buildTimeline } from '@/domain/timeline';
+import type { JobInput, WorkEntryInput } from '@/domain/work';
 
 import type { MemberPatch, NewDependent, NewHousehold } from './types';
 
@@ -182,4 +183,83 @@ export function useEvent(id: string | undefined) {
     queryFn: () => repo.getEvent(id!),
     enabled: !!household && !!id,
   });
+}
+
+export function useMyPlan() {
+  const repo = useRepo();
+  const { session, sampleMode } = useAuth();
+  return useQuery({
+    queryKey: ['plan', sampleMode ? 'sample' : session?.user.id],
+    queryFn: () => repo.myPlan(),
+    enabled: sampleMode || !!session,
+  });
+}
+
+/** The signed-in adult's own jobs and clients. */
+export function useJobs() {
+  const repo = useRepo();
+  const me = useMyHousehold().data?.me;
+  return useQuery({
+    queryKey: ['jobs', me?.id],
+    queryFn: () => repo.listJobs(me!.id),
+    enabled: !!me && me.kind === 'adult',
+  });
+}
+
+export function useWorkEntries(from: Date, to: Date) {
+  const repo = useRepo();
+  const me = useMyHousehold().data?.me;
+  return useQuery({
+    queryKey: ['work', me?.id, from.getTime(), to.getTime()],
+    queryFn: () => repo.listWorkEntries(me!.id, from, to),
+    enabled: !!me && me.kind === 'adult',
+  });
+}
+
+function useInvalidateWork() {
+  const client = useQueryClient();
+  return () =>
+    Promise.all(['jobs', 'work', 'busy'].map((key) => client.invalidateQueries({ queryKey: [key] })));
+}
+
+export function useSaveJob() {
+  const repo = useRepo();
+  const mine = useMyHousehold().data;
+  const invalidate = useInvalidateWork();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: JobInput }) =>
+      id ? repo.updateJob(id, input) : repo.createJob(mine!.household.id, mine!.me.id, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useArchiveJob() {
+  const repo = useRepo();
+  const invalidate = useInvalidateWork();
+  return useMutation({ mutationFn: (id: string) => repo.archiveJob(id), onSuccess: invalidate });
+}
+
+export function useAddWork() {
+  const repo = useRepo();
+  const mine = useMyHousehold().data;
+  const invalidate = useInvalidateWork();
+  return useMutation({
+    mutationFn: (inputs: WorkEntryInput[]) => repo.createWorkEntries(mine!.household.id, mine!.me.id, inputs),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateWork() {
+  const repo = useRepo();
+  const invalidate = useInvalidateWork();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: WorkEntryInput }) => repo.updateWorkEntry(id, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteWork() {
+  const repo = useRepo();
+  const invalidate = useInvalidateWork();
+  return useMutation({ mutationFn: (id: string) => repo.deleteWorkEntry(id), onSuccess: invalidate });
 }

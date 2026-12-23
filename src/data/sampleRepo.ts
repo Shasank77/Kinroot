@@ -1,7 +1,8 @@
 import type { EventInput } from '@/domain/eventInput';
-import { canAddDependent, type PlanId } from '@/domain/plans';
+import { canAddDependent, canAddJob, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
+import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 import { sampleMembers } from '@/domain/sample';
 
 import {
@@ -39,6 +40,9 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   }
   let events: CalendarEvent[] = options.empty ? [] : sampleEvents(new Date());
   const busy: BusyBlock[] = options.empty ? [] : sampleBusy(new Date());
+  const jobs: Job[] = options.empty ? [] : sampleJobs();
+  const archivedJobs = new Set<string>();
+  let work: WorkEntry[] = options.empty ? [] : sampleWork(new Date());
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string }>();
 
   const find = (id: string) => {
@@ -131,7 +135,13 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       return events.filter((e) => e.householdId === householdId);
     },
     async busyBlocks() {
-      return busy;
+      const fromWork = work.map((w) => ({
+        memberId: w.memberId,
+        startsAt: w.startsAt,
+        endsAt: w.endsAt,
+        colour: members.find((m) => m.id === w.memberId)?.colour ?? '#0F766E',
+      }));
+      return [...fromWork, ...busy];
     },
     async getEvent(id) {
       return events.find((e) => e.id === id) ?? null;
@@ -150,7 +160,74 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async deleteEvent(id) {
       events = events.filter((e) => e.id !== id);
     },
+    async myPlan() {
+      return plan;
+    },
+    async listJobs(memberId) {
+      return jobs.filter((j) => j.memberId === memberId && !archivedJobs.has(j.id));
+    },
+    async createJob(householdId, memberId, input: JobInput) {
+      if (!canAddJob(plan, jobs.filter((j) => j.memberId === memberId && !archivedJobs.has(j.id)).length)) {
+        throw new FriendlyError('Your plan has room for no more jobs or clients. Plus and Pro allow more.');
+      }
+      const job: Job = { ...input, id: `j${nextId++}`, householdId, memberId };
+      jobs.push(job);
+      return job;
+    },
+    async updateJob(id, input) {
+      const index = jobs.findIndex((j) => j.id === id);
+      if (index < 0) throw new FriendlyError('That job no longer exists.');
+      jobs[index] = { ...jobs[index], ...input };
+      return jobs[index];
+    },
+    async archiveJob(id) {
+      // Logged work stays, as it does in the database.
+      archivedJobs.add(id);
+    },
+    async listWorkEntries(memberId, from, to) {
+      return work
+        .filter((w) => w.memberId === memberId && new Date(w.startsAt) < to && new Date(w.endsAt) > from)
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    },
+    async createWorkEntries(_householdId, memberId, inputs: WorkEntryInput[]) {
+      const created = inputs.map((input) => {
+        if (!jobs.some((j) => j.id === input.jobId && j.memberId === memberId && !archivedJobs.has(j.id))) {
+          throw new FriendlyError('Pick one of your jobs or clients.');
+        }
+        if (new Date(input.endsAt) <= new Date(input.startsAt)) throw new FriendlyError('The end needs to be after the start.');
+        return { ...input, id: `w${nextId++}`, memberId };
+      });
+      work.push(...created);
+      return created;
+    },
+    async updateWorkEntry(id, input) {
+      const index = work.findIndex((w) => w.id === id);
+      if (index < 0) throw new FriendlyError('That work entry no longer exists.');
+      work[index] = { ...work[index], ...input };
+      return work[index];
+    },
+    async deleteWorkEntry(id) {
+      work = work.filter((w) => w.id !== id);
+    },
   };
+}
+
+function sampleJobs(): Job[] {
+  const base = { householdId: 'h1', memberId: 'm1', currency: 'AUD', payCycleAnchor: null };
+  return [
+    { ...base, id: 'j1', name: 'Corner Cafe', kind: 'employer', payType: 'hourly', baseRate: 29.5, payCycle: 'weekly', colour: '#0F766E' },
+    { ...base, id: 'j2', name: 'Harbour St bathroom', kind: 'client', payType: 'fixed_per_job', baseRate: 320, payCycle: 'monthly', colour: '#F59E0B' },
+  ];
+}
+
+function sampleWork(today: Date): WorkEntry[] {
+  const day = startOfDay(today);
+  const base = { memberId: 'm1', breakMinutes: 0, fixedAmount: null, status: 'planned' as const, notes: null };
+  return [
+    { ...base, id: 'w1', jobId: 'j2', kind: 'site_visit', startsAt: at(day, 7), endsAt: at(day, 11), fixedAmount: 320 },
+    { ...base, id: 'w2', jobId: 'j1', kind: 'shift', startsAt: at(day, 12), endsAt: at(day, 16), breakMinutes: 30 },
+    { ...base, id: 'w3', jobId: 'j1', kind: 'shift', startsAt: at(addDays(day, -6), 12), endsAt: at(addDays(day, -6), 18), breakMinutes: 30, status: 'done' },
+  ];
 }
 
 function at(day: Date, hours: number, minutes = 0): string {
@@ -176,9 +253,8 @@ function sampleEvents(today: Date): CalendarEvent[] {
 
 function sampleBusy(today: Date): BusyBlock[] {
   const day = startOfDay(today);
+  // Sam's work comes from the sample work log; this is Priya's, which Sam cannot see in detail.
   return [
-    { memberId: 'm1', startsAt: at(day, 7), endsAt: at(day, 11), colour: '#0F766E' },
-    { memberId: 'm1', startsAt: at(day, 12), endsAt: at(day, 16), colour: '#0F766E' },
     { memberId: 'm2', startsAt: at(addDays(day, 1), 9), endsAt: at(addDays(day, 1), 15), colour: '#8B5CF6' },
   ];
 }

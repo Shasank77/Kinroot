@@ -1,6 +1,8 @@
 import type { EventInput } from '@/domain/eventInput';
 import type { MemberKind } from '@/domain/members';
+import type { PlanId } from '@/domain/plans';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
+import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
 export interface Household {
   id: string;
@@ -68,6 +70,18 @@ export interface HouseholdRepo {
   createEvent(householdId: string, input: EventInput): Promise<CalendarEvent>;
   updateEvent(id: string, input: EventInput): Promise<CalendarEvent>;
   deleteEvent(id: string): Promise<void>;
+
+  /** The plan the signed-in person has right now (Family counts as Pro). */
+  myPlan(): Promise<PlanId>;
+  /** Jobs and work belong to one adult and are private to them. */
+  listJobs(memberId: string): Promise<Job[]>;
+  createJob(householdId: string, memberId: string, input: JobInput): Promise<Job>;
+  updateJob(id: string, input: JobInput): Promise<Job>;
+  archiveJob(id: string): Promise<void>;
+  listWorkEntries(memberId: string, from: Date, to: Date): Promise<WorkEntry[]>;
+  createWorkEntries(householdId: string, memberId: string, inputs: WorkEntryInput[]): Promise<WorkEntry[]>;
+  updateWorkEntry(id: string, input: WorkEntryInput): Promise<WorkEntry>;
+  deleteWorkEntry(id: string): Promise<void>;
 }
 
 /** A problem worth showing to the person, in plain words. */

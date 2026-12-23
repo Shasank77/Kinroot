@@ -1,38 +1,195 @@
-import { View } from 'react-native';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { AppText, Card, Screen, TierBadge } from '@/components/ui';
-import { sampleWork } from '@/domain/sample';
+import { AppText, Button, Card, Screen, TierBadge } from '@/components/ui';
+import { errorText, useAddWork, useJobs, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
+import { toDateText } from '@/domain/eventInput';
+import { canAddJob, planIncludes } from '@/domain/plans';
+import { addDays, startOfDay } from '@/domain/recurrence';
+import { formatClock, formatDayLabel } from '@/domain/timeline';
+import {
+  copyEntriesForward,
+  ENTRY_KIND_LABELS,
+  entryHours,
+  formatHours,
+  payPeriodFor,
+  PAY_TYPE_LABELS,
+  summariseHours,
+} from '@/domain/work';
+import { formatMoney } from '@/domain/workInput';
 import { useTheme } from '@/theme';
+
+/** Monday of the week that holds the day. */
+function weekStart(day: Date): Date {
+  const d = startOfDay(day);
+  return addDays(d, -((d.getDay() + 6) % 7));
+}
 
 export default function WorkScreen() {
   const theme = useTheme();
+  const me = useMyHousehold().data?.me;
+  const plan = useMyPlan().data ?? 'free';
+  const jobs = useJobs();
+  const [week, setWeek] = useState(() => weekStart(new Date()));
+  const weekEnd = addDays(week, 7);
+  const today = startOfDay(new Date());
+
+  // Load from the earliest pay period start so the summaries have what they need.
+  const periods = (jobs.data ?? []).map((job) => ({ job, period: payPeriodFor(today, job.payCycle, job.payCycleAnchor) }));
+  const loadFrom = new Date(Math.min(addDays(week, -7).getTime(), ...periods.map((p) => p.period.start.getTime())));
+  const loadTo = new Date(Math.max(weekEnd.getTime(), ...periods.map((p) => p.period.end.getTime())));
+  const work = useWorkEntries(loadFrom, loadTo);
+  const add = useAddWork();
+
+  if (me && me.kind !== 'adult') {
+    return (
+      <Screen title="Work" subtitle="Jobs, clients, hours and income">
+        <Card>
+          <AppText muted>Work tracking is for adults in the household.</AppText>
+        </Card>
+      </Screen>
+    );
+  }
+
+  const entries = work.data ?? [];
+  const jobById = new Map((jobs.data ?? []).map((j) => [j.id, j]));
+  const thisWeek = entries.filter((e) => new Date(e.startsAt) >= week && new Date(e.startsAt) < weekEnd);
+  const lastWeek = entries.filter((e) => new Date(e.startsAt) >= addDays(week, -7) && new Date(e.startsAt) < week);
+  const todaySummary = summariseHours(entries, today, addDays(today, 1));
+  const weekSummary = summariseHours(entries, week, weekEnd);
+  const jobCount = jobs.data?.length ?? 0;
+
   return (
     <Screen title="Work" subtitle="Jobs, clients, hours and income">
       <Card>
-        <AppText variant="subtitle">Today’s work log</AppText>
-        {sampleWork.map((entry) => (
-          <View key={entry.job} style={{ gap: 2 }}>
-            <AppText>{entry.job}</AppText>
-            <AppText variant="caption" muted>
-              {entry.kind} · {entry.time} · {entry.amount}
-            </AppText>
-          </View>
+        <AppText variant="subtitle">Hours</AppText>
+        <View style={{ flexDirection: 'row', gap: theme.spacing.xl }}>
+          <Stat label="Today" value={formatHours(todaySummary.totalHours)} />
+          <Stat label={week.getTime() === weekStart(today).getTime() ? 'This week' : 'That week'} value={formatHours(weekSummary.totalHours)} />
+        </View>
+        {periods.map(({ job, period }) => (
+          <AppText key={job.id} variant="caption" muted>
+            {job.name}: {formatHours(summariseHours(entries.filter((e) => e.jobId === job.id), period.start, period.end).totalHours)} this
+            pay period ({formatDayLabel(period.start)} to {formatDayLabel(addDays(period.end, -1))})
+          </AppText>
         ))}
       </Card>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Earlier week" onPress={() => setWeek(addDays(week, -7))} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <AppText colour={theme.colours.primary}>‹ Earlier</AppText>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setWeek(weekStart(new Date()))}>
+          <AppText variant="subtitle">Week of {formatDayLabel(week)}</AppText>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Later week" onPress={() => setWeek(addDays(week, 7))} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <AppText colour={theme.colours.primary}>Later ›</AppText>
+        </Pressable>
+      </View>
+
       <Card>
-        <AppText variant="subtitle">This pay period</AppText>
-        <AppText variant="display" colour={theme.colours.primary}>
-          26.5 h
-        </AppText>
-        <AppText muted>Across 2 jobs</AppText>
+        <AppText variant="subtitle">Work log</AppText>
+        {work.error ? <AppText colour={theme.colours.danger}>{errorText(work.error)}</AppText> : null}
+        {work.isLoading ? <AppText muted>Loading…</AppText> : null}
+        {!work.isLoading && thisWeek.length === 0 ? <AppText muted>Nothing logged this week.</AppText> : null}
+        {thisWeek.map((entry) => {
+          const job = jobById.get(entry.jobId);
+          const start = new Date(entry.startsAt);
+          const amount = entry.fixedAmount !== null ? formatMoney(entry.fixedAmount) : null;
+          return (
+            <Pressable
+              key={entry.id}
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/work/[id]', params: { id: entry.id, date: toDateText(start) } })}
+              style={{ flexDirection: 'row', gap: theme.spacing.md, alignItems: 'center', minHeight: 48 }}>
+              <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: job?.colour ?? theme.colours.border }} />
+              <View style={{ flex: 1 }}>
+                <AppText>{job?.name ?? 'Archived job'}</AppText>
+                <AppText variant="caption" muted>
+                  {formatDayLabel(start)} · {formatClock(start)} to {formatClock(new Date(entry.endsAt))} · {ENTRY_KIND_LABELS[entry.kind]}
+                  {entry.breakMinutes ? ` · ${entry.breakMinutes} min break` : ''}
+                </AppText>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <AppText>{formatHours(entryHours(entry))}</AppText>
+                {amount ? <AppText variant="caption" muted>{amount}</AppText> : null}
+                {entry.status === 'done' ? <AppText variant="caption" colour={theme.colours.success}>Worked</AppText> : null}
+              </View>
+            </Pressable>
+          );
+        })}
+        <View style={{ gap: theme.spacing.sm, marginTop: theme.spacing.sm }}>
+          {jobCount > 0 ? (
+            <Button
+              label="Add work"
+              onPress={() => router.push({ pathname: '/work/new', params: { date: toDateText(week.getTime() === weekStart(today).getTime() ? today : week) } })}
+            />
+          ) : null}
+          {thisWeek.length === 0 && lastWeek.length > 0 ? (
+            <Button
+              label={`Copy last week (${lastWeek.length} ${lastWeek.length === 1 ? 'entry' : 'entries'})`}
+              variant="secondary"
+              loading={add.isPending}
+              onPress={() => add.mutate(copyEntriesForward(lastWeek))}
+            />
+          ) : null}
+          {add.error ? <AppText variant="caption" colour={theme.colours.danger}>{errorText(add.error)}</AppText> : null}
+        </View>
       </Card>
+
+      <Card>
+        <AppText variant="subtitle">Jobs and clients</AppText>
+        {jobCount === 0 && !jobs.isLoading ? <AppText muted>Add an employer or client to start logging work.</AppText> : null}
+        {jobs.data?.map((job) => (
+          <Pressable
+            key={job.id}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/job/[id]', params: { id: job.id } })}
+            style={{ flexDirection: 'row', gap: theme.spacing.md, alignItems: 'center', minHeight: 48 }}>
+            <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: job.colour }} />
+            <View style={{ flex: 1 }}>
+              <AppText>{job.name}</AppText>
+              <AppText variant="caption" muted>
+                {job.kind === 'client' ? 'Client' : 'Employer'} · {PAY_TYPE_LABELS[job.payType]}
+                {job.baseRate ? ` · ${formatMoney(job.baseRate)}${job.payType === 'hourly' ? ' an hour' : ''}` : ''}
+              </AppText>
+            </View>
+          </Pressable>
+        ))}
+        {canAddJob(plan, jobCount) ? (
+          <Button label="Add a job or client" variant="secondary" onPress={() => router.push('/job/new')} />
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+            <TierBadge tier={plan === 'free' ? 'plus' : 'pro'} />
+            <AppText variant="caption" muted style={{ flex: 1 }}>
+              {plan === 'free' ? 'Plus allows up to 5 jobs or clients.' : 'Pro allows unlimited jobs and clients.'}
+            </AppText>
+          </View>
+        )}
+      </Card>
+
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <AppText variant="subtitle">Income estimate</AppText>
-          <TierBadge tier="plus" />
+          {planIncludes(plan, 'plus') ? null : <TierBadge tier="plus" />}
         </View>
-        <AppText muted>Expected pay per job and per pay period.</AppText>
+        <AppText muted>Expected pay per job, per day and per pay period. Coming in the next update.</AppText>
       </Card>
     </Screen>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  const theme = useTheme();
+  return (
+    <View>
+      <AppText variant="display" colour={theme.colours.primary}>
+        {value}
+      </AppText>
+      <AppText variant="caption" muted>
+        {label}
+      </AppText>
+    </View>
   );
 }

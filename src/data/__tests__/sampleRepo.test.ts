@@ -67,3 +67,48 @@ describe('sample calendar', () => {
     expect(await repo.getEvent(created.id)).toBeNull();
   });
 });
+
+describe('sample work', () => {
+  const jobInput = {
+    name: 'Night fill',
+    kind: 'employer' as const,
+    payType: 'hourly' as const,
+    baseRate: 31,
+    currency: 'AUD',
+    payCycle: 'fortnightly' as const,
+    payCycleAnchor: null,
+    colour: '#8B5CF6',
+  };
+
+  it('keeps to the job limit of the plan', async () => {
+    const free = createSampleRepo({ plan: 'free', empty: true });
+    const hid = await free.createHousehold({ name: 'Home', displayName: 'Ana', timeZone: 'Australia/Sydney', state: null });
+    const me = (await free.myHousehold())!.me;
+    await free.createJob(hid, me.id, jobInput);
+    await expect(free.createJob(hid, me.id, jobInput)).rejects.toThrow(/no more jobs/);
+  });
+
+  it('logs several entries a day, and keeps them when a job is archived', async () => {
+    const repo = createSampleRepo();
+    const job = await repo.createJob('h1', 'm1', jobInput);
+    const day = new Date(2026, 11, 28);
+    const [a, b] = await repo.createWorkEntries('h1', 'm1', [
+      { jobId: job.id, kind: 'shift', startsAt: new Date(2026, 11, 28, 6).toISOString(), endsAt: new Date(2026, 11, 28, 9).toISOString(), breakMinutes: 0, fixedAmount: null, status: 'planned', notes: null },
+      { jobId: 'j1', kind: 'shift', startsAt: new Date(2026, 11, 28, 12).toISOString(), endsAt: new Date(2026, 11, 28, 16).toISOString(), breakMinutes: 30, fixedAmount: null, status: 'planned', notes: null },
+    ]);
+    const list = await repo.listWorkEntries('m1', day, new Date(2026, 11, 29));
+    expect(list.map((e) => e.id)).toEqual([a.id, b.id]);
+    await repo.archiveJob(job.id);
+    expect((await repo.listJobs('m1')).some((j) => j.id === job.id)).toBe(false);
+    expect(await repo.listWorkEntries('m1', day, new Date(2026, 11, 29))).toHaveLength(2);
+    await expect(
+      repo.createWorkEntries('h1', 'm1', [{ ...a, jobId: job.id }]),
+    ).rejects.toThrow(/Pick one of your jobs/);
+  });
+
+  it('shows work times on the timeline', async () => {
+    const repo = createSampleRepo();
+    const blocks = await repo.busyBlocks('h1', new Date(), new Date());
+    expect(blocks.some((b) => b.memberId === 'm1')).toBe(true);
+  });
+});
