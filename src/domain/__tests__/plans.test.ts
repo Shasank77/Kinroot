@@ -11,7 +11,10 @@ import {
   normalisePromoCode,
   yearlySaving,
   householdPlan,
+  planAction,
   planIncludes,
+  planStatus,
+  PLAN_COMPARISON,
   PLANS,
   TRIAL_DAYS,
   type PlanId,
@@ -102,5 +105,39 @@ describe('yearly plans and the launch offer', () => {
     expect(normalisePromoCode(' kin-abcd-2345 ')).toBe('KINABCD2345');
     expect(isPromoCodeShape('kin abcd 2345')).toBe(true);
     expect(isPromoCodeShape('KIN-ABC')).toBe(false);
+  });
+});
+
+describe('plans page', () => {
+  it('offers to subscribe when nothing is paid for', () => {
+    expect(planAction('free', null)).toEqual({ kind: 'current', label: 'Your current plan' });
+    expect(planAction('plus', null)).toEqual({ kind: 'subscribe', label: 'Subscribe to Plus' });
+  });
+
+  it('offers to change once a plan is paid for, down to Free too', () => {
+    expect(planAction('plus', 'plus').kind).toBe('current');
+    expect(planAction('family', 'plus')).toEqual({ kind: 'change', label: 'Change to Family' });
+    expect(planAction('free', 'plus')).toEqual({ kind: 'change', label: 'Change to Free' });
+  });
+
+  it('says which plan someone has and why', () => {
+    const base = { subscribed: null, offerOn: false, promoOn: false };
+    expect(planStatus({ ...base, effective: 'free' })).toEqual({ plan: 'free', note: null });
+    expect(planStatus({ ...base, effective: 'pro', offerOn: true })).toEqual({ plan: 'pro', note: 'free launch offer' });
+    expect(planStatus({ ...base, effective: 'pro', promoOn: true })).toEqual({ plan: 'pro', note: 'promo code' });
+    expect(planStatus({ ...base, effective: 'pro' })).toEqual({ plan: 'pro', note: 'through a Family plan' });
+    // The server reports the Family owner's features as Pro.
+    expect(planStatus({ ...base, effective: 'pro', subscribed: 'family' })).toEqual({ plan: 'family', note: null });
+    expect(planStatus({ ...base, effective: 'pro', subscribed: 'plus', offerOn: true })).toEqual({
+      plan: 'pro',
+      note: 'free launch offer',
+    });
+  });
+
+  it('compares the same limits the app enforces', () => {
+    const row = (label: string) => PLAN_COMPARISON.find((r) => r.label === label)?.values;
+    expect(row('Jobs and clients')).toEqual({ free: '1', plus: '5', pro: 'No limit', family: 'No limit' });
+    expect(row('Dependents and pets')).toEqual({ free: '3', plus: '6', pro: 'No limit', family: 'No limit' });
+    expect(row('Income estimate')).toEqual({ free: false, plus: true, pro: true, family: true });
   });
 });

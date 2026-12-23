@@ -135,13 +135,16 @@ do $$ begin
   end;
 end $$;
 
--- Routines: adults set them up, a teen ticks steps, nobody names people from another household.
+-- Routines: editors set them up, helpers tick their steps, nobody names people from another household.
 select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
 select id as mia from public.members where name = 'Mia' \gset
 select id as priya from public.members where name = 'Priya' \gset
 insert into public.routines (household_id, member_id, name) values (:'h1', :'mia', 'Morning') returning id as routine \gset
 insert into public.routine_items (household_id, routine_id, title, helper_member_id)
-values (:'h1', :'routine', 'Brush teeth', :'priya') returning id as step \gset
+values (:'h1', :'routine', 'Brush teeth', :'leo') returning id as step \gset
+insert into public.routine_items (household_id, routine_id, title, helper_member_id)
+values (:'h1', :'routine', 'Pack bag', :'priya') returning id as priyastep \gset
+select set_config('test.priyastep', :'priyastep', false);
 insert into public.activities (household_id, member_id, title, starts_at, helper_member_id)
 values (:'h1', :'mia', 'Swimming', '2026-12-23 16:00+11', :'priya');
 select set_config('test.step', :'step', false);
@@ -152,7 +155,13 @@ select set_config('request.jwt.claim.sub', '44444444-4444-4444-4444-444444444444
 do $$ begin
   insert into public.routine_checks (household_id, routine_item_id, on_date)
   select household_id, id, '2026-12-23' from public.routine_items where id = current_setting('test.step')::uuid;
-  assert (select count(*) from public.routine_checks) = 1, 'a teen can tick a routine step';
+  assert (select count(*) from public.routine_checks) = 1, 'a teen can tick a routine step they help with';
+  begin
+    insert into public.routine_checks (household_id, routine_item_id, on_date)
+    select household_id, id, '2026-12-23' from public.routine_items where id = current_setting('test.priyastep')::uuid;
+    raise exception 'expected view access to be blocked from ticking someone else''s step';
+  exception when insufficient_privilege then null;
+  end;
   begin
     insert into public.routine_items (household_id, routine_id, title)
     select household_id, id, 'Sneaky step' from public.routines where id = current_setting('test.routine')::uuid;
@@ -571,6 +580,264 @@ select set_config('test.ha', :'ha', false);
 do $$ begin
   assert public.can_invite(current_setting('test.ha')::uuid), 'a Family plan lets Pia invite';
   insert into public.household_invites (household_id, email) values (current_setting('test.ha')::uuid, 'new@example.com');
+end $$;
+reset role;
+
+-- Permissions per person and area, set by the primary account holder (Pia).
+insert into auth.users (id, email) values
+  ('e1111111-1111-1111-1111-111111111111', 'uma@example.com'),
+  ('e2222222-2222-2222-2222-222222222222', 'second-uma@example.com');
+insert into public.household_invites (household_id, code, access) values
+  (:'ha', 'UMAFAM01', 'family'), (:'ha', 'UMAFAM02', 'family'), (:'ha', 'FULLCODE', 'full');
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
+select public.join_household('UMAFAM01', 'Uma');
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+select id as uma from public.members where name = 'Uma' \gset
+select id as kai from public.members where name = 'Kai' \gset
+select set_config('test.uma', :'uma', false), set_config('test.kai', :'kai', false);
+insert into public.routines (household_id, member_id, name) values (:'ha', :'kai', 'Bedtime') returning id as bedtime \gset
+insert into public.routine_items (household_id, routine_id, title) values (:'ha', :'bedtime', 'Bath');
+insert into public.activities (household_id, member_id, title, starts_at) values (:'ha', :'kai', 'Ballet', now());
+insert into public.activities (household_id, member_id, title, starts_at) values (:'ha', :'uma', 'Choir', now());
+insert into public.jobs (household_id, member_id, name)
+select household_id, id, 'Clinic' from public.members where name = 'Pia';
+insert into public.work_entries (household_id, member_id, job_id, starts_at, ends_at)
+select j.household_id, j.member_id, j.id, '2026-12-24 12:00+11', '2026-12-24 16:00+11' from public.jobs j;
+
+insert into public.tasks (household_id, title, member_ids) values
+  (:'ha', 'For Uma', array[:'uma']::uuid[]), (:'ha', 'For Kai', array[:'kai']::uuid[]);
+
+-- View: Uma sees everyone's things and can't change them, her own included.
+select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
+do $$ declare n int; begin
+  assert (select count(*) from public.activities) = 2, 'view sees every activity';
+  update public.activities set title = 'Changed'; get diagnostics n = row_count;
+  assert n = 0, 'view changes no activity';
+  assert (select count(*) from public.tasks) = 2, 'view sees every task';
+  update public.tasks set done_at = now() where title = 'For Kai'; get diagnostics n = row_count;
+  assert n = 0, 'view can''t tick someone else''s task';
+  delete from public.events; get diagnostics n = row_count;
+  assert n = 0, 'view deletes no event';
+  assert (select count(*) from public.household_busy_blocks(current_setting('test.ha')::uuid, '2026-12-24', '2026-12-25')) = 1,
+    'view on work times shows Pia''s busy time';
+  begin
+    update public.members set can_calendar = 'edit' where name = 'Uma';
+    raise exception 'expected Uma to be blocked from raising her own permissions';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Calendar edit, no routines, own schedules, shopping view, own work times.
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+update public.members set can_calendar = 'edit', can_routines = 'none', can_schedules = 'own',
+       can_shopping = 'view', can_work_times = 'own', can_tasks = 'own' where name = 'Uma';
+select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
+do $$ declare n int; begin
+  insert into public.events (household_id, title, starts_at) values (current_setting('test.ha')::uuid, 'Uma''s party', now());
+  update public.events set title = 'Uma''s big party' where title = 'Uma''s party'; get diagnostics n = row_count;
+  assert n = 1, 'calendar edit changes events';
+  assert (select count(*) from public.routines) = 0, 'no access hides routines';
+  assert (select count(*) from public.routine_items) = 0, 'no access hides routine steps';
+  assert (select title from public.activities) = 'Choir', 'own sees only their own activities';
+  update public.activities set title = 'Changed'; get diagnostics n = row_count;
+  assert n = 0, 'own is for seeing, not changing';
+  assert (select count(*) from public.shopping_items) = 1, 'shopping view sees the list';
+  update public.shopping_items set checked_at = now(); get diagnostics n = row_count;
+  assert n = 0, 'shopping view can''t tick';
+  assert (select title from public.tasks) = 'For Uma', 'own on tasks sees only what they are given';
+  assert (select count(*) from public.household_busy_blocks(current_setting('test.ha')::uuid, '2026-12-24', '2026-12-25')) = 0,
+    'own on work times hides Pia''s busy time';
+  begin
+    insert into public.members (household_id, name, kind) values (current_setting('test.ha')::uuid, 'Pet', 'pet');
+    raise exception 'expected calendar edit not to reach people';
+  exception when insufficient_privilege then null;
+  end;
+  update public.members set colour = '#0EA5E9' where name = 'Uma'; get diagnostics n = row_count;
+  assert n = 1, 'everyone edits their own details';
+end $$;
+
+-- Tasks edit on its own lets Uma assign to others.
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+update public.members set can_tasks = 'edit' where name = 'Uma';
+select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
+insert into public.tasks (household_id, title, member_ids) values (:'ha', 'From Uma', array[:'kai']::uuid[]);
+
+-- Editing people doesn't let Uma set permissions, find Pia's invites, or give more than she has.
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+update public.members set can_people = 'edit', can_shopping = 'none' where name = 'Uma';
+select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
+do $$ declare n int; begin
+  update public.members set birthday = '2020-05-02' where name = 'Kai'; get diagnostics n = row_count;
+  assert n = 1, 'people edit changes details';
+  assert (select count(*) from public.shopping_lists) = 0, 'no access hides the shopping list';
+  assert (select count(*) from public.household_invites) = 0, 'invites made by someone else stay hidden';
+  begin
+    update public.members set can_calendar = 'none' where name = 'Rae';
+    raise exception 'expected only the primary holder to set permissions';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.household_invites (household_id, access) values (current_setting('test.ha')::uuid, 'family');
+    raise exception 'expected Uma not to give more than she has';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Choosing a starting point fills in every area; removed people come back with what the invite says.
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  begin
+    update public.members set can_calendar = 'none' where name = 'Pia';
+    raise exception 'expected the primary holder to keep everything';
+  exception when check_violation then null;
+  end;
+  update public.members set access = 'own' where name = 'Uma';
+  assert (select (can_people, can_calendar, can_shopping)::text from public.members where name = 'Uma') = '(own,own,edit)',
+    'a starting point fills in the areas';
+  update public.members set access = 'family' where name = 'Uma';
+  update public.members set can_calendar = 'edit', can_people = 'edit' where name = 'Uma';
+  update public.members set archived_at = now() where name = 'Uma';
+end $$;
+select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select count(*) from public.events) = 0, 'someone removed sees nothing';
+end $$;
+select public.join_household('UMAFAM02', 'Uma');
+do $$ begin
+  assert (select (can_people, can_calendar)::text from public.members where name = 'Uma') = '(view,view)',
+    'rejoining gives what the invite says, not the old levels';
+end $$;
+
+-- The primary role brings every permission with it.
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+update public.members set access = 'full', can_calendar = 'none' where name = 'Uma';
+select public.transfer_primary(:'uma');
+select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select can_calendar from public.members where name = 'Uma') = 'edit', 'the new primary holder can do everything';
+  update public.members set can_calendar = 'view' where name = 'Pia';
+  assert (select can_calendar from public.members where name = 'Pia') = 'view', 'and sets the previous holder''s permissions';
+end $$;
+reset role;
+
+delete from public.tasks; -- the checks below count every notification
+
+-- Family tasks: Tess (primary) assigns to Will (family), Dot (own items) and
+-- Kit, who has no sign-in. Each person with a sign-in is notified.
+create schema if not exists net; -- stands in for pg_net, which plain Postgres doesn't have
+create table net.sent (url text, body jsonb);
+create function net.http_post(url text, body jsonb) returns bigint
+language sql as $$ insert into net.sent values (url, body); select 1::bigint $$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+select public.create_household('Task home', 'Tess') as ht \gset
+insert into public.members (household_id, name, kind) values (:'ht', 'Kit', 'kid');
+reset role;
+insert into public.household_invites (household_id, code, access) values
+  (:'ht', 'TASKWIL1', 'family'), (:'ht', 'TASKDOT1', 'own');
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'd2222222-2222-2222-2222-222222222222', false);
+select public.join_household('TASKWIL1', 'Will');
+select public.register_device('ExponentPushToken[will-phone]', 'android');
+select set_config('request.jwt.claim.sub', 'd3333333-3333-3333-3333-333333333333', false);
+select public.join_household('TASKDOT1', 'Dot');
+
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+insert into public.tasks (household_id, title, due_on, due_time, member_ids)
+select :'ht', 'Pick up the cake', '2026-12-25', '17:00', array_agg(id) from public.members where name in ('Will', 'Dot', 'Kit', 'Tess');
+insert into public.tasks (household_id, title, member_ids)
+select :'ht', 'Tess only', array[id] from public.members where name = 'Tess';
+do $$ begin
+  assert (select count(*) from public.tasks) = 2, 'Tess sees both tasks';
+  assert (select created_by from public.tasks where title = 'Tess only') = (select id from public.members where name = 'Tess'),
+    'who made a task comes from the sign-in';
+  assert (select count(*) from public.notifications) = 0, 'nobody is notified about what they assign themselves';
+  begin
+    insert into public.tasks (household_id, title, member_ids)
+    select household_id, 'Stranger', array[gen_random_uuid()] from public.members limit 1;
+    raise exception 'expected only household members to be assigned';
+  exception when check_violation then null;
+  end;
+end $$;
+
+reset role;
+do $$ begin
+  assert (select count(*) from public.notifications n join public.members m on m.id = n.member_id
+           where n.type = 'task_assigned' and m.name in ('Will', 'Dot')) = 2, 'Will and Dot are both notified';
+  assert (select count(*) from public.notifications where type = 'task_assigned') = 2, 'Kit has no sign-in, so no notification';
+  assert (select count(*) from net.sent) = 1, 'only Will has a phone registered';
+  assert (select body -> 0 ->> 'to' from net.sent) = 'ExponentPushToken[will-phone]', 'the push goes to Will''s phone';
+  assert (select body -> 0 ->> 'body' from net.sent) = 'Pick up the cake, due Fri 25 Dec at 5:00 pm',
+    'the push says what and when, got ' || (select body -> 0 ->> 'body' from net.sent);
+end $$;
+set role authenticated;
+
+-- Will (family) sees every task, ticks his, and can't change or assign.
+select set_config('request.jwt.claim.sub', 'd2222222-2222-2222-2222-222222222222', false);
+do $$ declare n int; begin
+  assert (select count(*) from public.tasks) = 2, 'family access sees all tasks';
+  assert (select title from public.notifications) = 'Tess gave you a task', 'Will reads his own notification only';
+  begin
+    update public.tasks set title = 'Changed' where title = 'Pick up the cake';
+    raise exception 'expected an assigned person not to change the task';
+  exception when insufficient_privilege then null;
+  end;
+  update public.tasks set done_at = now() where title = 'Tess only';
+  get diagnostics n = row_count;
+  assert n = 0, 'Will cannot tick a task that is not his';
+  delete from public.tasks;
+  get diagnostics n = row_count;
+  assert n = 0, 'Will cannot delete tasks';
+  begin
+    insert into public.tasks (household_id, title, member_ids)
+    select household_id, 'For Tess', array[id] from public.members where name = 'Tess';
+    raise exception 'expected Will not to assign tasks to others';
+  exception when insufficient_privilege then null;
+  end;
+  insert into public.tasks (household_id, title, member_ids)
+  select household_id, 'Will only', array[id] from public.members where name = 'Will';
+  update public.tasks set title = 'Will only, changed' where title = 'Will only';
+  begin
+    update public.tasks set member_ids = (select array_agg(id) from public.members where name = 'Tess') where title = 'Will only, changed';
+    raise exception 'expected Will not to hand his task to someone else';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Dot (own items) sees only the task assigned to them, and can tick it.
+select set_config('request.jwt.claim.sub', 'd3333333-3333-3333-3333-333333333333', false);
+do $$ begin
+  assert (select count(*) from public.tasks) = 1, 'own items sees only assigned tasks';
+  update public.tasks set done_at = now();
+  assert (select done_by from public.tasks) = (select id from public.members where name = 'Dot'), 'Dot ticked it';
+end $$;
+
+-- Ticking clears the others' unread notices. Adding someone notifies only them.
+select set_config('request.jwt.claim.sub', 'd2222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select count(*) from public.notifications) = 0, 'a done task leaves no unread notice';
+end $$;
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+update public.tasks set member_ids = member_ids || (select id from public.members where name = 'Will') where title = 'Tess only';
+select set_config('request.jwt.claim.sub', 'd2222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select body from public.notifications) = 'Tess only', 'Will is told about the task he was added to';
+  assert (select count(*) from public.devices) = 1, 'Will sees his phone';
+end $$;
+
+-- The phone moves to whoever signs in on it next.
+select set_config('request.jwt.claim.sub', 'd3333333-3333-3333-3333-333333333333', false);
+select public.register_device('ExponentPushToken[will-phone]', 'android');
+do $$ begin
+  assert (select count(*) from public.devices) = 1, 'the phone is now Dot''s';
+end $$;
+
+-- Another household sees none of it.
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select count(*) from public.tasks) = 0, 'tasks stay inside the household';
 end $$;
 reset role;
 

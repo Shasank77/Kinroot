@@ -1,11 +1,12 @@
 import type { DeletionPreview } from '@/domain/account';
-import type { MemberAccess } from '@/domain/access';
+import type { MemberAccess, Permissions } from '@/domain/access';
 import type { EventInput } from '@/domain/eventInput';
 import type { Activity, ActivityInput, Routine, RoutineCheck, RoutineInput } from '@/domain/family';
 import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
 import type { ShoppingItem, ShoppingList } from '@/domain/shopping';
+import type { FamilyTask, Notice, TaskInput } from '@/domain/tasks';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
@@ -31,8 +32,10 @@ export interface Member {
   briefEnabled: boolean;
   /** HH:MM for an evening look at tomorrow, or null when off. */
   eveningBriefTime: string | null;
-  /** What this member can see and do; set by the primary account holder. */
+  /** The starting point last chosen for this member. `permissions` is what counts. */
   access: MemberAccess;
+  /** What this member can see and do, area by area; set by the primary account holder. */
+  permissions: Permissions;
 }
 
 /** An invite made out to the signed-in person's email address. */
@@ -81,6 +84,14 @@ export interface PlanDetails {
   promo: PromoGrant | null;
 }
 
+/** A paid plan the person has now. Written only by the server, when billing is connected. */
+export interface Subscription {
+  plan: PlanId;
+  status: 'trialing' | 'active';
+  /** When the trial or paid period ends, if known. */
+  endsAt: string | null;
+}
+
 export interface MyHousehold {
   household: Household;
   me: Member;
@@ -106,7 +117,7 @@ export interface HouseholdRepo {
   myInvites(): Promise<EmailInvite[]>;
   acceptEmailInvite(inviteId: string, displayName: string): Promise<string>;
   /** Primary account holder only. */
-  setMemberAccess(memberId: string, access: MemberAccess): Promise<void>;
+  setMemberPermissions(memberId: string, permissions: Permissions): Promise<void>;
   /** Primary account holder hands the role to another adult. */
   transferPrimary(memberId: string): Promise<void>;
 
@@ -122,6 +133,8 @@ export interface HouseholdRepo {
   /** The plan the signed-in person has right now (Family counts as Pro). */
   myPlan(): Promise<PlanId>;
   planDetails(): Promise<PlanDetails>;
+  /** The signed-in person's own running trial or paid plan; null when they pay for nothing. */
+  mySubscription(): Promise<Subscription | null>;
   /** Null when the code doesn't work (unknown, used or expired). */
   redeemPromoCode(code: string): Promise<PromoGrant | null>;
   /** What deleting the signed-in person's account would do to each household. */
@@ -153,6 +166,16 @@ export interface HouseholdRepo {
   deleteRoutine(id: string): Promise<void>;
   listRoutineChecks(householdId: string, onDate: string): Promise<RoutineCheck[]>;
   setRoutineCheck(householdId: string, itemId: string, onDate: string, done: boolean, doneBy: string | null): Promise<void>;
+
+  /** Open tasks the person can see, and ones finished in the last week. */
+  listTasks(householdId: string): Promise<FamilyTask[]>;
+  /** Creates or changes a task. Newly assigned people are notified by the server. */
+  saveTask(householdId: string, id: string | null, input: TaskInput): Promise<FamilyTask>;
+  setTaskDone(id: string, done: boolean): Promise<void>;
+  deleteTask(id: string): Promise<void>;
+  /** The person's unread notifications, newest first. */
+  listNotices(memberId: string): Promise<Notice[]>;
+  markNoticesRead(ids: string[]): Promise<void>;
 
   listShoppingLists(householdId: string): Promise<ShoppingList[]>;
   listShoppingItems(listId: string): Promise<ShoppingItem[]>;

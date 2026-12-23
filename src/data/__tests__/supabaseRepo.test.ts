@@ -15,6 +15,13 @@ describe('supabase mapping', () => {
         brief_enabled: true,
         evening_brief_time: '19:30:00',
         access: 'family',
+        can_people: 'view',
+        can_calendar: 'edit',
+        can_schedules: 'own',
+        can_routines: 'none',
+        can_tasks: 'own',
+        can_shopping: 'edit',
+        can_work_times: 'view',
       }),
     ).toEqual({
       id: 'a',
@@ -28,6 +35,7 @@ describe('supabase mapping', () => {
       briefEnabled: true,
       eveningBriefTime: '19:30',
       access: 'family',
+      permissions: { people: 'view', calendar: 'edit', schedules: 'own', routines: 'none', tasks: 'own', shopping: 'edit', workTimes: 'view' },
     });
   });
 
@@ -35,7 +43,7 @@ describe('supabase mapping', () => {
     expect(friendly({ code: '23514', message: 'This plan allows up to 3 dependents' }).message).toBe(
       'This plan allows up to 3 dependents. Plus and Pro allow more.',
     );
-    expect(friendly({ code: '42501', message: 'new row violates row-level security' }).message).toMatch(/Only adults/);
+    expect(friendly({ code: '42501', message: 'new row violates row-level security' }).message).toMatch(/permission/);
     expect(friendly({ code: 'XX000', message: 'boom' }).message).toMatch(/try again/);
   });
 });
@@ -88,5 +96,25 @@ describe('account deletion', () => {
     const { client, calls } = fakeClient();
     await createSupabaseRepo(client as never).deleteMyAccount();
     expect(calls).toEqual(['delete_my_account', 'signOut:local']);
+  });
+});
+
+describe('subscription', () => {
+  function clientReturning(row: unknown) {
+    const query = { select: () => query, in: () => query, maybeSingle: async () => ({ data: row, error: null }) };
+    return { from: () => query } as unknown as Parameters<typeof createSupabaseRepo>[0];
+  }
+
+  it('is null when nothing is paid for', async () => {
+    expect(await createSupabaseRepo(clientReturning(null)).mySubscription()).toBeNull();
+  });
+
+  it('shows when a trial ends', async () => {
+    const row = { plan: 'plus', status: 'trialing', trial_ends_at: '2027-02-08T00:00:00Z', current_period_ends_at: null };
+    expect(await createSupabaseRepo(clientReturning(row)).mySubscription()).toEqual({
+      plan: 'plus',
+      status: 'trialing',
+      endsAt: '2027-02-08T00:00:00Z',
+    });
   });
 });

@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { canManage } from '@/domain/access';
+import { can, canTickStep } from '@/domain/access';
 import { Pressable, View } from 'react-native';
 
 import { RoutineCard } from '@/components/family/RoutineCard';
-import { AppText, Avatar, Button, Card, Screen } from '@/components/ui';
+import { TasksCard } from '@/components/family/TasksCard';
+import { AppText, Avatar, AvatarStack, Button, Card, Screen } from '@/components/ui';
 import {
   errorText,
   useActivities,
@@ -28,7 +29,7 @@ export default function FamilyScreen() {
   const theme = useTheme();
   const mine = useMyHousehold().data;
   const members = useMembers();
-  const isAdult = canManage(mine?.me);
+  const me = mine?.me;
   const today = startOfDay(new Date());
   const routines = useRoutines();
   const checks = useRoutineChecks(today);
@@ -66,84 +67,93 @@ export default function FamilyScreen() {
             </View>
           </Pressable>
         ))}
-        {isAdult ? (
-          <View style={{ gap: theme.spacing.sm, marginTop: theme.spacing.sm }}>
-            <Button label="Add someone you look after" onPress={() => router.push('/member/new')} />
-            <Button label="Invite an adult or teen" variant="secondary" onPress={() => router.push('/invite')} />
-          </View>
+        {can(me, 'people', 'edit') ? (
+          <Button label="Manage users" variant="secondary" onPress={() => router.push('/users')} />
         ) : null}
       </Card>
-      <AppText variant="title">Today’s routines</AppText>
-      {routines.isLoading ? <AppText muted>Loading…</AppText> : null}
-      {!routines.isLoading && todays.length === 0 ? <AppText muted>No routines today.</AppText> : null}
-      {toggle.error ? <AppText colour={theme.colours.danger}>{errorText(toggle.error)}</AppText> : null}
-      {todays.map((routine) => (
-        <RoutineCard
-          key={routine.id}
-          routine={routine}
-          members={memberById}
-          checks={checks.data ?? []}
-          canTick={!!mine}
-          onToggle={(itemId, done) => toggle.mutate({ itemId, done })}
-          onEdit={isAdult ? () => router.push({ pathname: '/routine/[id]', params: { id: routine.id } }) : undefined}
-        />
-      ))}
-      {others.length > 0 ? (
-        <AppText variant="caption" muted>
-          Not today: {others.map((r) => `${memberById.get(r.memberId)?.name ?? 'Someone'}'s ${r.name.toLowerCase()}`).join(', ')}
-        </AppText>
+      <TasksCard />
+      {can(me, 'routines', 'own') ? (
+        <>
+          <AppText variant="title">Today’s routines</AppText>
+          {routines.isLoading ? <AppText muted>Loading…</AppText> : null}
+          {!routines.isLoading && todays.length === 0 ? <AppText muted>No routines today.</AppText> : null}
+          {toggle.error ? <AppText colour={theme.colours.danger}>{errorText(toggle.error)}</AppText> : null}
+          {todays.map((routine) => (
+            <RoutineCard
+              key={routine.id}
+              routine={routine}
+              members={memberById}
+              checks={checks.data ?? []}
+              canTick={(item) => canTickStep(me, routine, item)}
+              onToggle={(itemId, done) => toggle.mutate({ itemId, done })}
+              onEdit={can(me, 'routines', 'edit') ? () => router.push({ pathname: '/routine/[id]', params: { id: routine.id } }) : undefined}
+            />
+          ))}
+          {others.length > 0 ? (
+            <AppText variant="caption" muted>
+              Not today: {others.map((r) => `${memberById.get(r.memberId)?.name ?? 'Someone'}'s ${r.name.toLowerCase()}`).join(', ')}
+            </AppText>
+          ) : null}
+          {can(me, 'routines', 'edit') ? (
+            <Button label="Add a routine" variant="secondary" onPress={() => router.push('/routine/new')} />
+          ) : null}
+        </>
       ) : null}
-      {isAdult ? <Button label="Add a routine" variant="secondary" onPress={() => router.push('/routine/new')} /> : null}
 
-      <Card>
-        <AppText variant="subtitle">Schedules</AppText>
-        {activities.isLoading ? <AppText muted>Loading…</AppText> : null}
-        {!activities.isLoading && (activities.data ?? []).length === 0 ? (
-          <AppText muted>Add activities like swimming, sport or school pick-ups, and who helps with each.</AppText>
-        ) : null}
-        {(activities.data ?? []).map((activity) => {
-          const who = memberById.get(activity.memberId);
-          const helper = activity.helperMemberId ? memberById.get(activity.helperMemberId)?.name : undefined;
-          return (
-            <Pressable
-              key={activity.id}
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/activity/[id]', params: { id: activity.id } })}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48 }}>
-              <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: who?.colour ?? theme.colours.border }} />
-              <View style={{ flex: 1 }}>
-                <AppText>
-                  {who?.name ?? 'Someone'}: {activity.title}
-                </AppText>
-                <AppText variant="caption" muted>
-                  {describeRule(parseRule(activity.repeatRule))} at {formatClock(new Date(activity.startsAt))}
-                  {helper ? ` · ${helper} helps` : ''}
-                </AppText>
-              </View>
-            </Pressable>
-          );
-        })}
-        {mine ? (
-          <Button
-            label="Add an activity"
-            variant="secondary"
-            onPress={() => router.push({ pathname: '/activity/new', params: isAdult ? {} : { memberId: mine.me.id } })}
-          />
-        ) : null}
-      </Card>
-
-      <Pressable accessibilityRole="button" accessibilityHint="Opens the shopping list" onPress={() => router.push('/shopping')}>
+      {can(me, 'schedules', 'own') ? (
         <Card>
-          <AppText variant="subtitle">Shopping list</AppText>
-          <AppText muted>
-            {shopping.isLoading
-              ? 'Loading…'
-              : toBuy.length === 0
-                ? 'Nothing to buy.'
-                : `${toBuy.slice(0, 3).map((i) => i.name).join(', ')}${toBuy.length > 3 ? ` and ${toBuy.length - 3} more` : ''}`}
-          </AppText>
+          <AppText variant="subtitle">Activities</AppText>
+          {activities.isLoading ? <AppText muted>Loading…</AppText> : null}
+          {!activities.isLoading && (activities.data ?? []).length === 0 ? (
+            <AppText muted>
+              {can(me, 'schedules', 'edit')
+                ? 'Add activities like swimming, sport or school pick-ups, and who helps with each.'
+                : 'No activities to show.'}
+            </AppText>
+          ) : null}
+          {(activities.data ?? []).map((activity) => {
+            const who = memberById.get(activity.memberId);
+            const helper = activity.helperMemberId ? memberById.get(activity.helperMemberId) : undefined;
+            return (
+              <Pressable
+                key={activity.id}
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/activity/[id]', params: { id: activity.id } })}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48 }}>
+                <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: who?.colour ?? theme.colours.border }} />
+                <View style={{ flex: 1 }}>
+                  <AppText>
+                    {who?.name ?? 'Someone'}: {activity.title}
+                  </AppText>
+                  <AppText variant="caption" muted>
+                    {describeRule(parseRule(activity.repeatRule))} at {formatClock(new Date(activity.startsAt))}
+                    {helper ? ` · ${helper.name} helps` : ''}
+                  </AppText>
+                </View>
+                <AvatarStack members={[who, helper].filter((m) => !!m)} />
+              </Pressable>
+            );
+          })}
+          {can(me, 'schedules', 'edit') ? (
+            <Button label="Add an activity" variant="secondary" onPress={() => router.push('/activity/new')} />
+          ) : null}
         </Card>
-      </Pressable>
+      ) : null}
+
+      {can(me, 'shopping', 'view') ? (
+        <Pressable accessibilityRole="button" accessibilityHint="Opens the shopping list" onPress={() => router.push('/shopping')}>
+          <Card>
+            <AppText variant="subtitle">Shopping list</AppText>
+            <AppText muted>
+              {shopping.isLoading
+                ? 'Loading…'
+                : toBuy.length === 0
+                  ? 'Nothing to buy.'
+                  : `${toBuy.slice(0, 3).map((i) => i.name).join(', ')}${toBuy.length > 3 ? ` and ${toBuy.length - 3} more` : ''}`}
+            </AppText>
+          </Card>
+        </Pressable>
+      ) : null}
       <Card>
         <AppText variant="subtitle">Coming up</AppText>
         {!soon ? <AppText muted>Loading…</AppText> : null}

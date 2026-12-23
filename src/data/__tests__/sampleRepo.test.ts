@@ -1,3 +1,4 @@
+import { ACCESS_PRESETS } from '@/domain/access';
 import { createSampleRepo } from '../sampleRepo';
 
 describe('sample household', () => {
@@ -193,9 +194,9 @@ describe('sample access', () => {
     expect(mine?.me.access).toBe('full');
     const members = await repo.listMembers('h1');
     const other = members.find((m) => m.kind === 'adult' && m.userId !== 'sample-user')!;
-    await repo.setMemberAccess(other.id, 'own');
+    await repo.setMemberPermissions(other.id, ACCESS_PRESETS.own);
     expect((await repo.listMembers('h1')).find((m) => m.id === other.id)?.access).toBe('own');
-    await expect(repo.setMemberAccess(mine!.me.id, 'family')).rejects.toThrow('full access');
+    await expect(repo.setMemberPermissions(mine!.me.id, ACCESS_PRESETS.family)).rejects.toThrow('full access');
     await repo.transferPrimary(other.id);
     expect((await repo.myHousehold())?.household.primaryUserId).toBe(other.userId);
     expect((await repo.listMembers('h1')).find((m) => m.id === other.id)?.access).toBe('full');
@@ -207,5 +208,25 @@ describe('sample access', () => {
     const code = await repo.createInvite('h1', 'teen', undefined, { access: 'own', email: 'leo@example.com' });
     await repo.joinHousehold(code, 'Leo');
     expect((await repo.listMembers('h1')).find((m) => m.name === 'Leo')?.access).toBe('own');
+  });
+});
+
+describe('sample tasks', () => {
+  it('assigns a task to several people, ticks it once and deletes it', async () => {
+    const repo = createSampleRepo();
+    const task = await repo.saveTask('h1', null, { title: 'Pick up the cake', notes: null, dueOn: null, dueTime: null, memberIds: ['m2', 'm4'] });
+    expect(task).toMatchObject({ memberIds: ['m2', 'm4'], createdBy: 'm1', doneAt: null });
+    await repo.setTaskDone(task.id, true);
+    expect((await repo.listTasks('h1')).find((t) => t.id === task.id)).toMatchObject({ doneBy: 'm1' });
+    await repo.deleteTask(task.id);
+    expect((await repo.listTasks('h1')).some((t) => t.id === task.id)).toBe(false);
+  });
+
+  it('clears notices once read', async () => {
+    const repo = createSampleRepo();
+    const notices = await repo.listNotices('m1');
+    expect(notices).toHaveLength(1);
+    await repo.markNoticesRead(notices.map((n) => n.id));
+    expect(await repo.listNotices('m1')).toEqual([]);
   });
 });

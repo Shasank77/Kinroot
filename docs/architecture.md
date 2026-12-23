@@ -12,26 +12,29 @@ Kinroot follows the Kinroot system design doc. This page records how the code is
 - **Phone calendars**: `src/lib/phoneCalendar.ts` reads the phone's calendars with expo-calendar (read only). `src/domain/phoneCalendar.ts` turns events into timeline items of kind `phone` for the signed-in person. They are merged in `useTimeline`, never sent to Supabase and left out of the offline cache.
 - **Tax estimate**: `src/domain/tax.ts` holds the Australian and US rates by tax year and works out taxable income, tax and after-tax income from logged pay. Add new rates there each year (Australia by 1 July, US by 1 January). Location, currency and tax details are in `src/domain/moneySettings.ts`, saved on the device by `src/lib/moneySettings.ts` and cleared on sign-out.
 - **Morning brief**: `src/domain/brief.ts` builds the brief from the day's timeline, routines, the person's work, income, birthdays and shopping, and plans the phone notifications. `src/data/brief.ts` gathers that data for the day or week picked on Today, and for today and the next 7 days for notifications; `src/lib/notifications.ts` schedules local notifications (identifiers start with `kinroot-brief-`, so other notifications are never touched). The `briefs` table stays for a later server-sent brief.
+- **Tasks and push**: assigning a task writes a row in `notifications` for each newly assigned person with a sign-in (`private.notify_task_people()`), and `private.push_notification()` sends it to their registered `devices` through Expo's push service with pg_net. The task's title and due time pass through Expo, Apple and Google to reach the phone. `src/lib/push.ts` registers the phone and takes it off the list on sign-out; `NoticesCard` shows unread notifications on Today, with or without push.
 
 ## Database
 
 All tables live in Postgres on Supabase and every table has row-level security.
 
-Each household has a **primary account holder** (the adult who made it, until they hand it to another adult). They set an **access level** for each member with a sign-in; Kinroot never uses ages for this:
+Each household has a **primary account holder** (the adult who made it, until they hand it to another adult). They decide what each member with a sign-in can see and change, area by area, under Me > Manage users; Kinroot never uses ages for this. The levels are **No access**, **Own only**, **View** and **Edit**, each including the ones before it, stored on `members` as `can_calendar`, `can_schedules` (activities), `can_routines`, `can_tasks`, `can_shopping`, `can_work_times` and `can_people`. Policies check them with `private.can(household, area, level)`, and the app with `can(member, area, level)` in `src/domain/access.ts`. The primary holder always has everything.
 
-- **Full:** sees everything shared and manages the household (dependents, events, routines, invites, removing people).
-- **Family:** sees everything shared; adds to shopping, ticks routines, edits their own details and plans.
-- **Own items:** sees only their own details, routines and activities, the events they're in, and the shopping list.
+**Full**, **Family** and **Own items** are starting points that fill in every area, and an invite carries one of them. `members.access` records the last one chosen, so it isn't what a person can do: use the levels.
 
 | Data | Who can read | Who can change |
 | --- | --- | --- |
-| Household name | Everyone in the household | Full access; only the primary holder deletes it |
-| Members, routines, activities, events | Full and Family; Own items sees only their own and events they're in | Full access; anyone changes rows about themselves |
-| Access levels, primary holder | As members | Only the primary holder (`transfer_primary()` hands the role on) |
-| Shopping items, routine ticks | Everyone in the household (ticks: routines they can see) | Everyone in the household with a login |
+| Household name | Everyone in the household | People: Edit; only the primary holder deletes it |
+| Members | People: View; everyone sees themselves | People: Edit; everyone changes their own details |
+| Events | Calendar: View; Own only sees events they're in | Calendar: Edit |
+| Activities | Activities: View; Own only sees theirs and ones they help with | Activities: Edit |
+| Routines | Routines: View; Own only sees theirs and steps they help with | Routines: Edit; ticking also by the person and the helper |
+| Permissions, primary holder | As members | Only the primary holder (`transfer_primary()` hands the role on) |
+| Shopping | Shopping: View | Shopping: Edit |
+| Tasks | Tasks: View; anyone assigned a task, at every level | Tasks: Edit; anyone keeps tasks only for themselves, and people assigned can tick (`private.sees_tasks()`, `private.edits_tasks()`) |
 | Jobs, pay rates, work entries | Only the person they belong to | Only that person |
-| Work times on the timeline | Full and Family, through `household_busy_blocks()` (times and colour only); Own items sees their own | Nobody directly |
-| Invites | Full access | Full access, when the primary holder is on the Family plan or the launch offer is on (Free, Plus and Pro are for one person); only the primary holder invites with full access. An invite can carry an email address, and `my_invites()` shows it to whoever signs in with that address |
+| Work times on the timeline | Work times: View, through `household_busy_blocks()` (times and colour only); Own only sees their own | Nobody directly |
+| Invites | Whoever made it, and the primary holder | People: Edit, never giving more than they have, when the primary holder is on the Family plan or the launch offer is on (Free, Plus and Pro are for one person); only the primary holder invites with full access. An invite can carry an email address, and `my_invites()` shows it to whoever signs in with that address |
 | Calendar connections and tokens | Owner (tokens: server only) | Owner |
 | Subscriptions, Family plan | The person themselves | Server only (RevenueCat webhook) |
 

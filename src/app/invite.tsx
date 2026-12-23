@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Share } from 'react-native';
 
@@ -7,7 +7,8 @@ import { errorText, useCanInvite, useCreateInvite, useMyHousehold } from '@/data
 import {
   ACCESS_LEVELS,
   ACCESS_ORDER,
-  canManage,
+  can,
+  canGiveAccess,
   defaultInviteAccess,
   isPrimaryHolder,
   normaliseEmail,
@@ -24,15 +25,18 @@ export default function InviteScreen() {
   const invite = useCreateInvite();
   const allowed = useCanInvite().data;
   const [kind, setKind] = useState<'adult' | 'teen'>(params.kind === 'teen' ? 'teen' : 'adult');
-  const [access, setAccess] = useState<MemberAccess>(defaultInviteAccess(params.kind === 'teen' ? 'teen' : 'adult', primary));
+  const [chosen, setAccess] = useState<MemberAccess>(defaultInviteAccess(params.kind === 'teen' ? 'teen' : 'adult', primary));
   const [email, setEmail] = useState('');
   const forExistingTeen = !!params.memberId;
 
-  if (me && !canManage(me)) {
+  // Never more than the person inviting has themselves.
+  const levels = ACCESS_ORDER.filter((level) => canGiveAccess(me, primary, level));
+
+  if (me && (!can(me, 'people', 'edit') || levels.length === 0)) {
     return (
       <Screen>
         <Card>
-          <AppText>Ask someone with full access to invite people to the household.</AppText>
+          <AppText>Ask the primary account holder to invite people to the household.</AppText>
         </Card>
       </Screen>
     );
@@ -45,18 +49,18 @@ export default function InviteScreen() {
           <AppText variant="subtitle">Sharing is part of the Family plan</AppText>
           <AppText>
             Free, Plus and Pro are for one person. With Family, you can invite up to 5 more people, and choose what each of
-            them can see and do. You can see the Family plan under Me.
+            them can see and do.
           </AppText>
+          <Button label="Compare plans" onPress={() => router.push('/plans')} />
         </Card>
       </Screen>
     );
   }
 
+  const access = levels.includes(chosen) ? chosen : (levels[0] ?? chosen);
   const code = invite.data;
   const typedEmail = email.trim() ? normaliseEmail(email) : null;
   const emailError = email.trim() && !typedEmail ? 'Check the email address.' : undefined;
-  // Only the primary account holder can give full access.
-  const levels = ACCESS_ORDER.filter((level) => primary || level !== 'full');
   const restart = () => invite.reset();
 
   const message = typedEmail
@@ -93,7 +97,7 @@ export default function InviteScreen() {
           options={levels.map((level) => ({ value: level, label: ACCESS_LEVELS[level].label }))}
         />
         <AppText variant="caption" muted>
-          {ACCESS_LEVELS[access].description} {primary ? 'You can change this later on their profile.' : ''}
+          {ACCESS_LEVELS[access].description} {primary ? 'You can set each area later in Manage users.' : ''}
         </AppText>
         <TextField
           label="Their email (optional)"

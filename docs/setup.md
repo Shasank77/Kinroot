@@ -49,7 +49,7 @@ To load codes:
 2. Run `node scripts/promo-codes.mjs promo-codes.csv --months 3 --valid-until 2027-06-30 --batch "early testers" > load-promo-codes.sql`.
 3. Open the Supabase SQL editor, paste `load-promo-codes.sql` and run it. Running it again skips codes already loaded.
 
-People use a code in the app under Me > Your plan.
+People use a code in the app under Me > Your plan > Compare plans.
 
 When the apps are in the stores, Apple and Google have their own offer codes (App Store Connect > Offer Codes, and Google Play Console > Promo codes) that RevenueCat reads. Codes for the stores are made in those consoles, not with this script; Kinroot's own codes keep working for anyone who already used one.
 
@@ -64,6 +64,18 @@ The repository is set up for the Expo account `kinroot` and the project `kinroot
 5. **From a terminal instead (optional):** `npx eas-cli@latest login`, then `npx eas-cli@latest build --platform android --profile preview`.
 
 iPhone builds need the Apple Developer Program first.
+
+### Push notifications
+
+Being given a task sends a push to the person's phones. Until this is set up, new tasks still show on Today and in the brief.
+
+1. **Database:** nothing to do. The tasks migration turns on Supabase's `pg_net` extension, which sends the pushes.
+2. **Project ID:** add the project ID to `app.json` under `expo.extra.eas.projectId` (it's on the project's overview page on expo.dev).
+3. **Android:** create a project in the Firebase console, add an Android app with the package `com.kinroot.app`, and download `google-services.json`. Point `expo.android.googleServicesFile` in `app.json` at it. Then in Expo, open the project's Credentials > Android and upload a Firebase service account key for FCM V1. Never commit the service account key.
+4. **iPhone:** needs the Apple Developer Program. The first iPhone build offers to create the push key.
+5. Make a new build, allow notifications in the app, and assign a task from another person's phone.
+
+Leave "Enhanced security for push notifications" off in Expo: the database sends without an access token.
 
 ## Later
 

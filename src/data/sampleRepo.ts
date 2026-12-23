@@ -1,10 +1,11 @@
-import type { MemberAccess } from '@/domain/access';
+import { ACCESS_PRESETS, matchingAccess, type MemberAccess } from '@/domain/access';
 import { toDateText, type EventInput } from '@/domain/eventInput';
 import type { Activity, Routine, RoutineCheck } from '@/domain/family';
 import type { RateRule } from '@/domain/pay';
 import type { ShoppingItem } from '@/domain/shopping';
 import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
+import type { FamilyTask, Notice } from '@/domain/tasks';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 import { sampleMembers } from '@/domain/sample';
@@ -41,6 +42,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefEnabled: true,
         eveningBriefTime: null,
         access: m.kind === 'adult' ? ('full' as const) : ('family' as const),
+        permissions: ACCESS_PRESETS[m.kind === 'adult' ? 'full' : 'family'],
       }));
   if (!options.empty) {
     const mia = members.find((m) => m.id === 'm3');
@@ -68,6 +70,8 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   let activities: Activity[] = options.empty ? [] : sampleActivities(new Date());
   let routines: Routine[] = options.empty ? [] : sampleRoutines();
   let checks: RoutineCheck[] = [];
+  let tasks: FamilyTask[] = options.empty ? [] : sampleTasks(new Date());
+  let notices: Notice[] = options.empty ? [] : [{ id: 'n1', title: 'Priya gave you a task', body: 'Book the car service' }];
   let shopping: ShoppingItem[] = options.empty ? [] : sampleShopping();
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string; access: MemberAccess }>();
 
@@ -80,7 +84,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   return {
     async myHousehold() {
       const me = members.find((m) => m.userId === 'sample-user');
-      return household && me ? { household, me } : null;
+      return household && me ? { household, me: { ...me } } : null;
     },
     async createHousehold(input) {
       household = {
@@ -104,6 +108,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
           briefEnabled: true,
           eveningBriefTime: null,
           access: 'full',
+          permissions: ACCESS_PRESETS.full,
         },
       ];
       return household.id;
@@ -124,12 +129,13 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefEnabled: true,
         eveningBriefTime: null,
         access: invite.access,
+        permissions: ACCESS_PRESETS[invite.access],
       };
       members.push(member);
       return invite.householdId;
     },
     async listMembers(householdId) {
-      return members.filter((m) => m.householdId === householdId);
+      return members.filter((m) => m.householdId === householdId).map((m) => ({ ...m }));
     },
     async addDependent(householdId, input: NewDependent) {
       const dependents = members.filter((m) => m.householdId === householdId && m.kind !== 'adult').length;
@@ -148,6 +154,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         briefEnabled: true,
         eveningBriefTime: null,
         access: 'family',
+        permissions: ACCESS_PRESETS.family,
       };
       members.push(member);
       return member;
@@ -179,12 +186,13 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async acceptEmailInvite() {
       throw new FriendlyError('Email invites need a signed-in account.');
     },
-    async setMemberAccess(memberId, access) {
+    async setMemberPermissions(memberId, permissions) {
       const member = find(memberId);
       if (member.userId && member.userId === household?.primaryUserId) {
         throw new FriendlyError('The primary account holder always has full access.');
       }
-      member.access = access;
+      member.permissions = permissions;
+      member.access = matchingAccess(permissions) ?? member.access;
     },
     async transferPrimary(memberId) {
       const member = find(memberId);
@@ -192,6 +200,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         throw new FriendlyError('Choose an adult in the household with their own sign-in.');
       }
       member.access = 'full';
+      member.permissions = ACCESS_PRESETS.full;
       household = { ...household, primaryUserId: member.userId };
     },
     async listEvents(householdId) {
@@ -228,6 +237,9 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     },
     async planDetails() {
       return { plan: await this.myPlan(), freeAccessUntil: FREE_ACCESS_UNTIL.toISOString(), promo };
+    },
+    async mySubscription() {
+      return plan === 'free' ? null : { plan, status: 'active' as const, endsAt: null };
     },
     async redeemPromoCode(code) {
       // Sample mode takes any code in the right shape, once.
@@ -355,6 +367,30 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       checks = checks.filter((c) => !(c.routineItemId === itemId && c.onDate === onDate));
       if (done) checks.push({ routineItemId: itemId, onDate, doneBy });
     },
+    async listTasks(householdId) {
+      return tasks.filter((t) => t.householdId === householdId);
+    },
+    async saveTask(householdId, id, input) {
+      const known = tasks.find((t) => t.id === id);
+      const task: FamilyTask = known
+        ? { ...known, ...input }
+        : { ...input, id: `t${nextId++}`, householdId, createdBy: members.find((m) => m.userId === 'sample-user')?.id ?? null, doneAt: null, doneBy: null };
+      tasks = known ? tasks.map((t) => (t.id === id ? task : t)) : [...tasks, task];
+      return task;
+    },
+    async setTaskDone(id, done) {
+      const me = members.find((m) => m.userId === 'sample-user')?.id ?? null;
+      tasks = tasks.map((t) => (t.id === id ? { ...t, doneAt: done ? new Date().toISOString() : null, doneBy: done ? me : null } : t));
+    },
+    async deleteTask(id) {
+      tasks = tasks.filter((t) => t.id !== id);
+    },
+    async listNotices() {
+      return notices;
+    },
+    async markNoticesRead(ids) {
+      notices = notices.filter((n) => !ids.includes(n.id));
+    },
     async listShoppingLists(householdId) {
       return household && household.id === householdId ? [{ id: 'l1', name: 'Shopping', store: null }] : [];
     },
@@ -438,6 +474,15 @@ function sampleRoutines(): Routine[] {
         { id: 'i6', atTime: '18:30', title: 'Dinner', helperMemberId: 'm1' },
       ],
     },
+  ];
+}
+
+function sampleTasks(today: Date): FamilyTask[] {
+  const base = { householdId: 'h1', notes: null, dueTime: null, doneAt: null, doneBy: null };
+  return [
+    { ...base, id: 't1', title: 'Tidy the lounge before Nan comes', dueOn: toDateText(today), dueTime: '17:00', memberIds: ['m1', 'm2', 'm4'], createdBy: 'm1' },
+    { ...base, id: 't2', title: 'Wrap the presents', dueOn: toDateText(addDays(today, 1)), memberIds: ['m2', 'm3'], createdBy: 'm1' },
+    { ...base, id: 't3', title: 'Book the car service', dueOn: null, memberIds: ['m1'], createdBy: 'm2' },
   ];
 }
 

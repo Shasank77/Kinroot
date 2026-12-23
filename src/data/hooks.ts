@@ -5,11 +5,12 @@ import { useAuth } from '@/lib/auth';
 
 import { useRepo } from './RepoProvider';
 import { toDateText, type EventInput } from '@/domain/eventInput';
-import type { MemberAccess } from '@/domain/access';
+import type { Permissions } from '@/domain/access';
 import type { ActivityInput, RoutineInput } from '@/domain/family';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { ShoppingItem } from '@/domain/shopping';
 import { phoneEventsToItems, type PhoneCalendarSettings } from '@/domain/phoneCalendar';
+import type { FamilyTask, TaskInput } from '@/domain/tasks';
 import { buildTimeline, sortTimeline } from '@/domain/timeline';
 import { listPhoneCalendars, listPhoneEvents, loadPhoneSettings, phoneCalendarsSupported, savePhoneSettings } from '@/lib/phoneCalendar';
 import { upcoming } from '@/domain/upcoming';
@@ -18,7 +19,7 @@ import { DEFAULT_MONEY_SETTINGS, resolveMoney, type MoneySettings } from '@/doma
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 import { loadMoneySettings, saveMoneySettings } from '@/lib/moneySettings';
 
-import type { InviteOptions, MemberPatch, NewDependent, NewHousehold } from './types';
+import type { InviteOptions, Member, MemberPatch, NewDependent, NewHousehold } from './types';
 
 export const keys = {
   myHousehold: (userId: string | undefined) => ['my-household', userId] as const,
@@ -145,12 +146,24 @@ export function useAcceptEmailInvite() {
   });
 }
 
-export function useSetMemberAccess() {
+/** Sets what a member can see and do, showing the choice straight away. */
+export function useSetMemberPermissions() {
   const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const client = useQueryClient();
   const invalidate = useInvalidateHousehold();
+  const key = keys.members(household?.id);
   return useMutation({
-    mutationFn: ({ memberId, access }: { memberId: string; access: MemberAccess }) => repo.setMemberAccess(memberId, access),
-    onSuccess: invalidate,
+    mutationFn: ({ memberId, permissions }: { memberId: string; permissions: Permissions }) =>
+      repo.setMemberPermissions(memberId, permissions),
+    // One at a time, so quick taps save in the order they were made.
+    scope: { id: 'member-permissions' },
+    onMutate: async ({ memberId, permissions }) => {
+      await client.cancelQueries({ queryKey: key });
+      client.setQueryData<Member[]>(key, (members) => members?.map((m) => (m.id === memberId ? { ...m, permissions } : m)));
+    },
+    // After a failure too, so the screen goes back to what is saved.
+    onSettled: invalidate,
   });
 }
 
@@ -505,6 +518,78 @@ export function useToggleCheck(day: Date) {
   });
 }
 
+export function useTasks() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['tasks', household?.id],
+    queryFn: () => repo.listTasks(household!.id),
+    enabled: !!household,
+  });
+}
+
+export function useSaveTask() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: TaskInput }) => repo.saveTask(household!.id, id ?? null, input),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+}
+
+export function useDeleteTask() {
+  const repo = useRepo();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => repo.deleteTask(id),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+}
+
+/** Finishes or reopens a task, showing the change straight away. */
+export function useToggleTask() {
+  const repo = useRepo();
+  const mine = useMyHousehold().data;
+  const client = useQueryClient();
+  const key = ['tasks', mine?.household.id];
+  return useMutation({
+    mutationFn: ({ id, done }: { id: string; done: boolean }) => repo.setTaskDone(id, done),
+    onMutate: async ({ id, done }) => {
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<FamilyTask[]>(key);
+      client.setQueryData<FamilyTask[]>(key, (tasks) =>
+        tasks?.map((t) =>
+          t.id === id ? { ...t, doneAt: done ? new Date().toISOString() : null, doneBy: done ? (mine?.me.id ?? null) : null } : t,
+        ),
+      );
+      return { before };
+    },
+    onError: (_error, _vars, context) => client.setQueryData(key, context?.before),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/** The signed-in person's unread notifications. */
+export function useNotices() {
+  const repo = useRepo();
+  const me = useMyHousehold().data?.me;
+  return useQuery({
+    queryKey: ['notices', me?.id],
+    queryFn: () => repo.listNotices(me!.id),
+    enabled: !!me,
+  });
+}
+
+export function useMarkNoticesRead() {
+  const repo = useRepo();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => repo.markNoticesRead(ids),
+    onSettled: () => client.invalidateQueries({ queryKey: ['notices'] }),
+  });
+}
+
 export function useShoppingList() {
   const repo = useRepo();
   const household = useMyHousehold().data?.household;
@@ -617,7 +702,18 @@ export function usePhoneEvents(from: Date, to: Date) {
   return on ? { events: events.data, calendars: calendars.data } : { events: [], calendars: [] };
 }
 
-/** The plan, the launch offer date and any promo code, for the Me tab. */
+/** The person's own trial or paid plan, null when they have none. */
+export function useMySubscription() {
+  const repo = useRepo();
+  const { session, sampleMode } = useAuth();
+  return useQuery({
+    queryKey: ['plan', 'subscription', sampleMode ? 'sample' : session?.user.id],
+    queryFn: () => repo.mySubscription(),
+    enabled: sampleMode || !!session,
+  });
+}
+
+/** The plan, the launch offer date and any promo code, for the Me tab and the plans page. */
 export function usePlanDetails() {
   const repo = useRepo();
   const { session, sampleMode } = useAuth();

@@ -77,6 +77,8 @@ function RootNavigation() {
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />
           <Stack.Screen name="member/new" options={{ title: 'Add someone', presentation: 'modal' }} />
           <Stack.Screen name="member/[id]" options={{ title: 'Edit' }} />
+          <Stack.Screen name="users/index" options={{ title: 'Manage users' }} />
+          <Stack.Screen name="users/[id]" options={{ title: 'Permissions' }} />
           <Stack.Screen name="invite" options={{ title: 'Invite to the household', presentation: 'modal' }} />
           <Stack.Screen name="event/new" options={{ title: 'New event', presentation: 'modal' }} />
           <Stack.Screen name="event/[id]" options={{ title: 'Event' }} />
@@ -88,7 +90,10 @@ function RootNavigation() {
           <Stack.Screen name="activity/[id]" options={{ title: 'Activity' }} />
           <Stack.Screen name="routine/new" options={{ title: 'New routine', presentation: 'modal' }} />
           <Stack.Screen name="routine/[id]" options={{ title: 'Routine' }} />
+          <Stack.Screen name="task/new" options={{ title: 'New task', presentation: 'modal' }} />
+          <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
           <Stack.Screen name="shopping" options={{ title: 'Shopping list' }} />
+          <Stack.Screen name="plans" options={{ title: 'Plans' }} />
         </Stack.Protected>
       </Stack>
     </ThemeProvider>

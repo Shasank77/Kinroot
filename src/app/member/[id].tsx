@@ -1,17 +1,15 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { MemberForm } from '@/components/members/MemberForm';
-import { AppText, Button, Card, ChoiceChips, Screen } from '@/components/ui';
+import { AppText, Button, Card, Screen } from '@/components/ui';
 import {
   errorText,
   useMembers,
   useMyHousehold,
   useRemoveMember,
-  useSetMemberAccess,
-  useTransferPrimary,
   useUpdateMember,
 } from '@/data/hooks';
-import { ACCESS_LEVELS, ACCESS_ORDER, canManage, isPrimaryHolder, type MemberAccess } from '@/domain/access';
+import { can, isPrimaryHolder } from '@/domain/access';
 import { confirm } from '@/lib/confirm';
 import { useTheme } from '@/theme';
 
@@ -24,8 +22,6 @@ export default function EditMemberScreen() {
   const members = useMembers();
   const update = useUpdateMember();
   const remove = useRemoveMember();
-  const setAccess = useSetMemberAccess();
-  const transfer = useTransferPrimary();
   const member = members.data?.find((m) => m.id === id);
 
   if (!member) {
@@ -39,8 +35,8 @@ export default function EditMemberScreen() {
   const isMe = me?.id === member.id;
   const iAmPrimary = isPrimaryHolder(household, me);
   const theyArePrimary = isPrimaryHolder(household, member);
-  const canEdit = canManage(me) || isMe;
-  const canRemove = canManage(me) && !isMe && !theyArePrimary;
+  const canEdit = can(me, 'people', 'edit') || isMe;
+  const canRemove = can(me, 'people', 'edit') && !isMe && !theyArePrimary;
   // The primary account holder sets what each person with a sign-in can see and do.
   const canSetAccess = iAmPrimary && !!member.userId && !theyArePrimary;
 
@@ -66,7 +62,7 @@ export default function EditMemberScreen() {
         />
       ) : (
         <Card>
-          <AppText>Only people with full access can change other people’s details.</AppText>
+          <AppText>You can see this person but not change their details. The primary account holder can change that in Manage users.</AppText>
         </Card>
       )}
       {theyArePrimary ? (
@@ -76,44 +72,13 @@ export default function EditMemberScreen() {
         </Card>
       ) : null}
       {canSetAccess ? (
-        <Card style={{ gap: theme.spacing.sm }}>
-          <ChoiceChips<MemberAccess>
-            label={`What ${member.name} can see and do`}
-            value={member.access}
-            onChange={(access) => setAccess.mutate({ memberId: member.id, access })}
-            options={ACCESS_ORDER.map((level) => ({ value: level, label: ACCESS_LEVELS[level].label }))}
-          />
-          <AppText variant="caption" muted>
-            {ACCESS_LEVELS[member.access].description}
-          </AppText>
-          {setAccess.error ? (
-            <AppText variant="caption" colour={theme.colours.danger}>
-              {errorText(setAccess.error)}
-            </AppText>
-          ) : null}
-          {member.kind === 'adult' ? (
-            <Button
-              label={`Make ${member.name} the primary account holder`}
-              variant="secondary"
-              loading={transfer.isPending}
-              onPress={async () => {
-                const ok = await confirm(
-                  `Make ${member.name} the primary account holder?`,
-                  `${member.name} will set what everyone can see and do, and you’ll no longer be able to change access.`,
-                  'Make primary',
-                );
-                if (ok) transfer.mutate(member.id);
-              }}
-            />
-          ) : null}
-          {transfer.error ? (
-            <AppText variant="caption" colour={theme.colours.danger}>
-              {errorText(transfer.error)}
-            </AppText>
-          ) : null}
-        </Card>
+        <Button
+          label={`What ${member.name} can see and do`}
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/users/[id]', params: { id: member.id } })}
+        />
       ) : null}
-      {member.kind === 'teen' && !member.userId && canManage(me) ? (
+      {member.kind === 'teen' && !member.userId && can(me, 'people', 'edit') ? (
         <Button
           label={`Give ${member.name} their own login`}
           variant="secondary"

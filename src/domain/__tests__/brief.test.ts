@@ -1,4 +1,5 @@
 import { buildBrief, buildWeekBrief, planBriefNotifications, type BriefInput } from '../brief';
+import type { BriefTask } from '../tasks';
 
 const d = (h: number, m = 0) => new Date(2026, 11, 23, h, m);
 
@@ -41,6 +42,7 @@ const input: BriefInput = {
       ],
     },
   ],
+  tasks: [],
   myWork: [
     {
       id: 'w1',
@@ -225,5 +227,45 @@ describe('brief notifications', () => {
 
   it('plans nothing when the brief is off', () => {
     expect(planBriefNotifications(days, { enabled: false, morning: '06:00', evening: null }, new Date(2026, 11, 23))).toEqual([]);
+  });
+});
+
+describe('tasks in the brief', () => {
+  const task = (patch: Partial<BriefTask>): BriefTask => ({
+    id: 't1',
+    householdId: 'h',
+    title: 'Pick up the cake',
+    notes: null,
+    dueOn: '2026-12-23',
+    dueTime: '17:00',
+    memberIds: ['sam', 'priya', 'mia'],
+    createdBy: 'priya',
+    doneAt: null,
+    doneBy: null,
+    late: false,
+    ...patch,
+  });
+  const base: BriefInput = { ...input, tier: 'free', items: [], routines: [], myWork: [], upcoming: [], tasks: [] };
+
+  it('lists my tasks on every plan, with who else is on them', () => {
+    const brief = buildBrief({ ...base, tasks: [task({}), task({ id: 't2', title: 'Book the car', dueOn: null, dueTime: null, memberIds: ['sam'] })] });
+    expect(brief.headline).toBe('2 tasks');
+    expect(brief.sections).toEqual([
+      { heading: 'Your tasks', lines: ['5:00 pm: Pick up the cake (with Priya and Mia)', 'Book the car (any time)'] },
+    ]);
+  });
+
+  it('says when a task is late instead of giving the old time', () => {
+    expect(buildBrief({ ...base, tasks: [task({ late: true, memberIds: ['sam'] })] }).sections[0].lines).toEqual(['Pick up the cake (late)']);
+  });
+
+  it('puts the day in front in the week brief', () => {
+    const days = [21, 22, 23].map((day) => ({
+      date: new Date(2026, 11, day),
+      input: { ...base, tasks: day === 23 ? [task({ memberIds: ['sam'] })] : [] },
+    }));
+    const brief = buildWeekBrief(days);
+    expect(brief.headline).toBe('1 task');
+    expect(brief.sections).toEqual([{ heading: 'Your tasks', lines: ['Wed, 5:00 pm: Pick up the cake'] }]);
   });
 });

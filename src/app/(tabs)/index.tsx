@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { canManage } from '@/domain/access';
+import { can } from '@/domain/access';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BriefCard } from '@/components/brief/BriefCard';
+import { NoticesCard } from '@/components/notices/NoticesCard';
 import { TimelineList } from '@/components/calendar/TimelineList';
 import { AppText, Button, Card, ChoiceChips, MemberChips, Screen } from '@/components/ui';
 import { useBrief } from '@/data/brief';
@@ -41,6 +42,7 @@ export default function TodayScreen() {
 
   return (
     <Screen title="Today" subtitle="Your brief and plans, by day or week">
+      <NoticesCard />
       <ChoiceChips<View_>
         label="Show"
         value={view}
@@ -92,7 +94,7 @@ export default function TodayScreen() {
         ))
       )}
 
-      {canManage(me) ? (
+      {can(me, 'calendar', 'edit') ? (
         <Button
           label="Add to the calendar"
           onPress={() => router.push({ pathname: '/event/new', params: { date: toDateText(view === 'day' ? anchor : from) } })}
