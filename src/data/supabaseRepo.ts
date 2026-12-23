@@ -164,6 +164,14 @@ function workRow(input: WorkEntryInput) {
   };
 }
 
+interface PlanRow {
+  plan: PlanId;
+  free_access_until: string | null;
+  promo_plan: PlanId | null;
+  promo_starts_at: string | null;
+  promo_ends_at: string | null;
+}
+
 const MEMBER_COLUMNS = 'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time';
 
 export function toMember(row: MemberRow): Member {
@@ -362,14 +370,29 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
     },
 
     async myPlan() {
-      // Subscriptions are written by the server; people can read only their own row.
-      const { data, error } = await client
-        .from('subscriptions')
-        .select('plan, status')
-        .in('status', ['trialing', 'active'])
-        .maybeSingle();
+      return (await this.planDetails()).plan;
+    },
+
+    async planDetails() {
+      // The server works out the plan: launch offer, subscription, promo code or Family plan.
+      const { data, error } = await client.rpc('my_plan');
       if (error) throw friendly(error);
-      return ((data as { plan: PlanId } | null)?.plan ?? 'free') as PlanId;
+      const row = (data as PlanRow[] | null)?.[0];
+      return {
+        plan: (row?.plan ?? 'free') as PlanId,
+        freeAccessUntil: row?.free_access_until ?? null,
+        promo:
+          row?.promo_plan && row.promo_starts_at && row.promo_ends_at
+            ? { plan: row.promo_plan, startsAt: row.promo_starts_at, endsAt: row.promo_ends_at }
+            : null,
+      };
+    },
+
+    async redeemPromoCode(code) {
+      const { data, error } = await client.rpc('redeem_promo_code', { code });
+      if (error) throw friendly(error);
+      const row = (data as { plan: PlanId; plan_starts_at: string; plan_ends_at: string }[] | null)?.[0];
+      return row ? { plan: row.plan, startsAt: row.plan_starts_at, endsAt: row.plan_ends_at } : null;
     },
 
     async listJobs(memberId) {

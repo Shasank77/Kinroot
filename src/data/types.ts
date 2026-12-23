@@ -47,6 +47,18 @@ export interface NewHousehold {
   state: string | null;
 }
 
+export interface PromoGrant {
+  plan: PlanId;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface PlanDetails {
+  plan: PlanId;
+  freeAccessUntil: string | null;
+  promo: PromoGrant | null;
+}
+
 export interface MyHousehold {
   household: Household;
   me: Member;
@@ -78,6 +90,9 @@ export interface HouseholdRepo {
 
   /** The plan the signed-in person has right now (Family counts as Pro). */
   myPlan(): Promise<PlanId>;
+  planDetails(): Promise<PlanDetails>;
+  /** Null when the code doesn't work (unknown, used or expired). */
+  redeemPromoCode(code: string): Promise<PromoGrant | null>;
   /** Jobs and work belong to one adult and are private to them. */
   listJobs(memberId: string): Promise<Job[]>;
   createJob(householdId: string, memberId: string, input: JobInput): Promise<Job>;

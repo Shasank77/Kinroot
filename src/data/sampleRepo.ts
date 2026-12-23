@@ -2,7 +2,7 @@ import { toDateText, type EventInput } from '@/domain/eventInput';
 import type { Activity, Routine, RoutineCheck } from '@/domain/family';
 import type { RateRule } from '@/domain/pay';
 import type { ShoppingItem } from '@/domain/shopping';
-import { canAddDependent, canAddJob, type PlanId } from '@/domain/plans';
+import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
@@ -15,11 +15,13 @@ import {
   type Member,
   type MemberPatch,
   type NewDependent,
+  type PromoGrant,
 } from './types';
 
 /** An in-memory household, used before Supabase is set up and in tests. */
 export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {}): HouseholdRepo {
   const plan = options.plan ?? 'plus';
+  let promo: PromoGrant | null = null;
   let nextId = 100;
   let household: Household | null = options.empty
     ? null
@@ -186,7 +188,20 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       events = events.filter((e) => e.id !== id);
     },
     async myPlan() {
-      return plan;
+      return promo && Date.now() < Date.parse(promo.endsAt) ? 'pro' : plan;
+    },
+    async planDetails() {
+      return { plan: await this.myPlan(), freeAccessUntil: FREE_ACCESS_UNTIL.toISOString(), promo };
+    },
+    async redeemPromoCode(code) {
+      // Sample mode takes any code in the right shape, once.
+      if (promo) throw new FriendlyError('You have already used a promo code.');
+      if (!isPromoCodeShape(code)) return null;
+      const starts = new Date(Math.max(Date.now(), FREE_ACCESS_UNTIL.getTime()));
+      const ends = new Date(starts);
+      ends.setMonth(ends.getMonth() + 3);
+      promo = { plan: 'pro', startsAt: starts.toISOString(), endsAt: ends.toISOString() };
+      return promo;
     },
     async listJobs(memberId) {
       return jobs.filter((j) => j.memberId === memberId && !archivedJobs.has(j.id));

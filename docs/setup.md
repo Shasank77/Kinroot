@@ -32,6 +32,25 @@ Google and Apple sign-in come later.
 
 The free Supabase plan is fine for building and testing; it pauses a project after a week without use.
 
+## Launch offer and promo codes
+
+Everyone gets every feature free until the end of 31 January 2027 (Sydney time). The date lives in the `app_settings` table, which is what decides. To move it, run this in the Supabase SQL editor, and change `FREE_ACCESS_UNTIL` in `src/domain/plans.ts` to match so the app shows the same date:
+
+```sql
+update public.app_settings set free_access_until = '2027-01-31 23:59:59+11' where id = true;
+```
+
+Promo codes give 3 months of Pro, starting when the launch offer ends (or when the code is used, if later). Each code works once, and each person can use one code. The database keeps only a fingerprint (SHA-256 hash) of each code, so the list itself never goes into the repository or the database.
+
+To load codes:
+1. Save the codes as a CSV with the code in the first column, for example `promo-codes.csv` (the work tracker's Promo codes tab can be downloaded as CSV). Keep it out of git; `.gitignore` already skips `promo-codes*.csv`.
+2. Run `node scripts/promo-codes.mjs promo-codes.csv --months 3 --valid-until 2027-06-30 --batch "early testers" > load-promo-codes.sql`.
+3. Open the Supabase SQL editor, paste `load-promo-codes.sql` and run it. Running it again skips codes already loaded.
+
+People use a code in the app under Me > Your plan.
+
+When the apps are in the stores, Apple and Google have their own offer codes (App Store Connect > Offer Codes, and Google Play Console > Promo codes) that RevenueCat reads. Codes for the stores are made in those consoles, not with this script; Kinroot's own codes keep working for anyone who already used one.
+
 ## Expo
 
 1. Create an account at expo.dev.

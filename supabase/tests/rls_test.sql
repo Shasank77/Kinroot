@@ -4,6 +4,9 @@
 
 \set ON_ERROR_STOP 1
 
+-- Plan limits are tested as they will be after the launch offer ends.
+update public.app_settings set free_access_until = now() - interval '1 day';
+
 -- Two separate households, each made by its own adult.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
@@ -274,6 +277,65 @@ select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222
 do $$ begin
   assert (select count(*) from public.family_groups) = 0, 'others must not read the family group';
   assert (select count(*) from public.family_group_members) = 0, 'others must not read its members';
+end $$;
+reset role;
+
+-- Launch offer: while it runs, Free adults get Pro limits.
+reset role;
+update public.app_settings set free_access_until = now() + interval '30 days';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666', false);
+do $$ begin
+  assert (select plan from public.my_plan()) = 'pro', 'everyone should get Pro during the launch offer';
+  update public.members set archived_at = null where name = 'Kid three';
+  assert (select count(*) from public.members where kind <> 'adult' and archived_at is null) = 4,
+    'the launch offer should lift the dependent limit';
+end $$;
+
+-- Promo codes: 3 months of Pro after the offer ends, one use each, one per person.
+reset role;
+insert into private.promo_codes (code_hash, valid_until, batch) values
+  (encode(sha256(convert_to('KINTEST2345', 'UTF8')), 'hex'), now() + interval '1 year', 'test'),
+  (encode(sha256(convert_to('KINTEST6789', 'UTF8')), 'hex'), now() + interval '1 year', 'test');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '77777777-7777-7777-7777-777777777777', false);
+do $$
+declare r record;
+begin
+  assert not exists (select 1 from public.redeem_promo_code('KIN-NOPE-0000')), 'an unknown code should not work';
+  select * into r from public.redeem_promo_code(' kin-test-2345 ');
+  assert r.plan = 'pro', 'a promo code should give Pro';
+  assert r.plan_starts_at >= (select free_access_until from public.app_settings) - interval '1 second',
+    'promo Pro should start when the launch offer ends';
+  assert r.plan_ends_at > r.plan_starts_at + interval '89 days', 'promo Pro should last 3 months';
+  begin
+    perform public.redeem_promo_code('KIN-TEST-6789');
+    raise exception 'expected one promo code per person';
+  exception when check_violation then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666', false);
+do $$ begin
+  assert not exists (select 1 from public.redeem_promo_code('KIN-TEST-2345')), 'a used code should not work again';
+  assert (select count(*) from public.app_settings) = 1, 'signed-in people can read the offer date';
+end $$;
+reset role;
+-- After the offer ends, the promo code keeps its owner on Pro.
+update public.app_settings set free_access_until = now() - interval '1 minute';
+update private.promo_codes set plan_starts_at = now() - interval '1 minute', plan_ends_at = now() + interval '3 months'
+ where redeemed_by = '77777777-7777-7777-7777-777777777777';
+do $$ begin
+  assert private.effective_plan('77777777-7777-7777-7777-777777777777') = 'pro', 'promo Pro should apply after the offer';
+  assert private.effective_plan('66666666-6666-6666-6666-666666666666') = 'free', 'without a code it should be Free again';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666', false);
+do $$ begin
+  begin
+    perform 1 from private.promo_codes;
+    raise exception 'expected the promo code list to be out of reach';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 reset role;
 

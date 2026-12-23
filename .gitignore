@@ -42,3 +42,5 @@ yarn-error.*
 
 # env files with real values
 .env
+promo-codes*.csv
+load-promo-codes*.sql
