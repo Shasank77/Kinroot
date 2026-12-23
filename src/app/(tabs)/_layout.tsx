@@ -5,6 +5,7 @@ import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 import { useBriefNotifications } from '@/data/brief';
 import { useMyHousehold } from '@/data/hooks';
 import { useLiveHousehold } from '@/data/live';
+import { isPrimaryHolder, visibleTabs, type TabName } from '@/domain/access';
 import { useAuth } from '@/lib/auth';
 import { usePush } from '@/lib/push';
 
@@ -12,7 +13,7 @@ import { useTheme } from '@/theme';
 
 type IconName = SymbolViewProps['name'];
 
-const TABS: { name: string; title: string; icon: IconName }[] = [
+const TABS: { name: TabName; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Today', icon: { ios: 'sun.max', android: 'wb_sunny', web: 'wb_sunny' } },
   { name: 'work', title: 'Work', icon: { ios: 'briefcase', android: 'work', web: 'work' } },
   { name: 'family', title: 'Family', icon: { ios: 'person.3', android: 'groups', web: 'groups' } },
@@ -42,6 +43,9 @@ export default function TabLayout() {
     if (myHousehold.isSuccess && !myHousehold.data) return <Redirect href="/onboarding" />;
   }
 
+  // Health waits for a later release; Work and Family hide for someone given no access to them.
+  const shown = visibleTabs(myHousehold.data?.me, isPrimaryHolder(myHousehold.data?.household, myHousehold.data?.me));
+
   // On wide web screens the tabs sit down the left side, as in the system design.
   const wide = width >= 1024;
 
@@ -62,6 +66,7 @@ export default function TabLayout() {
           name={tab.name}
           options={{
             title: tab.title,
+            href: shown.has(tab.name) ? undefined : null,
             tabBarIcon: ({ color }) => <SymbolView name={tab.icon} tintColor={color} size={24} />,
           }}
         />

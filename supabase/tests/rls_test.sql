@@ -861,6 +861,33 @@ do $$ begin
                       where not exists (select 1 from public.members m where m.id = ref)), 'no task names someone who has left';
 end $$;
 
+-- No Work tab: Uma (now the primary holder) gives Pia no work times, so Pia
+-- can't add a job; with her own work times back, she can.
+select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
+update public.members set can_work_times = 'none' where name = 'Pia';
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  begin
+    insert into public.jobs (household_id, member_id, name)
+    select household_id, id, 'Paper round' from public.members where name = 'Pia';
+    raise exception 'expected no jobs without work times';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.jobs set name = 'Clinic two' where name = 'Clinic';
+    if found then raise exception 'expected no job changes without work times'; end if;
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
+update public.members set can_work_times = 'own' where name = 'Pia';
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+insert into public.jobs (household_id, member_id, name)
+select household_id, id, 'Paper round' from public.members where name = 'Pia';
+do $$ begin
+  assert (select count(*) from public.jobs where name = 'Paper round') = 1, 'with her own work times, Pia adds a job';
+end $$;
+
 reset role;
 
 select 'All Kinroot RLS tests passed' as result;

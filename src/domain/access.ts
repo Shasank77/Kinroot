@@ -80,6 +80,7 @@ export const PERMISSION_AREAS: AreaInfo[] = [
     area: 'workTimes',
     label: 'Work times',
     levels: {
+      none: 'No Work tab. Can’t log jobs or hours, or see when others work.',
       own: 'Sees only their own work times.',
       view: 'Sees when others are working. Jobs and pay always stay private.',
     },
@@ -195,4 +196,26 @@ export function defaultInviteAccess(kind: 'adult' | 'teen', inviterIsPrimary: bo
 export function normaliseEmail(value: string): string | null {
   const email = value.trim().toLowerCase();
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null;
+}
+
+export type TabName = 'index' | 'work' | 'family' | 'health' | 'me';
+
+/** Health waits for a later release, so its tab stays hidden for now. */
+export const HEALTH_TAB_READY = false;
+
+/**
+ * Which tabs to show this person. Today and Me always show. Work hides when
+ * the primary account holder gave them no work times; Family hides when they
+ * can see none of the calendar, activities, routines or shopping list (their
+ * tasks then show on Today). The primary account holder sees every tab.
+ */
+export function visibleTabs(member: { permissions: Permissions } | null | undefined, isPrimary: boolean): Set<TabName> {
+  const tabs = new Set<TabName>(['index', 'work', 'family', 'me']);
+  if (HEALTH_TAB_READY) tabs.add('health');
+  if (!member || isPrimary) return tabs;
+  if (!can(member, 'workTimes', 'own')) tabs.delete('work');
+  const seesFamily =
+    can(member, 'calendar', 'own') || can(member, 'schedules', 'own') || can(member, 'routines', 'own') || can(member, 'shopping', 'view');
+  if (!seesFamily) tabs.delete('family');
+  return tabs;
 }
