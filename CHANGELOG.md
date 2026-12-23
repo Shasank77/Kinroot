@@ -8,6 +8,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - App foundation, pull request #1 (23 Dec 2026).
 
 ### Added
+- Phone calendars: show events from the calendars on your phone (Apple, and Google or Outlook accounts on the phone) on Today and in your brief; they stay on the phone (23 Dec 2026).
 - Offline mode: the last loaded data shows without a connection, changes wait and send when the phone is back online, and a note says when you're offline (23 Dec 2026).
 - Morning brief on Today: your work, the household's plans and, on Plus, who you're helping, birthdays this week, income so far and the shopping list (23 Dec 2026).
 - Brief reminders on the phone at your chosen time, plus an optional evening look at tomorrow, set in Me (23 Dec 2026).

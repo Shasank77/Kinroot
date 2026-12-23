@@ -101,6 +101,19 @@ describe('morning brief', () => {
     expect(brief.sections[1].lines[0]).toBe('4:00 pm: Mia: Swimming');
   });
 
+  it('adds events from the phone calendar', () => {
+    const brief = buildBrief({
+      ...input,
+      tier: 'free',
+      items: [
+        ...input.items,
+        { key: 'p', kind: 'phone', title: 'Dentist', start: d(9, 30), end: d(10), allDay: false, memberIds: ['sam'], colour: '#2563EB', source: 'Home' },
+      ],
+    });
+    expect(brief.headline).toBe('1 work entry, 1 calendar event, 2 household plans');
+    expect(brief.sections[1]).toEqual({ heading: 'Your calendar', lines: ['9:30 am: Dentist'] });
+  });
+
   it('says so when the day is clear', () => {
     const brief = buildBrief({
       ...input,

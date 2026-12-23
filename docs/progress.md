@@ -2,6 +2,17 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 23 Dec 2026: Phone calendars
+
+**Done**
+- Phone calendars (rest of M3, Apple part): in Me, "Show my phone calendars" asks the phone for calendar access, then lists every calendar on the phone (iCloud, and any Google, Outlook or Exchange account added to the phone) to tick. Ticked calendars' events show on the Today timeline and in the brief as "Your calendar".
+- Phone events are read on the phone, shown only to the person on it, never uploaded, and not kept in the offline cache. The choice of calendars is saved on the phone and cleared on sign-out.
+- This also covers Google Calendar for anyone who has their Google account on their phone. A direct Google connection (for the web app) still needs a Google Cloud project.
+- Tests: 107 Jest tests.
+
+**Next**
+- Items left need accounts: server push (Expo), direct Google Calendar (Google Cloud), plans and trials (RevenueCat). Public holiday data (D1) and the app icon can be done without one.
+
 ## 23 Dec 2026: Offline mode
 
 **Done**

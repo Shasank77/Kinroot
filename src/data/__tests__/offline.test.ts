@@ -5,6 +5,7 @@ describe('offline mode', () => {
     expect(shouldPersistQuery({ queryKey: ['members', 'h'], state: { status: 'success' } })).toBe(true);
     expect(shouldPersistQuery({ queryKey: ['members', 'h'], state: { status: 'error' } })).toBe(false);
     expect(shouldPersistQuery({ queryKey: ['members', 'h'], state: { status: 'pending' } })).toBe(false);
+    expect(shouldPersistQuery({ queryKey: ['phone', 'events'], state: { status: 'success' } })).toBe(false);
   });
 
   it('keeps each sign-in’s saved data apart', () => {

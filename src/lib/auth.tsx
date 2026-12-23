@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { FriendlyError } from '@/data/types';
 
+import { clearPhoneSettings } from './phoneCalendar';
 import { supabase } from './supabase';
 
 interface AuthState {
@@ -64,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw new FriendlyError('That code did not work. Check it, or ask for a new one.');
       },
       async signOut() {
+        await clearPhoneSettings().catch(() => undefined);
         await supabase?.auth.signOut();
       },
     }),
