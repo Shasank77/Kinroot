@@ -8,7 +8,8 @@ import { useTheme } from '@/theme';
 import { AppText } from './AppText';
 
 interface ScreenProps {
-  title: string;
+  /** Leave out on stack screens, where the navigation header shows the title. */
+  title?: string;
   subtitle?: string;
   children: ReactNode;
 }
@@ -17,8 +18,9 @@ interface ScreenProps {
 export function Screen({ title, subtitle, children }: ScreenProps) {
   const theme = useTheme();
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.colours.background }}>
+    <SafeAreaView edges={title ? ['top'] : []} style={{ flex: 1, backgroundColor: theme.colours.background }}>
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           padding: theme.spacing.lg,
           gap: theme.spacing.lg,
@@ -26,12 +28,14 @@ export function Screen({ title, subtitle, children }: ScreenProps) {
           maxWidth: 720,
           alignSelf: 'center',
         }}>
-        <View style={{ gap: theme.spacing.xs }}>
-          <AppText variant="display" accessibilityRole="header">
-            {title}
-          </AppText>
-          {subtitle ? <AppText muted>{subtitle}</AppText> : null}
-        </View>
+        {title ? (
+          <View style={{ gap: theme.spacing.xs }}>
+            <AppText variant="display" accessibilityRole="header">
+              {title}
+            </AppText>
+            {subtitle ? <AppText muted>{subtitle}</AppText> : null}
+          </View>
+        ) : null}
         {isBackendReady ? null : <SampleDataNote />}
         {children}
       </ScrollView>

@@ -1,0 +1,63 @@
+import type { MemberKind } from '@/domain/members';
+
+export interface Household {
+  id: string;
+  name: string;
+  timeZone: string;
+  state: string | null;
+  country: string;
+}
+
+export interface Member {
+  id: string;
+  householdId: string;
+  userId: string | null;
+  name: string;
+  kind: MemberKind;
+  colour: string;
+  birthday: string | null;
+  briefTime: string; // HH:MM
+  briefEnabled: boolean;
+}
+
+export type DependentKind = Exclude<MemberKind, 'adult'>;
+
+export interface NewDependent {
+  name: string;
+  kind: DependentKind;
+  colour: string;
+  birthday: string | null;
+}
+
+export type MemberPatch = Partial<Pick<Member, 'name' | 'kind' | 'colour' | 'birthday' | 'briefTime' | 'briefEnabled'>>;
+
+export interface NewHousehold {
+  name: string;
+  displayName: string;
+  timeZone: string;
+  state: string | null;
+}
+
+export interface MyHousehold {
+  household: Household;
+  me: Member;
+}
+
+/**
+ * Everything screens need for households and members. There are two
+ * versions: Supabase for real data, and an in-memory one for sample mode
+ * and tests.
+ */
+export interface HouseholdRepo {
+  myHousehold(): Promise<MyHousehold | null>;
+  createHousehold(input: NewHousehold): Promise<string>;
+  joinHousehold(code: string, displayName: string): Promise<string>;
+  listMembers(householdId: string): Promise<Member[]>;
+  addDependent(householdId: string, input: NewDependent): Promise<Member>;
+  updateMember(id: string, patch: MemberPatch): Promise<Member>;
+  removeMember(id: string): Promise<void>;
+  createInvite(householdId: string, kind: 'adult' | 'teen', memberId?: string): Promise<string>;
+}
+
+/** A problem worth showing to the person, in plain words. */
+export class FriendlyError extends Error {}

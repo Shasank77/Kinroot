@@ -1,5 +1,9 @@
 export { AppText } from './AppText';
 export { Avatar } from './Avatar';
+export { Button } from './Button';
 export { Card } from './Card';
+export { ChoiceChips } from './ChoiceChips';
+export { ColourPicker } from './ColourPicker';
 export { Screen } from './Screen';
+export { TextField } from './TextField';
 export { TierBadge } from './TierBadge';

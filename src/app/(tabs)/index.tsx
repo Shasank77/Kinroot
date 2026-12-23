@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { AppText, Avatar, Card, Screen } from '@/components/ui';
+import { useMembers } from '@/data/hooks';
 import { sampleMembers, sampleTimeline } from '@/domain/sample';
 import { useTheme } from '@/theme';
 
@@ -8,6 +9,7 @@ const byId = new Map(sampleMembers.map((member) => [member.id, member]));
 
 export default function TodayScreen() {
   const theme = useTheme();
+  const members = useMembers().data ?? [];
   return (
     <Screen title="Today" subtitle="Your morning brief and the household's day">
       <Card style={{ backgroundColor: theme.colours.primary, borderColor: theme.colours.primary }}>
@@ -23,7 +25,7 @@ export default function TodayScreen() {
       </Card>
 
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-        {sampleMembers.map((member) => (
+        {members.map((member) => (
           <Avatar key={member.id} name={member.name} colour={member.colour} size={36} />
         ))}
       </View>

@@ -5,6 +5,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 ## Unreleased
 
 ### Added
+- Sign-in with a 6-digit email code, and onboarding to start a household or join one with an invite code (23 Dec 2026).
+- Household members: add kids, teens, pets and others you look after, edit their details and colours, remove them, and invite adults or teens with a code (23 Dec 2026).
+- Database guards so members cannot change households, link logins by editing, or make themselves adults (23 Dec 2026).
 - Expo app for iPhone, Android and the web with five tabs: Today, Work, Family, Health and Me (23 Dec 2026).
 - Kinroot theme from the screen designs: teal, Space Grotesk and Inter, light and dark (23 Dec 2026).
 - Supabase foundation schema with row-level security for households, members, work, routines, events, shopping, calendar connections, briefs and plans (23 Dec 2026).

@@ -1,6 +1,9 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useWindowDimensions } from 'react-native';
+import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
+
+import { useMyHousehold } from '@/data/hooks';
+import { useAuth } from '@/lib/auth';
 
 import { useTheme } from '@/theme';
 
@@ -17,6 +20,22 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 export default function TabLayout() {
   const theme = useTheme();
   const { width } = useWindowDimensions();
+  const { ready, session, sampleMode } = useAuth();
+  const myHousehold = useMyHousehold();
+
+  // With a backend: sign in first, then create or join a household.
+  if (!sampleMode) {
+    if (ready && !session) return <Redirect href="/sign-in" />;
+    if (!ready || myHousehold.isLoading) {
+      return (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colours.background }}>
+          <ActivityIndicator color={theme.colours.primary} />
+        </View>
+      );
+    }
+    if (myHousehold.isSuccess && !myHousehold.data) return <Redirect href="/onboarding" />;
+  }
+
   // On wide web screens the tabs sit down the left side, as in the system design.
   const wide = width >= 1024;
 
