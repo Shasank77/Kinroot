@@ -3,9 +3,9 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 
 import { useBriefNotifications } from '@/data/brief';
+import { useReminderNotifications } from '@/data/reminders';
 import { useMyHousehold } from '@/data/hooks';
 import { useLiveHousehold } from '@/data/live';
-import { useReminderNotifications } from '@/data/reminders';
 import { useAuth } from '@/lib/auth';
 import { usePush } from '@/lib/push';
 
