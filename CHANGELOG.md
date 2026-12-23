@@ -8,6 +8,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - App foundation, pull request #1 (23 Dec 2026).
 
 ### Added
+- Income estimate (Plus): expected pay per entry, today, this week and each job's pay period, using the hourly rate and optional Saturday, Sunday, night, public holiday and overtime rates (23 Dec 2026).
 - Jobs and clients: employers or clients paid hourly, by day rate or a fixed price per job, with a pay period and colour; archive keeps logged work (23 Dec 2026).
 - Work log on the Work tab: several entries a day across jobs, breaks, overnight shifts, planned or worked, and copy last week (23 Dec 2026).
 - Hours summary: today, this week and each job's current pay period (23 Dec 2026).

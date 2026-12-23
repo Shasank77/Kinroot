@@ -1,16 +1,25 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { AppText, Button, Card, ChoiceChips, ColourPicker, TextField } from '@/components/ui';
 import { PAY_TYPE_LABELS, type PayType } from '@/domain/work';
-import { validateJobDraft, type JobDraft, type JobDraftErrors } from '@/domain/workInput';
+import {
+  validateJobDraft,
+  validateRates,
+  type JobDraft,
+  type JobDraftErrors,
+  type RatesDraft,
+  type RatesDraftErrors,
+} from '@/domain/workInput';
 import { useTheme } from '@/theme';
 
 interface JobFormProps {
   initial: JobDraft;
+  initialRates: RatesDraft;
   submitLabel: string;
   busy?: boolean;
   serverError?: string;
-  onSubmit(draft: JobDraft): void;
+  onSubmit(draft: JobDraft, rates: RatesDraft): void;
 }
 
 const rateLabel: Record<PayType, string> = {
@@ -19,11 +28,24 @@ const rateLabel: Record<PayType, string> = {
   fixed_per_job: 'Usual price per job (A$)',
 };
 
-export function JobForm({ initial, submitLabel, busy, serverError, onSubmit }: JobFormProps) {
+export function JobForm({ initial, initialRates, submitLabel, busy, serverError, onSubmit }: JobFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState<JobDraft>(initial);
+  const [rates, setRates] = useState<RatesDraft>(initialRates);
   const [errors, setErrors] = useState<JobDraftErrors>({});
+  const [rateErrors, setRateErrors] = useState<RatesDraftErrors>({});
   const update = (patch: Partial<JobDraft>) => setDraft((d) => ({ ...d, ...patch }));
+  const updateRates = (patch: Partial<RatesDraft>) => setRates((r) => ({ ...r, ...patch }));
+  const rateField = (key: keyof RatesDraft, label: string, placeholder = '1.5') => (
+    <TextField
+      label={label}
+      value={rates[key]}
+      onChangeText={(value) => updateRates({ [key]: value })}
+      keyboardType="decimal-pad"
+      placeholder={placeholder}
+      error={rateErrors[key]}
+    />
+  );
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
@@ -55,8 +77,30 @@ export function JobForm({ initial, submitLabel, busy, serverError, onSubmit }: J
         keyboardType="decimal-pad"
         placeholder="0.00"
         error={errors.baseRate}
-        hint={draft.payType === 'hourly' ? 'Weekend, night and public holiday rates come with the income estimate.' : undefined}
       />
+      {draft.payType === 'hourly' ? (
+        <View style={{ gap: theme.spacing.md }}>
+          <AppText variant="subtitle">Extra rates (optional)</AppText>
+          <AppText variant="caption" muted>
+            Enter how many times the hourly rate each one pays, for example 1.5. Leave empty if it does not apply. When
+            several apply, the highest is used.
+          </AppText>
+          <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
+            <View style={{ flex: 1 }}>{rateField('saturday', 'Saturday', '1.25')}</View>
+            <View style={{ flex: 1 }}>{rateField('sunday', 'Sunday', '1.5')}</View>
+          </View>
+          {rateField('publicHoliday', 'Public holiday', '2.25')}
+          <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
+            <View style={{ flex: 1 }}>{rateField('night', 'Night', '1.15')}</View>
+            <View style={{ flex: 1 }}>{rateField('nightStart', 'From', '22:00')}</View>
+            <View style={{ flex: 1 }}>{rateField('nightEnd', 'Until', '06:00')}</View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
+            <View style={{ flex: 1 }}>{rateField('overtime', 'Overtime', '1.5')}</View>
+            <View style={{ flex: 1 }}>{rateField('overtimeAfter', 'After hours a day', '8')}</View>
+          </View>
+        </View>
+      ) : null}
       <ChoiceChips
         label="Pay period"
         value={draft.payCycle}
@@ -87,8 +131,10 @@ export function JobForm({ initial, submitLabel, busy, serverError, onSubmit }: J
         loading={busy}
         onPress={() => {
           const found = validateJobDraft(draft);
+          const foundRates = draft.payType === 'hourly' ? validateRates(rates) : {};
           setErrors(found);
-          if (Object.keys(found).length === 0) onSubmit(draft);
+          setRateErrors(foundRates);
+          if (Object.keys(found).length === 0 && Object.keys(foundRates).length === 0) onSubmit(draft, rates);
         }}
       />
     </Card>

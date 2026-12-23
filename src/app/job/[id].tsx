@@ -2,8 +2,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { JobForm } from '@/components/work/JobForm';
 import { AppText, Button, Card, Screen } from '@/components/ui';
-import { errorText, useArchiveJob, useJobs, useSaveJob } from '@/data/hooks';
-import { jobDraftToInput, jobToDraft } from '@/domain/workInput';
+import { errorText, useArchiveJob, useJobs, useRateRules, useSaveJob } from '@/data/hooks';
+import { jobDraftToInput, jobToDraft, ratesToRules, rulesToRates } from '@/domain/workInput';
 import { confirm } from '@/lib/confirm';
 import { useTheme } from '@/theme';
 
@@ -14,11 +14,12 @@ export default function EditJobScreen() {
   const save = useSaveJob();
   const archive = useArchiveJob();
   const job = jobs.data?.find((j) => j.id === id);
+  const rates = useRateRules(id ? [id] : []);
 
-  if (!job) {
+  if (!job || !rates.data) {
     return (
       <Screen>
-        <AppText muted>{jobs.isLoading ? 'Loading…' : 'This job is no longer in your list.'}</AppText>
+        <AppText muted>{jobs.isLoading || rates.isLoading ? 'Loading…' : 'This job is no longer in your list.'}</AppText>
       </Screen>
     );
   }
@@ -28,10 +29,16 @@ export default function EditJobScreen() {
       <Stack.Screen options={{ title: job.name }} />
       <JobForm
         initial={jobToDraft(job)}
+        initialRates={rulesToRates(rates.data.get(job.id) ?? [])}
         submitLabel="Save"
         busy={save.isPending}
         serverError={errorText(save.error)}
-        onSubmit={(draft) => save.mutate({ id: job.id, input: jobDraftToInput(draft) }, { onSuccess: () => router.back() })}
+        onSubmit={(draft, rateDraft) =>
+          save.mutate(
+            { id: job.id, input: jobDraftToInput(draft), rules: ratesToRules(rateDraft) },
+            { onSuccess: () => router.back() },
+          )
+        }
       />
       <Card style={{ gap: theme.spacing.sm }}>
         <AppText muted>Archiving hides this job. Its logged work stays saved for your records.</AppText>

@@ -1,5 +1,6 @@
 /** What people type into the job and work entry forms. */
 import { parseDate, toDateText } from './eventInput';
+import type { RateRule } from './pay';
 import type { Job, JobInput, PayCycle, PayType, JobKind, WorkEntry, WorkEntryInput, WorkEntryKind } from './work';
 
 export interface JobDraft {
@@ -155,4 +156,86 @@ function at(day: Date, time: string): Date {
 
 function hhmm(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Extra hourly rates as people type them: multipliers such as "1.5", or empty for none. */
+export interface RatesDraft {
+  saturday: string;
+  sunday: string;
+  publicHoliday: string;
+  night: string;
+  nightStart: string;
+  nightEnd: string;
+  overtime: string;
+  overtimeAfter: string;
+}
+
+export type RatesDraftErrors = Partial<Record<keyof RatesDraft, string>>;
+
+export const EMPTY_RATES: RatesDraft = {
+  saturday: '',
+  sunday: '',
+  publicHoliday: '',
+  night: '',
+  nightStart: '22:00',
+  nightEnd: '06:00',
+  overtime: '',
+  overtimeAfter: '8',
+};
+
+function parseMultiplier(text: string): number | null {
+  const cleaned = text.replace(/[x×\s]/gi, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  const value = Number(cleaned);
+  return value > 0 && value <= 10 ? value : null;
+}
+
+export function validateRates(draft: RatesDraft): RatesDraftErrors {
+  const errors: RatesDraftErrors = {};
+  for (const key of ['saturday', 'sunday', 'publicHoliday', 'night', 'overtime'] as const) {
+    if (draft[key].trim() && parseMultiplier(draft[key]) === null) errors[key] = 'Enter a multiplier, for example 1.5.';
+  }
+  if (draft.night.trim()) {
+    if (!TIME.test(draft.nightStart)) errors.nightStart = 'Use a 24-hour time, for example 22:00.';
+    if (!TIME.test(draft.nightEnd)) errors.nightEnd = 'Use a 24-hour time, for example 06:00.';
+  }
+  if (draft.overtime.trim()) {
+    const after = Number(draft.overtimeAfter);
+    if (!(after > 0 && after <= 24)) errors.overtimeAfter = 'Enter the hours in a day before overtime starts.';
+  }
+  return errors;
+}
+
+export function ratesToRules(draft: RatesDraft): RateRule[] {
+  const rules: RateRule[] = [];
+  const add = (kind: RateRule['kind'], text: string, extra: Partial<RateRule> = {}) => {
+    const multiplier = parseMultiplier(text);
+    if (multiplier !== null) rules.push({ kind, multiplier, fixedRate: null, ...extra });
+  };
+  add('saturday', draft.saturday);
+  add('sunday', draft.sunday);
+  add('public_holiday', draft.publicHoliday);
+  add('night', draft.night, { nightStart: draft.nightStart, nightEnd: draft.nightEnd });
+  add('overtime', draft.overtime, { overtimeAfterHours: Number(draft.overtimeAfter) });
+  return rules;
+}
+
+export function rulesToRates(rules: RateRule[]): RatesDraft {
+  const draft = { ...EMPTY_RATES };
+  for (const rule of rules) {
+    const value = rule.multiplier !== null ? String(rule.multiplier) : '';
+    if (rule.kind === 'saturday' || rule.kind === 'weekend') draft.saturday = value;
+    if (rule.kind === 'sunday' || rule.kind === 'weekend') draft.sunday = value;
+    if (rule.kind === 'public_holiday') draft.publicHoliday = value;
+    if (rule.kind === 'night') {
+      draft.night = value;
+      draft.nightStart = rule.nightStart?.slice(0, 5) ?? draft.nightStart;
+      draft.nightEnd = rule.nightEnd?.slice(0, 5) ?? draft.nightEnd;
+    }
+    if (rule.kind === 'overtime') {
+      draft.overtime = value;
+      draft.overtimeAfter = String(rule.overtimeAfterHours ?? 8);
+    }
+  }
+  return draft;
 }

@@ -5,7 +5,8 @@ import { useAuth } from '@/lib/auth';
 import { useRepo } from './RepoProvider';
 import type { EventInput } from '@/domain/eventInput';
 import { buildTimeline } from '@/domain/timeline';
-import type { JobInput, WorkEntryInput } from '@/domain/work';
+import { estimateEntries, type RateRule } from '@/domain/pay';
+import type { JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
 import type { MemberPatch, NewDependent, NewHousehold } from './types';
 
@@ -227,10 +228,50 @@ export function useSaveJob() {
   const mine = useMyHousehold().data;
   const invalidate = useInvalidateWork();
   return useMutation({
-    mutationFn: ({ id, input }: { id?: string; input: JobInput }) =>
-      id ? repo.updateJob(id, input) : repo.createJob(mine!.household.id, mine!.me.id, input),
+    mutationFn: async ({ id, input, rules }: { id?: string; input: JobInput; rules?: RateRule[] }) => {
+      const job = id ? await repo.updateJob(id, input) : await repo.createJob(mine!.household.id, mine!.me.id, input);
+      if (rules) await repo.saveRateRules(job.id, input.payType === 'hourly' ? rules : []);
+      return job;
+    },
     onSuccess: invalidate,
   });
+}
+
+export function useRateRules(jobIds: string[]) {
+  const repo = useRepo();
+  return useQuery({
+    queryKey: ['jobs', 'rates', [...jobIds].sort().join(',')],
+    queryFn: () => repo.listRateRules(jobIds),
+    enabled: jobIds.length > 0,
+  });
+}
+
+export function usePublicHolidays(from: Date, to: Date) {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['holidays', household?.country, household?.state, from.getFullYear(), to.getFullYear()],
+    queryFn: async () =>
+      new Set(
+        await repo.listPublicHolidays(
+          household!.country,
+          household!.state,
+          new Date(from.getFullYear(), 0, 1),
+          new Date(to.getFullYear() + 1, 0, 1),
+        ),
+      ),
+    enabled: !!household,
+    staleTime: 24 * 3_600_000,
+  });
+}
+
+/** Estimated pay for each entry, once jobs, rates and holidays are loaded. */
+export function useIncome(entries: WorkEntry[] | undefined, from: Date, to: Date) {
+  const jobs = useJobs();
+  const rates = useRateRules((jobs.data ?? []).map((j) => j.id));
+  const holidays = usePublicHolidays(from, to);
+  if (!entries || !jobs.data || !holidays.data || (jobs.data.length > 0 && !rates.data)) return undefined;
+  return estimateEntries(entries, jobs.data, rates.data ?? new Map(), holidays.data);
 }
 
 export function useArchiveJob() {

@@ -1,0 +1,97 @@
+import { estimateEntries, rateAt, totalIncome, type RateRule } from '../pay';
+import type { Job, WorkEntry } from '../work';
+
+const d = (y: number, m: number, day: number, h = 0, min = 0) => new Date(y, m - 1, day, h, min);
+
+const cafe: Job = {
+  id: 'cafe',
+  householdId: 'h',
+  memberId: 'm',
+  name: 'Cafe',
+  kind: 'employer',
+  payType: 'hourly',
+  baseRate: 30,
+  currency: 'AUD',
+  payCycle: 'weekly',
+  payCycleAnchor: null,
+  colour: '#0F766E',
+};
+const site: Job = { ...cafe, id: 'site', name: 'Site', kind: 'client', payType: 'fixed_per_job', baseRate: 320 };
+
+const rules: RateRule[] = [
+  { kind: 'saturday', multiplier: 1.25, fixedRate: null },
+  { kind: 'sunday', multiplier: 1.5, fixedRate: null },
+  { kind: 'public_holiday', multiplier: 2.25, fixedRate: null },
+  { kind: 'night', multiplier: 1.15, fixedRate: null, nightStart: '22:00', nightEnd: '06:00' },
+  { kind: 'overtime', multiplier: 1.5, fixedRate: null, overtimeAfterHours: 8 },
+];
+const holidays = new Set(['2026-12-25']);
+
+function entry(id: string, start: Date, end: Date, extra: Partial<WorkEntry> = {}): WorkEntry {
+  return {
+    id,
+    jobId: 'cafe',
+    memberId: 'm',
+    kind: 'shift',
+    startsAt: start.toISOString(),
+    endsAt: end.toISOString(),
+    breakMinutes: 0,
+    fixedAmount: null,
+    status: 'planned',
+    notes: null,
+    ...extra,
+  };
+}
+
+const byJob = new Map([['cafe', rules]]);
+
+describe('pay rates', () => {
+  it('uses the highest penalty that applies, not several stacked', () => {
+    expect(rateAt(d(2026, 12, 23, 12), cafe, rules, holidays)).toBe(30); // Wednesday
+    expect(rateAt(d(2026, 12, 26, 12), cafe, rules, holidays)).toBe(37.5); // Saturday
+    expect(rateAt(d(2026, 12, 27, 23), cafe, rules, holidays)).toBe(45); // Sunday night: Sunday beats night
+    expect(rateAt(d(2026, 12, 25, 12), cafe, rules, holidays)).toBe(67.5); // Christmas Day
+    expect(rateAt(d(2026, 12, 23, 23), cafe, rules, holidays)).toBeCloseTo(34.5); // weekday night
+  });
+});
+
+describe('estimates', () => {
+  it('pays a plain weekday shift less its unpaid break', () => {
+    const [pay] = estimateEntries([entry('a', d(2026, 12, 23, 9), d(2026, 12, 23, 13), { breakMinutes: 30 })], [cafe], byJob, holidays);
+    expect(pay.amount).toBe(105); // 3.5 h at $30
+  });
+
+  it('splits a shift that runs into the night', () => {
+    const [pay] = estimateEntries([entry('a', d(2026, 12, 23, 20), d(2026, 12, 23, 23))], [cafe], byJob, holidays);
+    expect(pay.amount).toBe(94.5); // 2 h at $30 + 1 h at $34.50
+  });
+
+  it('pays overtime past 8 hours in a day, across two shifts', () => {
+    const pays = estimateEntries(
+      [entry('a', d(2026, 12, 23, 6), d(2026, 12, 23, 12)), entry('b', d(2026, 12, 23, 13), d(2026, 12, 23, 17))],
+      [cafe],
+      byJob,
+      holidays,
+    );
+    expect(pays.map((p) => p.amount)).toEqual([180, 150]); // 6 h, then 2 h normal + 2 h at 1.5x
+  });
+
+  it('pays fixed-price and day-rate work at its amount', () => {
+    const [pay] = estimateEntries([entry('s', d(2026, 12, 23, 7), d(2026, 12, 23, 11), { jobId: 'site', fixedAmount: 400 })], [cafe, site], byJob, holidays);
+    expect(pay.amount).toBe(400);
+    const [fallback] = estimateEntries([entry('s', d(2026, 12, 23, 7), d(2026, 12, 23, 11), { jobId: 'site' })], [site], new Map(), holidays);
+    expect(fallback.amount).toBe(320);
+  });
+
+  it('totals income for a period, by job', () => {
+    const entries = [
+      entry('a', d(2026, 12, 23, 9), d(2026, 12, 23, 13)),
+      entry('s', d(2026, 12, 24, 7), d(2026, 12, 24, 11), { jobId: 'site' }),
+      entry('z', d(2026, 12, 30, 9), d(2026, 12, 30, 10)),
+    ];
+    const pays = estimateEntries(entries, [cafe, site], byJob, holidays);
+    const week = totalIncome(pays, entries, d(2026, 12, 21), d(2026, 12, 28));
+    expect(week.total).toBe(440);
+    expect(week.byJob.get('site')).toBe(320);
+  });
+});

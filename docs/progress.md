@@ -2,6 +2,18 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 23 Dec 2026: Income estimate
+
+**Done**
+- Hourly jobs take optional extra rates as multipliers: Saturday, Sunday, night (with its hours), public holiday and overtime after a number of hours a day.
+- `src/domain/pay.ts` estimates pay minute by minute at the highest rate that applies (penalties are not stacked), adds overtime past the daily limit, and spreads unpaid breaks evenly. Day-rate and fixed-price work pays its amount.
+- Work tab (Plus and above): estimates for each entry, today, this week and each job's pay period, labelled as estimates before tax. Free shows a Plus badge.
+- Tests: 67 Jest tests, including weekday, weekend, night, holiday and overtime cases.
+
+**Next**
+- Kids' schedules with helpers and routines for any dependent (M9, M10).
+- Load public holiday dates for each state into the `public_holidays` table; until then only the sample shows holiday rates.
+
 ## 23 Dec 2026: Jobs, work log and hours
 
 **Done**
