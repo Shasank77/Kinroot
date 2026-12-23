@@ -3,6 +3,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 
 import { useMyHousehold } from '@/data/hooks';
+import { useLiveHousehold } from '@/data/live';
 import { useAuth } from '@/lib/auth';
 
 import { useTheme } from '@/theme';
@@ -22,6 +23,7 @@ export default function TabLayout() {
   const { width } = useWindowDimensions();
   const { ready, session, sampleMode } = useAuth();
   const myHousehold = useMyHousehold();
+  useLiveHousehold(myHousehold.data?.household.id);
 
   // With a backend: sign in first, then create or join a household.
   if (!sampleMode) {

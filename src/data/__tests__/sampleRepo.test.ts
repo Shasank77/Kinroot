@@ -146,3 +146,20 @@ describe('sample family schedules', () => {
     expect((await repo.listRoutines('h1')).some((r) => r.id === routine.id)).toBe(false);
   });
 });
+
+describe('sample shopping list', () => {
+  it('adds, ticks, removes and clears items', async () => {
+    const repo = createSampleRepo();
+    const [list] = await repo.listShoppingLists('h1');
+    const added = await repo.addShoppingItem('h1', list.id, { name: ' Eggs ', quantity: '12', aisle: null }, 'm1');
+    expect(added).toMatchObject({ name: 'Eggs', quantity: '12', addedBy: 'm1', checkedAt: null });
+    await repo.setShoppingItemChecked(added.id, true, 'm2');
+    const ticked = (await repo.listShoppingItems(list.id)).find((i) => i.id === added.id);
+    expect(ticked?.checkedBy).toBe('m2');
+    await repo.clearCheckedItems(list.id);
+    expect((await repo.listShoppingItems(list.id)).some((i) => i.id === added.id)).toBe(false);
+    const before = (await repo.listShoppingItems(list.id)).length;
+    await repo.deleteShoppingItem('s1');
+    expect(await repo.listShoppingItems(list.id)).toHaveLength(before - 1);
+  });
+});

@@ -1,0 +1,40 @@
+import { groupForShopping, guessAisle, parseQuickAdd, type ShoppingItem } from '../shopping';
+
+function item(name: string, extra: Partial<ShoppingItem> = {}): ShoppingItem {
+  return { id: name, listId: 'l', name, quantity: null, aisle: null, addedBy: null, checkedAt: null, checkedBy: null, createdAt: '', ...extra };
+}
+
+describe('shopping list', () => {
+  it('guesses aisles from common names', () => {
+    expect(guessAisle('Full cream milk')).toBe('Dairy and eggs');
+    expect(guessAisle('Bananas')).toBe('Fruit and veg');
+    expect(guessAisle('Dog food')).toBe('Pet');
+    expect(guessAisle('Birthday candles')).toBe('Other');
+  });
+
+  it('reads quantities from quick add', () => {
+    expect(parseQuickAdd('2 milk')).toEqual({ name: 'milk', quantity: '2' });
+    expect(parseQuickAdd('500g mince')).toEqual({ name: 'mince', quantity: '500g' });
+    expect(parseQuickAdd('eggs x2')).toEqual({ name: 'eggs', quantity: '2' });
+    expect(parseQuickAdd('  bread  ')).toEqual({ name: 'bread', quantity: null });
+    expect(parseQuickAdd('   ')).toBeNull();
+  });
+
+  it('groups by aisle in store order, with ticked items last', () => {
+    const { toBuy, done } = groupForShopping([
+      item('Milk'),
+      item('Bananas'),
+      item('Candles'),
+      item('Apples'),
+      item('Bread', { checkedAt: '2026-12-23T01:00:00Z' }),
+      item('Tape', { aisle: 'Household' }),
+    ]);
+    expect(toBuy.map((g) => [g.aisle, g.items.map((i) => i.name)])).toEqual([
+      ['Fruit and veg', ['Apples', 'Bananas']],
+      ['Dairy and eggs', ['Milk']],
+      ['Household', ['Tape']],
+      ['Other', ['Candles']],
+    ]);
+    expect(done.map((i) => i.name)).toEqual(['Bread']);
+  });
+});

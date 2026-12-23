@@ -79,6 +79,7 @@ function RootNavigation() {
         <Stack.Screen name="activity/[id]" options={{ title: 'Activity' }} />
         <Stack.Screen name="routine/new" options={{ title: 'New routine', presentation: 'modal' }} />
         <Stack.Screen name="routine/[id]" options={{ title: 'Routine' }} />
+        <Stack.Screen name="shopping" options={{ title: 'Shopping list' }} />
       </Stack>
     </ThemeProvider>
   );

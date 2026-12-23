@@ -3,11 +3,22 @@ import { Pressable, View } from 'react-native';
 
 import { RoutineCard } from '@/components/family/RoutineCard';
 import { AppText, Avatar, Button, Card, Screen } from '@/components/ui';
-import { errorText, useActivities, useMembers, useMyHousehold, useRoutineChecks, useRoutines, useToggleCheck } from '@/data/hooks';
+import {
+  errorText,
+  useActivities,
+  useMembers,
+  useMyHousehold,
+  useRoutineChecks,
+  useRoutines,
+  useShoppingList,
+  useToggleCheck,
+  useUpcoming,
+} from '@/data/hooks';
 import { routinesForDay } from '@/domain/family';
 import { MEMBER_KINDS } from '@/domain/members';
 import { describeRule, parseRule, startOfDay } from '@/domain/recurrence';
-import { formatClock } from '@/domain/timeline';
+import { formatClock, formatDayLabel } from '@/domain/timeline';
+import { countdown } from '@/domain/upcoming';
 import { useTheme } from '@/theme';
 
 const kindLabel = new Map(MEMBER_KINDS.map((k) => [k.kind, k.label]));
@@ -25,6 +36,9 @@ export default function FamilyScreen() {
   const memberById = new Map((members.data ?? []).map((m) => [m.id, m]));
   const todays = routinesForDay(routines.data ?? [], today);
   const others = (routines.data ?? []).filter((r) => !todays.includes(r));
+  const shopping = useShoppingList();
+  const toBuy = (shopping.items ?? []).filter((i) => !i.checkedAt);
+  const soon = useUpcoming();
 
   return (
     <Screen title="Family" subtitle={mine ? mine.household.name : 'Schedules, routines, events and shopping'}>
@@ -117,13 +131,40 @@ export default function FamilyScreen() {
         ) : null}
       </Card>
 
-      <Card>
-        <AppText variant="subtitle">Shopping list</AppText>
-        <AppText muted>Milk, bread, dog food and 4 more items.</AppText>
-      </Card>
+      <Pressable accessibilityRole="button" accessibilityHint="Opens the shopping list" onPress={() => router.push('/shopping')}>
+        <Card>
+          <AppText variant="subtitle">Shopping list</AppText>
+          <AppText muted>
+            {shopping.isLoading
+              ? 'Loading…'
+              : toBuy.length === 0
+                ? 'Nothing to buy.'
+                : `${toBuy.slice(0, 3).map((i) => i.name).join(', ')}${toBuy.length > 3 ? ` and ${toBuy.length - 3} more` : ''}`}
+          </AppText>
+        </Card>
+      </Pressable>
       <Card>
         <AppText variant="subtitle">Coming up</AppText>
-        <AppText muted>Mia’s birthday on Saturday.</AppText>
+        {!soon ? <AppText muted>Loading…</AppText> : null}
+        {soon && soon.length === 0 ? (
+          <AppText muted>No birthdays or yearly events in the next 30 days. Add birthdays on each person’s details.</AppText>
+        ) : null}
+        {soon?.map((item) => (
+          <View key={item.key} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>
+            <View style={{ flex: 1 }}>
+              <AppText>
+                {item.title}
+                {item.age ? ` (${item.age})` : ''}
+              </AppText>
+              <AppText variant="caption" muted>
+                {formatDayLabel(item.date)}
+              </AppText>
+            </View>
+            <AppText variant="caption" colour={item.remindNow ? theme.colours.primary : theme.colours.textMuted}>
+              {countdown(item.daysAway)}
+            </AppText>
+          </View>
+        ))}
       </Card>
     </Screen>
   );

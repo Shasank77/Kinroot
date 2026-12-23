@@ -2,6 +2,18 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 23 Dec 2026: Birthdays, shopping list and live sync
+
+**Done**
+- Birthdays and yearly events (M11): the Family tab's Coming up card lists the next 30 days with ages and a countdown, highlighted from a week ahead (or each event's own reminder setting). Birthdays come from members' details and from birthday events.
+- Shared shopping list (M12): type "2 milk" or "eggs x2" to add with a quantity; items group by aisle in store order (guessed from the name); tick items into the trolley, see who added each one, remove items, and clear ticked items.
+- Live sync (part of F8): `src/data/live.ts` subscribes to Supabase Realtime for the household and reloads the matching screens when anyone changes shopping, routines, ticks, events, activities, members or work times.
+- Tests: 82 Jest tests.
+
+**Next**
+- Morning brief (M4), with push notifications (F9) so helpers and birthdays get reminders.
+- Offline mode and conflict rules for live sync (rest of F8).
+
 ## 23 Dec 2026: Kids' schedules and routines
 
 **Done**

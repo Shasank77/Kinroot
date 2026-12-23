@@ -3,6 +3,7 @@ import type { Activity, ActivityInput, Routine, RoutineCheck, RoutineInput } fro
 import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
+import type { ShoppingItem, ShoppingList } from '@/domain/shopping';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
@@ -100,6 +101,19 @@ export interface HouseholdRepo {
   deleteRoutine(id: string): Promise<void>;
   listRoutineChecks(householdId: string, onDate: string): Promise<RoutineCheck[]>;
   setRoutineCheck(householdId: string, itemId: string, onDate: string, done: boolean, doneBy: string | null): Promise<void>;
+
+  listShoppingLists(householdId: string): Promise<ShoppingList[]>;
+  listShoppingItems(listId: string): Promise<ShoppingItem[]>;
+  addShoppingItem(
+    householdId: string,
+    listId: string,
+    input: { name: string; quantity: string | null; aisle: string | null },
+    addedBy: string | null,
+  ): Promise<ShoppingItem>;
+  setShoppingItemChecked(id: string, checked: boolean, by: string | null): Promise<void>;
+  deleteShoppingItem(id: string): Promise<void>;
+  /** Removes every ticked item from a list. */
+  clearCheckedItems(listId: string): Promise<void>;
 }
 
 /** A problem worth showing to the person, in plain words. */
