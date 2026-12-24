@@ -2,13 +2,14 @@
  * The morning brief: one short read about the day ahead. Free gets the
  * essentials; Plus and Pro get the full brief with who is helping whom,
  * income so far, the week's birthdays and the shopping list. The same brief
- * can be read for any other day, or for a whole week.
+ * can be read for any other day, or for a whole week. It is personal: what
+ * the person does or helps with, and what is for the whole household.
  */
 import { sortItems, type Routine } from './family';
 import type { FeatureTier } from './plans';
-import { joinNames, type BriefTask, type FamilyTask } from './tasks';
+import { joinNames, type BriefTask } from './tasks';
 import { formatTime } from './time';
-import { formatClock, timeOnDay, type TimelineItem } from './timeline';
+import { formatClock, isMine, timeOnDay, type TimelineItem } from './timeline';
 import { countdown, type UpcomingItem } from './upcoming';
 import type { Job, WorkEntry } from './work';
 
@@ -24,8 +25,6 @@ export interface BriefInput {
   routines: Routine[];
   /** My open tasks to show on this day (see tasksForBrief). */
   tasks: BriefTask[];
-  /** Open tasks due this day that are only for other people. Left out of the phone notifications. */
-  othersTasks?: FamilyTask[];
   /** My own work entries starting this day. */
   myWork: WorkEntry[];
   jobs: Job[];
@@ -59,7 +58,7 @@ const SHORT_ORDER: string[] = [HEADINGS.tasks, HEADINGS.helping, HEADINGS.birthd
  * The brief cut down to a few lines: tasks, then who to help, then
  * birthdays. With none of those, it has some of whatever the day holds.
  * A week keeps some of every kind, so a run of shifts can't push out the
- * family's plans.
+ * other plans.
  */
 export function shortenBrief(brief: Brief, view: 'day' | 'week' = 'day'): { sections: BriefSection[]; hidden: number } {
   const maxLines = view === 'week' ? 8 : 4;
@@ -123,7 +122,7 @@ interface DayEntries {
   tasks: Entry[];
   phone: Entry[];
   workouts: Entry[];
-  family: Entry[];
+  plans: Entry[];
   helping: Entry[];
   birthdays: Entry[];
 }
@@ -182,17 +181,12 @@ function dayEntries(input: BriefInput): DayEntries {
     tasks,
     phone: input.items.filter((i) => i.kind === 'phone').map((i) => entry(i)),
     workouts: full ? input.items.filter((i) => i.kind === 'workout').map((i) => entry(i)) : [],
-    family: [
-      ...input.items
-        .filter((i) => i.kind === 'event' || i.kind === 'activity')
-        .map((i) => entry(i, full && i.kind === 'activity' && i.helperId ? `${i.title} (${name(i.helperId)} helps)` : i.title)),
-      ...(input.othersTasks ?? []).map((task) => ({
-        id: `task:${task.id}`,
-        time: task.dueTime ? formatTime(task.dueTime) : null,
-        text: `${task.title} (${joinNames(task.memberIds.map(name))})`,
-        allDay: false,
-      })),
-    ],
+    // Mine and the whole household's. Other people's plans are only in the list under the brief.
+    plans: input.items
+      .filter((i) => (i.kind === 'event' || i.kind === 'activity') && isMine(i, input.meId))
+      // The full brief has these under "You are helping with".
+      .filter((i) => !(full && i.kind === 'activity' && i.helperId === input.meId))
+      .map((i) => entry(i, full && i.kind === 'activity' && i.helperId ? `${i.title} (${name(i.helperId)} helps)` : i.title)),
     helping: full ? helping : [],
     birthdays: input.items.filter((i) => i.kind === 'birthday').map((i) => entry(i)),
   };
@@ -200,12 +194,12 @@ function dayEntries(input: BriefInput): DayEntries {
 
 const dayLine = (e: Entry) => (e.time ? `${e.time}: ${e.text}` : e.text);
 
-function countParts(work: number, tasks: number, phone: number, family: number): string[] {
+function countParts(work: number, tasks: number, phone: number, plans: number): string[] {
   const parts: string[] = [];
   if (work) parts.push(plural(work, 'work entry', 'work entries'));
   if (tasks) parts.push(plural(tasks, 'task'));
   if (phone) parts.push(plural(phone, 'calendar event'));
-  if (family) parts.push(plural(family, 'household plan'));
+  if (plans) parts.push(plural(plans, 'plan'));
   return parts;
 }
 
@@ -228,14 +222,14 @@ function extraSections(input: Pick<BriefInput, 'tier' | 'incomeThisPeriod' | 'in
 export function buildBrief(input: BriefInput): Brief {
   const full = input.tier !== 'free';
   const onTheDay = input.readOnTheDay ?? true;
-  const { work, tasks, phone, workouts, family, helping, birthdays } = dayEntries(input);
+  const { work, tasks, phone, workouts, plans, helping, birthdays } = dayEntries(input);
   const sections: BriefSection[] = [];
 
   if (work.length) sections.push({ heading: 'Your work', lines: work.map(dayLine) });
   if (tasks.length) sections.push({ heading: HEADINGS.tasks, lines: tasks.map(dayLine) });
   if (phone.length) sections.push({ heading: 'Your calendar', lines: phone.map(dayLine) });
   if (workouts.length) sections.push({ heading: 'Your workouts', lines: workouts.map(dayLine) });
-  if (family.length) sections.push({ heading: onTheDay ? 'Household today' : 'Household plans', lines: family.map(dayLine) });
+  if (plans.length) sections.push({ heading: 'Your plans', lines: plans.map(dayLine) });
   if (helping.length) sections.push({ heading: HEADINGS.helping, lines: helping.map(dayLine) });
 
   const soon = full && onTheDay ? input.upcoming.filter((u) => u.daysAway > 0 && u.daysAway <= 7) : [];
@@ -250,13 +244,13 @@ export function buildBrief(input: BriefInput): Brief {
   }
   sections.push(...extraSections(input));
 
-  const parts = countParts(work.length, tasks.length, phone.length, family.length);
+  const parts = countParts(work.length, tasks.length, phone.length, plans.length);
   if (workouts.length) parts.push(plural(workouts.length, 'workout'));
   if (helping.length) parts.push(`helping with ${helping.length}`);
   if (birthdays.length) parts.push(`${withoutAge(birthdays[0].text)}${onTheDay ? ' today' : ''}`);
   else if (soon[0]) parts.push(`${soon[0].title} ${countdown(soon[0].daysAway).toLowerCase()}`);
 
-  const headline = parts.length ? capitalise(parts.join(', ')) : 'A clear day. Nothing planned yet.';
+  const headline = parts.length ? capitalise(parts.join(', ')) : 'A clear day for you. Nothing planned yet.';
   return { headline, sections };
 }
 
@@ -312,7 +306,7 @@ export function buildWeekBrief(days: { date: Date; input: BriefInput }[]): Brief
   const tasks = collect('tasks');
   const phone = collect('phone');
   const workouts = collect('workouts');
-  const family = collect('family');
+  const plans = collect('plans');
   const helping = collect('helping');
   const birthdays = collect('birthdays');
 
@@ -321,20 +315,20 @@ export function buildWeekBrief(days: { date: Date; input: BriefInput }[]): Brief
     { heading: HEADINGS.tasks, lines: tasks.lines },
     { heading: 'Your calendar', lines: phone.lines },
     { heading: 'Your workouts', lines: workouts.lines },
-    { heading: 'Household plans', lines: family.lines },
+    { heading: 'Your plans', lines: plans.lines },
     { heading: HEADINGS.helping, lines: helping.lines },
     { heading: HEADINGS.birthdays, lines: birthdays.lines },
     ...days.flatMap((d) => extraSections(d.input)),
   ].filter((section) => section.lines.length > 0);
 
-  const parts = countParts(work.count, tasks.count, phone.count, family.count);
+  const parts = countParts(work.count, tasks.count, phone.count, plans.count);
   if (workouts.count) parts.push(plural(workouts.count, 'workout'));
   if (helping.lines.length) parts.push(`helping with ${helping.lines.length}`);
   const firstBirthday = entries.flatMap((day) => day.birthdays)[0];
   if (birthdays.count > 1) parts.push(plural(birthdays.count, 'birthday'));
   else if (firstBirthday) parts.push(withoutAge(firstBirthday.text));
 
-  const headline = parts.length ? capitalise(parts.join(', ')) : 'A clear week. Nothing planned yet.';
+  const headline = parts.length ? capitalise(parts.join(', ')) : 'A clear week for you. Nothing planned yet.';
   return { headline, sections };
 }
 
