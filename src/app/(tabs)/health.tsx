@@ -5,16 +5,14 @@ import { PhoneHealthCard } from '@/components/health/PhoneHealthCard';
 import { SleepCard } from '@/components/health/SleepCard';
 import { TodayCard } from '@/components/health/TodayCard';
 import { GapsCard, WeekCard } from '@/components/health/WorkoutsCards';
-import { AppText, Screen } from '@/components/ui';
+import { AppText, ErrorText, Screen } from '@/components/ui';
 import { useHealthSettings } from '@/data/health';
 import { errorText, useMyHousehold } from '@/data/hooks';
 import { startOfDay } from '@/domain/recurrence';
 import { useNow } from '@/lib/useNow';
-import { useTheme } from '@/theme';
 
 /** My Health for adults, private to each of them, and family challenges for everyone. */
 export default function HealthScreen() {
-  const theme = useTheme();
   const now = useNow();
   const me = useMyHousehold().data?.me;
   const settings = useHealthSettings();
@@ -40,7 +38,7 @@ export default function HealthScreen() {
           <ChallengesCards now={now} />
         </>
       ) : settings.error ? (
-        <AppText colour={theme.colours.danger}>{errorText(settings.error)}</AppText>
+        <ErrorText variant="body">{errorText(settings.error)}</ErrorText>
       ) : (
         <AppText muted>Loading…</AppText>
       )}

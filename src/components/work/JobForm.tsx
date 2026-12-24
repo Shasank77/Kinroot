@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, ColourPicker, DateField, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ColourPicker, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
 import { currencySymbol } from '@/domain/moneySettings';
 import { PAY_TYPE_LABELS, type PayType } from '@/domain/work';
 import {
@@ -12,6 +12,7 @@ import {
   type RatesDraft,
   type RatesDraftErrors,
 } from '@/domain/workInput';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 interface JobFormProps {
@@ -33,6 +34,7 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
   const theme = useTheme();
   const [draft, setDraft] = useState<JobDraft>(initial);
   const [rates, setRates] = useState<RatesDraft>(initialRates);
+  useUnsavedGuard([draft, rates]);
   const [errors, setErrors] = useState<JobDraftErrors>({});
   const [rateErrors, setRateErrors] = useState<RatesDraftErrors>({});
   const update = (patch: Partial<JobDraft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -126,9 +128,9 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
       />
       <ColourPicker value={draft.colour} onChange={(colour) => update({ colour })} />
       {serverError ? (
-        <AppText variant="caption" colour={theme.colours.danger}>
+        <ErrorText>
           {serverError}
-        </AppText>
+        </ErrorText>
       ) : null}
       <Button
         label={submitLabel}

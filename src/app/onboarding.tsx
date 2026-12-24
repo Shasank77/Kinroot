@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { LoadFailed } from '@/components/LoadFailed';
-import { AppText, Button, Card, ChoiceChips, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
 import { errorText, useAcceptEmailInvite, useCreateHousehold, useJoinHousehold, useMyHousehold, useMyInvites } from '@/data/hooks';
 import { ACCESS_LEVELS } from '@/domain/access';
 import { AU_STATES, isValidInviteCode, validateName } from '@/domain/memberInput';
@@ -147,9 +147,9 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
           </>
         )}
         {error ? (
-          <AppText variant="caption" colour={theme.colours.danger}>
+          <ErrorText>
             {error}
-          </AppText>
+          </ErrorText>
         ) : null}
       </Card>
       {!sampleMode ? (

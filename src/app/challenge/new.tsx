@@ -1,10 +1,9 @@
-import { router } from 'expo-router';
-
 import { ChallengeForm } from '@/components/challenges/ChallengeForm';
 import { AppText, Screen } from '@/components/ui';
 import { useSaveChallenge } from '@/data/challenges';
 import { errorText, useMembers } from '@/data/hooks';
 import { challengers, newChallengeDraft } from '@/domain/challenges';
+import { finishForm } from '@/lib/leaveForm';
 
 export default function NewChallengeScreen() {
   const members = useMembers().data;
@@ -17,7 +16,7 @@ export default function NewChallengeScreen() {
           submitLabel="Start challenge"
           busy={save.isPending}
           serverError={errorText(save.error)}
-          onSubmit={(input) => save.mutate({ input }, { onSuccess: () => router.back() })}
+          onSubmit={(input) => save.mutate({ input }, { onSuccess: () => finishForm('Challenge started') })}
         />
       ) : (
         <AppText muted>Loading…</AppText>

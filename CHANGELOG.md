@@ -8,6 +8,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - App foundation, pull request #1 (23 Dec 2026).
 
 ### Fixed
+- Moving the start of an event or activity moves its end too, so an evening event no longer ends the next morning. The form says when a plan ends the next day (24 Dec 2026).
+- Leaving a form with unsaved changes asks first (24 Dec 2026).
+- Screen readers hear error messages when they appear, and on the web the Space key chooses options and ticks boxes (24 Dec 2026).
 - Dark mode is readable: chosen options, primary buttons and red buttons have enough contrast, and initials turn dark on light colours in both modes (24 Dec 2026).
 - On the web, screen readers hear which option is chosen and which item is ticked (24 Dec 2026).
 - The tab bar labels are no longer cut off at the bottom (24 Dec 2026).
@@ -28,6 +31,8 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
 
 ### Changed
+- Saving, adding or deleting something shows a short message, such as "Task given to Priya" (24 Dec 2026).
+- The shopping list stays ready for the next item after you add one, and offers to raise the number when the item is already there (24 Dec 2026).
 - Dates and times are chosen from a picker, in your phone's or browser's own format, instead of typed as YYYY-MM-DD and 24-hour times. Needs a new phone build (24 Dec 2026).
 - Today is shorter: the brief shows its first four lines with a Show all button, the dates and the Day and Week switch share one row, and the people filter stays on one row (24 Dec 2026).
 - The welcome page shows a picture of Today and what Kinroot does, and Create an account is the main button (24 Dec 2026).

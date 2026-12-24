@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { ErrorText } from './ErrorText';
 
 export interface DateFieldProps {
   label: string;
@@ -35,11 +36,13 @@ interface FieldFrameProps {
   error?: string;
   hint?: string;
   onClear?: () => void;
+  /** Lets the field point at the message under it. */
+  noteId?: string;
   children: ReactNode;
 }
 
 /** The label, clear button and message around a date or time field. */
-export function FieldFrame({ label, detail, error, hint, onClear, children }: FieldFrameProps) {
+export function FieldFrame({ label, detail, error, hint, onClear, noteId, children }: FieldFrameProps) {
   const theme = useTheme();
   return (
     <View style={{ gap: theme.spacing.xs }}>
@@ -59,11 +62,11 @@ export function FieldFrame({ label, detail, error, hint, onClear, children }: Fi
       </View>
       {children}
       {error ? (
-        <AppText variant="caption" colour={theme.colours.danger}>
+        <ErrorText nativeID={noteId}>
           {error}
-        </AppText>
+        </ErrorText>
       ) : hint ? (
-        <AppText variant="caption" muted>
+        <AppText nativeID={noteId} variant="caption" muted>
           {hint}
         </AppText>
       ) : null}

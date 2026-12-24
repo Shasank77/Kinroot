@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, DateField, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
 import { validateWorkoutDraft, WORKOUT_IDEAS, type WorkoutDraft, type WorkoutDraftErrors } from '@/domain/workoutInput';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 interface WorkoutFormProps {
@@ -16,6 +17,7 @@ interface WorkoutFormProps {
 export function WorkoutForm({ initial, submitLabel, busy, serverError, onSubmit }: WorkoutFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState(initial);
+  useUnsavedGuard(draft);
   const [errors, setErrors] = useState<WorkoutDraftErrors>({});
   const update = (patch: Partial<WorkoutDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -63,9 +65,9 @@ export function WorkoutForm({ initial, submitLabel, busy, serverError, onSubmit 
         />
       </View>
       {serverError ? (
-        <AppText variant="caption" colour={theme.colours.danger}>
+        <ErrorText>
           {serverError}
-        </AppText>
+        </ErrorText>
       ) : null}
       <Button
         label={submitLabel}

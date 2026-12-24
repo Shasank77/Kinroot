@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Pressable, View, type TextInput } from 'react-native';
 
-import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Screen, TextField } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useShoppingActions, useShoppingList } from '@/data/hooks';
 import { can } from '@/domain/access';
-import { groupForShopping, parseQuickAdd, type ShoppingItem } from '@/domain/shopping';
+import { findOnList, groupForShopping, parseQuickAdd, type ShoppingItem } from '@/domain/shopping';
 import { useTheme } from '@/theme';
 
 export default function ShoppingScreen() {
@@ -17,12 +17,32 @@ export default function ShoppingScreen() {
   const [text, setText] = useState('');
   const grouped = groupForShopping(items ?? []);
 
+  const box = useRef<ComponentRef<typeof TextInput>>(null);
+  /** Asking whether to raise the number, because the item is already on the list. */
+  const [asking, setAsking] = useState(false);
+  const parsed = parseQuickAdd(text);
+  // An item still waiting to save can't be changed yet.
+  const match = parsed ? findOnList((items ?? []).filter((i) => !i.id.startsWith('pending-')), parsed) : null;
+  const already = asking ? match : null;
+
+  const change = (next: string) => {
+    setText(next);
+    setAsking(false);
+  };
+  const clear = () => {
+    change('');
+    box.current?.focus();
+  };
   const submit = () => {
-    const parsed = parseQuickAdd(text);
+    if (!parsed || !list) return;
+    if (match) setAsking(true);
+    else add();
+  };
+  const add = () => {
     if (!parsed || !list) return;
     // Clear straight away: offline, the item waits to save but already shows in the list.
     actions.add.mutate({ ...parsed, aisle: null });
-    setText('');
+    clear();
   };
 
   const row = (item: ShoppingItem) => {
@@ -94,21 +114,39 @@ export default function ShoppingScreen() {
           <TextField
             label="Add an item"
             value={text}
-            onChangeText={setText}
+            onChangeText={change}
+            ref={box}
+            blurOnSubmit={false}
             placeholder="2 milk"
             returnKeyType="done"
             onSubmitEditing={submit}
             hint="Start with a number for the quantity, for example 6 bananas."
           />
-          <Button label="Add" disabled={!text.trim() || !list} loading={actions.add.isPending} onPress={submit} />
-          {actions.add.error || actions.toggle.error || error ? (
-            <AppText variant="caption" colour={theme.colours.danger}>
-              {errorText(actions.add.error ?? actions.toggle.error ?? error)}
-            </AppText>
+          {already ? (
+            <>
+              <AppText role="alert">
+                {already.item.name} is already on the list ({already.item.quantity ?? 1}).
+              </AppText>
+              <Button
+                label={`Make it ${already.total}`}
+                onPress={() => {
+                  actions.setQuantity.mutate({ id: already.item.id, quantity: already.total });
+                  clear();
+                }}
+              />
+              <Button label="Add it separately" variant="secondary" onPress={add} />
+            </>
+          ) : (
+            <Button label="Add" disabled={!parsed || !list} onPress={submit} />
+          )}
+          {actions.add.error || actions.setQuantity.error || actions.toggle.error || error ? (
+            <ErrorText>
+              {errorText(actions.add.error ?? actions.setQuantity.error ?? actions.toggle.error ?? error)}
+            </ErrorText>
           ) : null}
         </Card>
       ) : error ? (
-        <AppText colour={theme.colours.danger}>{errorText(error)}</AppText>
+        <ErrorText variant="body">{errorText(error)}</ErrorText>
       ) : null}
 
       {isLoading ? <AppText muted>Loading…</AppText> : null}

@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 import { parseDate } from '@/domain/eventInput';
 import { parseTime } from '@/domain/time';
 import { formatLongDate } from '@/domain/timeline';
@@ -7,23 +9,26 @@ import { FieldFrame, type DateFieldProps, type TimeFieldProps } from './FieldFra
 
 /** The browser's own date field: type it in the local order, or pick from its calendar. */
 export function DateField({ value, onChange, max, optional, ...frame }: DateFieldProps) {
+  const noteId = useId();
   const picked = parseDate(value);
   return (
     <FieldFrame
       {...frame}
+      noteId={noteId}
       detail={picked ? formatLongDate(picked) : undefined}
       onClear={optional && value ? () => onChange('') : undefined}>
       {/* Half-typed years such as 0002 stay as they are, or the field would empty itself mid-typing. */}
-      <BrowserField type="date" label={frame.label} error={frame.error} value={value} max={max ?? '9999-12-31'} onChange={onChange} />
+      <BrowserField type="date" label={frame.label} error={frame.error} noteId={frame.error || frame.hint ? noteId : undefined} value={value} max={max ?? '9999-12-31'} onChange={onChange} />
     </FieldFrame>
   );
 }
 
 /** The browser's own time field. */
 export function TimeField({ value, onChange, optional, ...frame }: TimeFieldProps) {
+  const noteId = useId();
   return (
-    <FieldFrame {...frame} onClear={optional && value ? () => onChange('') : undefined}>
-      <BrowserField type="time" label={frame.label} error={frame.error} value={parseTime(value) ?? ''} onChange={onChange} />
+    <FieldFrame {...frame} noteId={noteId} onClear={optional && value ? () => onChange('') : undefined}>
+      <BrowserField type="time" label={frame.label} error={frame.error} noteId={frame.error || frame.hint ? noteId : undefined} value={parseTime(value) ?? ''} onChange={onChange} />
     </FieldFrame>
   );
 }
@@ -34,15 +39,17 @@ interface BrowserFieldProps {
   value: string;
   max?: string;
   error?: string;
+  noteId?: string;
   onChange(value: string): void;
 }
 
-function BrowserField({ type, label, value, max, error, onChange }: BrowserFieldProps) {
+function BrowserField({ type, label, value, max, error, noteId, onChange }: BrowserFieldProps) {
   const theme = useTheme();
   return (
     <input
       type={type}
       aria-label={label}
+      aria-describedby={noteId}
       aria-invalid={!!error}
       value={value}
       max={max}

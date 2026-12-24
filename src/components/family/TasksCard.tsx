@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { AppText, AvatarStack, Button, Card, CheckBox } from '@/components/ui';
+import { AppText, AvatarStack, Button, Card, CheckBox, ErrorText } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useTasks, useToggleTask } from '@/data/hooks';
 import type { Member } from '@/data/types';
 import { canEditTask, canEditTasks, canTickTask, describeDue, isOverdue, joinNames, sortTasks, type FamilyTask } from '@/domain/tasks';
@@ -10,7 +10,6 @@ import { useTheme } from '@/theme';
 
 /** The household's tasks, with who each one is for. */
 export function TasksCard() {
-  const theme = useTheme();
   const me = useMyHousehold().data?.me;
   const members = useMembers().data ?? [];
   const tasks = useTasks();
@@ -22,7 +21,7 @@ export function TasksCard() {
     <Card>
       <AppText variant="subtitle">Tasks</AppText>
       {tasks.isLoading ? <AppText muted>Loading…</AppText> : null}
-      {problem ? <AppText colour={theme.colours.danger}>{errorText(problem)}</AppText> : null}
+      {problem ? <ErrorText variant="body">{errorText(problem)}</ErrorText> : null}
       {tasks.data?.length === 0 ? (
         <AppText muted>
           {canEditTasks(me) ? 'Give a job to one or more people. They’re notified, and it shows in their brief.' : 'No tasks right now.'}

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, MemberChips, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { validateRoutine, WEEKDAYS, type RoutineDraftItem } from '@/domain/family';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 export interface RoutineDraft {
@@ -27,6 +28,7 @@ const ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
 export function RoutineForm({ initial, members, submitLabel, busy, serverError, onSubmit }: RoutineFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState<RoutineDraft>(initial);
+  useUnsavedGuard(draft);
   const [error, setError] = useState<string>();
   const helpers = members.filter((m) => m.kind === 'adult' || m.kind === 'teen');
   const setItem = (index: number, patch: Partial<RoutineDraftItem>) =>
@@ -101,7 +103,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
         variant="secondary"
         onPress={() => setDraft((d) => ({ ...d, items: [...d.items, { atTime: '', title: '', helperMemberId: null }] }))}
       />
-      {error || serverError ? <AppText variant="caption" colour={theme.colours.danger}>{error ?? serverError}</AppText> : null}
+      {error || serverError ? <ErrorText>{error ?? serverError}</ErrorText> : null}
       <Button
         label={submitLabel}
         loading={busy}

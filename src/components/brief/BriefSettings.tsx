@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText, TimeField } from '@/components/ui';
 import { errorText, useUpdateMember } from '@/data/hooks';
 import type { Member } from '@/data/types';
 import { formatTime, parseTime } from '@/domain/time';
@@ -85,7 +85,7 @@ export function BriefSettings({ me }: { me: Member }) {
           {note}
         </AppText>
       ) : null}
-      {update.error ? <AppText colour={theme.colours.danger}>{errorText(update.error)}</AppText> : null}
+      {update.error ? <ErrorText variant="body">{errorText(update.error)}</ErrorText> : null}
       <Button label="Save brief settings" onPress={save} loading={update.isPending} />
       {saved ? (
         <AppText variant="caption" colour={theme.colours.primary}>

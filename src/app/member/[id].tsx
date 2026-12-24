@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { MemberForm } from '@/components/members/MemberForm';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import {
   errorText,
   useMembers,
@@ -11,6 +11,7 @@ import {
 } from '@/data/hooks';
 import { can, isPrimaryHolder } from '@/domain/access';
 import { confirm } from '@/lib/confirm';
+import { finishForm } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 export default function EditMemberScreen() {
@@ -56,7 +57,7 @@ export default function EditMemberScreen() {
                 id: member.id,
                 patch: { name: draft.name, kind: draft.kind, colour: draft.colour, birthday: draft.birthday || null },
               },
-              { onSuccess: () => router.back() },
+              { onSuccess: () => finishForm(`${draft.name} saved`) },
             )
           }
         />
@@ -89,9 +90,9 @@ export default function EditMemberScreen() {
         <Card style={{ gap: theme.spacing.sm }}>
           <AppText muted>Removing someone hides them and their schedules from the household.</AppText>
           {remove.error ? (
-            <AppText variant="caption" colour={theme.colours.danger}>
+            <ErrorText>
               {errorText(remove.error)}
-            </AppText>
+            </ErrorText>
           ) : null}
           <Button
             label={`Remove ${member.name}`}
@@ -99,7 +100,7 @@ export default function EditMemberScreen() {
             loading={remove.isPending}
             onPress={async () => {
               const ok = await confirm(`Remove ${member.name}?`, 'They will no longer show in the household. Tasks given only to them are deleted.', 'Remove');
-              if (ok) remove.mutate(member.id, { onSuccess: () => router.back() });
+              if (ok) remove.mutate(member.id, { onSuccess: () => finishForm(`${member.name} removed`) });
             }}
           />
         </Card>

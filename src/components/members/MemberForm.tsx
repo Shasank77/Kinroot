@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, ColourPicker, DateField, TextField } from '@/components/ui';
+import { Button, Card, ChoiceChips, ColourPicker, DateField, ErrorText, TextField } from '@/components/ui';
 import { toDateText } from '@/domain/eventInput';
 import { validateDraft, type DraftErrors, type MemberDraft } from '@/domain/memberInput';
 import { MEMBER_KINDS, type MemberKind } from '@/domain/members';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 interface MemberFormProps {
@@ -20,6 +21,7 @@ interface MemberFormProps {
 export function MemberForm({ initial, kinds, submitLabel, busy, serverError, onSubmit }: MemberFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState<MemberDraft>(initial);
+  useUnsavedGuard(draft);
   const [errors, setErrors] = useState<DraftErrors>({});
   const update = (patch: Partial<MemberDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -46,9 +48,9 @@ export function MemberForm({ initial, kinds, submitLabel, busy, serverError, onS
       />
       <View style={{ gap: theme.spacing.sm }}>
         {serverError ? (
-          <AppText variant="caption" colour={theme.colours.danger}>
+          <ErrorText>
             {serverError}
-          </AppText>
+          </ErrorText>
         ) : null}
         <Button
           label={submitLabel}

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Share } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
 import { errorText, useCanInvite, useCreateInvite, useMyHousehold } from '@/data/hooks';
 import {
   ACCESS_LEVELS,
@@ -134,9 +134,9 @@ export default function InviteScreen() {
           />
         )}
         {invite.error ? (
-          <AppText variant="caption" colour={theme.colours.danger}>
+          <ErrorText>
             {errorText(invite.error)}
-          </AppText>
+          </ErrorText>
         ) : null}
       </Card>
     </Screen>

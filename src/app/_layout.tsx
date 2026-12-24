@@ -6,8 +6,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { NoticeBar } from '@/components/ui';
 import { RepoProvider } from '@/data/RepoProvider';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { useSpaceKey } from '@/lib/spaceKey';
 import { useTheme } from '@/theme';
 
 export { ErrorBoundary } from 'expo-router';
@@ -47,6 +49,7 @@ export default function RootLayout() {
 
 function RootNavigation() {
   const theme = useTheme();
+  useSpaceKey();
   const { session, exploring } = useAuth();
   const inside = !!session || exploring;
   const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -100,6 +103,7 @@ function RootNavigation() {
           <Stack.Screen name="plans" options={{ title: 'Plans' }} />
         </Stack.Protected>
       </Stack>
+      <NoticeBar />
     </ThemeProvider>
   );
 }

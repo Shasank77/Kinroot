@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { View } from 'react-native';
 
+import { TimeRangeFields } from '@/components/calendar/TimeRangeFields';
 import { PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, DateField, MemberChips, TextField, TimeField } from '@/components/ui';
+import { Button, Card, ChoiceChips, DateField, ErrorText, MemberChips, TextField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { validateActivityDraft, type ActivityDraft, type ActivityDraftErrors } from '@/domain/activityInput';
 import type { RepeatChoice } from '@/domain/eventInput';
 import type { ReminderSetting } from '@/domain/reminders';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 interface ActivityFormProps {
@@ -25,6 +26,7 @@ interface ActivityFormProps {
 export function ActivityForm({ isNew, initial, savedReminder, members, submitLabel, busy, serverError, onSubmit }: ActivityFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState<ActivityDraft>(initial);
+  useUnsavedGuard(draft);
   const [errors, setErrors] = useState<ActivityDraftErrors>({});
   const update = (patch: Partial<ActivityDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const reminder = usePlanReminder({
@@ -44,7 +46,7 @@ export function ActivityForm({ isNew, initial, savedReminder, members, submitLab
         mode="single"
         onChange={([memberId]) => update({ memberId: memberId ?? '', helperMemberId: draft.helperMemberId === memberId ? null : draft.helperMemberId })}
       />
-      {errors.memberId ? <AppText variant="caption" colour={theme.colours.danger}>{errors.memberId}</AppText> : null}
+      {errors.memberId ? <ErrorText>{errors.memberId}</ErrorText> : null}
       <TextField label="Activity" value={draft.title} onChangeText={(title) => update({ title })} placeholder="Swimming lesson" error={errors.title} />
       <TextField label="Place (optional)" value={draft.place} onChangeText={(place) => update({ place })} />
       <DateField
@@ -53,14 +55,7 @@ export function ActivityForm({ isNew, initial, savedReminder, members, submitLab
         onChange={(date) => update({ date })}
         error={errors.date}
       />
-      <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-        <View style={{ flex: 1 }}>
-          <TimeField label="Starts" value={draft.startTime} onChange={(startTime) => update({ startTime })} error={errors.startTime} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <TimeField label="Ends (optional)" optional value={draft.endTime} onChange={(endTime) => update({ endTime })} error={errors.endTime} hint="Earlier than the start means the next day." />
-        </View>
-      </View>
+      <TimeRangeFields startTime={draft.startTime} endTime={draft.endTime} errors={errors} onChange={update} />
       <ChoiceChips<RepeatChoice>
         label="Repeats"
         value={draft.repeat}
@@ -80,7 +75,7 @@ export function ActivityForm({ isNew, initial, savedReminder, members, submitLab
       />
       <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} placeholder="Bring goggles" />
       <PlanReminderPicker state={reminder} />
-      {serverError ? <AppText variant="caption" colour={theme.colours.danger}>{serverError}</AppText> : null}
+      {serverError ? <ErrorText>{serverError}</ErrorText> : null}
       <Button
         label={submitLabel}
         loading={busy}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, MemberChips, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText, MemberChips, TextField } from '@/components/ui';
 import { canShareMinutes, useAddChallengeMinutes } from '@/data/challenges';
 import { useHealthSettings, usePhoneHealthChoices, useSavePhoneHealthChoices } from '@/data/health';
 import { errorText, useMembers, useMyHousehold } from '@/data/hooks';
@@ -42,7 +42,7 @@ export function AddMinutesCard({ challenge, now }: { challenge: Challenge; now: 
       {days.length > 1 ? <ChoiceChips label="When" value={onDate} onChange={setPicked} options={days} /> : null}
       <ChoiceChips label="How long" value={minutes} onChange={setMinutes} options={QUICK} />
       <TextField label="Or type the minutes" value={minutes} onChangeText={setMinutes} keyboardType="number-pad" error={error} />
-      {add.error ? <AppText colour={theme.colours.danger}>{errorText(add.error)}</AppText> : null}
+      {add.error ? <ErrorText variant="body">{errorText(add.error)}</ErrorText> : null}
       <Button
         label="Add minutes"
         loading={add.isPending}

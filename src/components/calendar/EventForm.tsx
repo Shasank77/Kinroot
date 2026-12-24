@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
+import { TimeRangeFields } from '@/components/calendar/TimeRangeFields';
 import { PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, DateField, MemberChips, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, MemberChips, TextField } from '@/components/ui';
 import { validateEventDraft, type EventDraft, type EventDraftErrors, type RepeatChoice } from '@/domain/eventInput';
 import type { ReminderSetting } from '@/domain/reminders';
 import { isMine, type EventType } from '@/domain/timeline';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 interface EventFormProps {
@@ -39,6 +41,7 @@ const REPEATS: { value: RepeatChoice; label: string }[] = [
 export function EventForm({ isNew, initial, savedReminder, members, submitLabel, busy, serverError, onSubmit }: EventFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState<EventDraft>(initial);
+  useUnsavedGuard(draft);
   const [errors, setErrors] = useState<EventDraftErrors>({});
   const update = (patch: Partial<EventDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const reminder = usePlanReminder({
@@ -75,26 +78,7 @@ export function EventForm({ isNew, initial, savedReminder, members, submitLabel,
         />
       </View>
       {draft.allDay ? null : (
-        <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-          <View style={{ flex: 1 }}>
-            <TimeField
-              label="Starts"
-              value={draft.startTime}
-              onChange={(startTime) => update({ startTime })}
-              error={errors.startTime}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <TimeField
-              label="Ends (optional)"
-              optional
-              value={draft.endTime}
-              onChange={(endTime) => update({ endTime })}
-              error={errors.endTime}
-              hint="Earlier than the start means the next day."
-            />
-          </View>
-        </View>
+        <TimeRangeFields startTime={draft.startTime} endTime={draft.endTime} errors={errors} onChange={update} />
       )}
       <ChoiceChips label="Repeats" value={draft.repeat} onChange={(repeat) => update({ repeat })} options={REPEATS} />
       <MemberChips
@@ -121,9 +105,9 @@ export function EventForm({ isNew, initial, savedReminder, members, submitLabel,
         <PlanReminderPicker state={reminder} />
       )}
       {serverError ? (
-        <AppText variant="caption" colour={theme.colours.danger}>
+        <ErrorText>
           {serverError}
-        </AppText>
+        </ErrorText>
       ) : null}
       <Button
         label={submitLabel}

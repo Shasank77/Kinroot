@@ -1081,6 +1081,11 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (error) throw friendly(error);
     },
 
+    async setShoppingItemQuantity(id, quantity) {
+      const { error } = await client.from('shopping_items').update({ quantity }).eq('id', id);
+      if (error) throw friendly(error);
+    },
+
     async deleteShoppingItem(id) {
       const { error } = await client.from('shopping_items').delete().eq('id', id);
       if (error) throw friendly(error);

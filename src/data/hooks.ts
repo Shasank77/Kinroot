@@ -684,9 +684,20 @@ export function useShoppingActions(listId: string | undefined) {
     onError: (_e, _v, context) => client.setQueryData(key, context?.before),
     onSettled: refresh,
   });
+  const setQuantity = useMutation({
+    mutationFn: ({ id, quantity }: { id: string; quantity: string }) => repo.setShoppingItemQuantity(id, quantity),
+    onMutate: async ({ id, quantity }) => {
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<ShoppingItem[]>(key);
+      client.setQueryData<ShoppingItem[]>(key, (items) => items?.map((i) => (i.id === id ? { ...i, quantity } : i)));
+      return { before };
+    },
+    onError: (_e, _v, context) => client.setQueryData(key, context?.before),
+    onSettled: refresh,
+  });
   const remove = useMutation({ mutationFn: (id: string) => repo.deleteShoppingItem(id), onSuccess: refresh });
   const clear = useMutation({ mutationFn: () => repo.clearCheckedItems(listId!), onSuccess: refresh });
-  return { add, toggle, remove, clear };
+  return { add, toggle, setQuantity, remove, clear };
 }
 
 /** Birthdays and yearly events in the next 30 days. */

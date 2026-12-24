@@ -1,4 +1,4 @@
-import { AppText, Card, ChoiceChips } from '@/components/ui';
+import { AppText, Card, ChoiceChips, ErrorText } from '@/components/ui';
 import { errorText, useMoney, useSaveMoneySettings } from '@/data/hooks';
 import { COUNTRIES, countryCurrency, CURRENCIES, currencySymbol, OTHER_COUNTRY } from '@/domain/moneySettings';
 import { useTheme } from '@/theme';
@@ -34,7 +34,7 @@ export function LocationCard() {
         This changes the currency shown on your pay. Amounts you’ve entered aren’t converted. These choices are saved on this
         device.
       </AppText>
-      {save.error ? <AppText colour={theme.colours.danger}>{errorText(save.error)}</AppText> : null}
+      {save.error ? <ErrorText variant="body">{errorText(save.error)}</ErrorText> : null}
     </Card>
   );
 }

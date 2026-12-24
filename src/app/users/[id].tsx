@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, Screen } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText, Screen } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useSetMemberPermissions, useTransferPrimary } from '@/data/hooks';
 import {
   ACCESS_LEVELS,
@@ -77,9 +77,9 @@ export default function UserPermissionsScreen() {
           {canChange ? '' : ' Only the primary account holder can change this.'}
         </AppText>
         {save.error ? (
-          <AppText variant="caption" colour={theme.colours.danger}>
+          <ErrorText>
             {errorText(save.error)}
-          </AppText>
+          </ErrorText>
         ) : null}
       </Card>
 
@@ -133,9 +133,9 @@ export default function UserPermissionsScreen() {
             />
           ) : null}
           {transfer.error ? (
-            <AppText variant="caption" colour={theme.colours.danger}>
+            <ErrorText>
               {errorText(transfer.error)}
-            </AppText>
+            </ErrorText>
           ) : null}
         </Card>
       ) : null}

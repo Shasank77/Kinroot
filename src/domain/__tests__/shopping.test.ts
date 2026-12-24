@@ -1,4 +1,4 @@
-import { groupForShopping, guessAisle, parseQuickAdd, type ShoppingItem } from '../shopping';
+import { findOnList, groupForShopping, guessAisle, parseQuickAdd, type ShoppingItem } from '../shopping';
 
 function item(name: string, extra: Partial<ShoppingItem> = {}): ShoppingItem {
   return { id: name, listId: 'l', name, quantity: null, aisle: null, addedBy: null, checkedAt: null, checkedBy: null, createdAt: '', ...extra };
@@ -58,5 +58,15 @@ describe('shopping list', () => {
       ['Other', ['Candles']],
     ]);
     expect(done.map((i) => i.name)).toEqual(['Bread']);
+  });
+
+  it('finds an item that is already on the list and adds up the number', () => {
+    const items = [item('Milk', { quantity: '2' }), item('Bread'), item('Nappies', { quantity: '1 pack' }), item('Eggs', { checkedAt: 'x' })];
+    expect(findOnList(items, { name: ' milk', quantity: '2' })).toMatchObject({ item: { name: 'Milk' }, total: '4' });
+    expect(findOnList(items, { name: 'bread', quantity: null })?.total).toBe('2');
+    // Ticked off, not on the list, or not a plain number: add it as usual.
+    expect(findOnList(items, { name: 'Eggs', quantity: null })).toBeNull();
+    expect(findOnList(items, { name: 'Tea', quantity: null })).toBeNull();
+    expect(findOnList(items, { name: 'Nappies', quantity: null })).toBeNull();
   });
 });

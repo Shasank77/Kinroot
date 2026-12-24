@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, TierBadge, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText, TierBadge, TimeField } from '@/components/ui';
 import { useSaveHealthSettings, useSleepWindows } from '@/data/health';
 import { errorText, useMyPlan } from '@/data/hooks';
 import { describeWindow, formatLength, nextSleep, type HealthSettings } from '@/domain/health';
@@ -98,7 +98,7 @@ export function SleepCard({ now, settings }: { now: Date; settings: HealthSettin
           {parseTime(bedtime) === settings.bedtime ? null : (
             <Button label="Save bedtime" variant="secondary" loading={save.isPending} onPress={saveBedtime} />
           )}
-          {save.error ? <AppText colour={theme.colours.danger}>{errorText(save.error)}</AppText> : null}
+          {save.error ? <ErrorText variant="body">{errorText(save.error)}</ErrorText> : null}
         </>
       )}
     </Card>

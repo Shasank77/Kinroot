@@ -1,16 +1,14 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card } from '@/components/ui';
+import { AppText, Button, Card, ErrorText } from '@/components/ui';
 import { errorText, useAccountDeletionPreview, useDeleteMyAccount } from '@/data/hooks';
 import { deletionMessage } from '@/domain/account';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import { DELETE_ACCOUNT_URL, openPage } from '@/lib/links';
-import { useTheme } from '@/theme';
 
 /** Me tab: delete your account and data for good (needed for the app stores too). */
 export function DeleteAccountCard() {
-  const theme = useTheme();
   const { session, signOut } = useAuth();
   const [asked, setAsked] = useState(false);
   const preview = useAccountDeletionPreview(asked && !!session);
@@ -38,8 +36,8 @@ export function DeleteAccountCard() {
         If you’re the primary account holder, another adult takes over; if no other adult is left, the whole household is
         deleted.
       </AppText>
-      {remove.error ? <AppText colour={theme.colours.danger}>{errorText(remove.error)}</AppText> : null}
-      {preview.error ? <AppText colour={theme.colours.danger}>{errorText(preview.error)}</AppText> : null}
+      {remove.error ? <ErrorText variant="body">{errorText(remove.error)}</ErrorText> : null}
+      {preview.error ? <ErrorText variant="body">{errorText(preview.error)}</ErrorText> : null}
       <Button
         label="More about deleting your account"
         variant="secondary"

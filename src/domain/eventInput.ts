@@ -123,6 +123,18 @@ export function endFits(startTime: string, endTime: string): boolean {
   return length > 0 || (length < 0 && length + 24 * 60 <= MAX_OVERNIGHT_MINUTES);
 }
 
+export function endsNextDay(startTime: string, endTime: string): boolean {
+  return TIME.test(startTime) && TIME.test(endTime) && minutes(endTime) < minutes(startTime);
+}
+
+/** The new end time when the start moves, so the plan stays as long as it was. */
+export function moveEnd(oldStart: string, newStart: string, endTime: string): string {
+  if (![oldStart, newStart, endTime].every((time) => TIME.test(time))) return endTime;
+  const day = 24 * 60;
+  const end = (minutes(endTime) + minutes(newStart) - minutes(oldStart) + day) % day;
+  return `${pad(Math.floor(end / 60))}:${pad(end % 60)}`;
+}
+
 /** When a plan that starts on this day ends. */
 export function endAt(day: Date, startTime: string, endTime: string): Date {
   const nextDay = minutes(endTime) <= minutes(startTime);

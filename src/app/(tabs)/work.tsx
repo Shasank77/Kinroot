@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, Screen, TierBadge } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Screen, TierBadge } from '@/components/ui';
 import { NextUpCard } from '@/components/work/NextUpCard';
 import { TaxEstimate } from '@/components/work/TaxEstimateCard';
 import { errorText, useAddWork, useIncome, useJobs, useMoney, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
@@ -107,7 +107,7 @@ export default function WorkScreen() {
 
       <Card>
         <AppText variant="subtitle">Work log</AppText>
-        {work.error ? <AppText colour={theme.colours.danger}>{errorText(work.error)}</AppText> : null}
+        {work.error ? <ErrorText variant="body">{errorText(work.error)}</ErrorText> : null}
         {work.isLoading ? <AppText muted>Loading…</AppText> : null}
         {!work.isLoading && thisWeek.length === 0 ? <AppText muted>Nothing logged this week.</AppText> : null}
         {thisWeek.map((entry) => {
@@ -152,7 +152,7 @@ export default function WorkScreen() {
               onPress={() => add.mutate(copyEntriesForward(lastWeek))}
             />
           ) : null}
-          {add.error ? <AppText variant="caption" colour={theme.colours.danger}>{errorText(add.error)}</AppText> : null}
+          {add.error ? <ErrorText>{errorText(add.error)}</ErrorText> : null}
         </View>
       </Card>
 

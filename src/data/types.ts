@@ -220,6 +220,7 @@ export interface HouseholdRepo {
     addedBy: string | null,
   ): Promise<ShoppingItem>;
   setShoppingItemChecked(id: string, checked: boolean, by: string | null): Promise<void>;
+  setShoppingItemQuantity(id: string, quantity: string): Promise<void>;
   deleteShoppingItem(id: string): Promise<void>;
   /** Removes every ticked item from a list. */
   clearCheckedItems(listId: string): Promise<void>;

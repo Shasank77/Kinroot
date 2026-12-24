@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Card } from '@/components/ui';
+import { AppText, Card, ErrorText } from '@/components/ui';
 import { errorText, useJobs, useMyHousehold, useTimeline, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { formatTimeLeft, formatWhen, nextUp, type NextUpItem } from '@/domain/nextUp';
@@ -29,7 +29,7 @@ export function NextUpCard() {
     return (
       <Card>
         <AppText variant="subtitle">Next up</AppText>
-        {error ? <AppText colour={theme.colours.danger}>{errorText(error)}</AppText> : <AppText muted>Loading…</AppText>}
+        {error ? <ErrorText variant="body">{errorText(error)}</ErrorText> : <AppText muted>Loading…</AppText>}
       </Card>
     );
   }

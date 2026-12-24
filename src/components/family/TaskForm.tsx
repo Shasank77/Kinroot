@@ -1,10 +1,11 @@
 import { useState } from 'react';
 
 import { PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, DateField, MemberChips, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import type { ReminderSetting } from '@/domain/reminders';
 import { assignableMembers, noSignInNote, validateTaskDraft, type DueChoice, type TaskDraft, type TaskDraftErrors } from '@/domain/tasks';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 interface TaskFormProps {
@@ -25,6 +26,7 @@ interface TaskFormProps {
 export function TaskForm({ isNew, initial, savedReminder, members, canAssign, submitLabel, busy, serverError, onSubmit }: TaskFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState<TaskDraft>(initial);
+  useUnsavedGuard(draft);
   const [errors, setErrors] = useState<TaskDraftErrors>({});
   const update = (patch: Partial<TaskDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const reminder = usePlanReminder({
@@ -47,7 +49,7 @@ export function TaskForm({ isNew, initial, savedReminder, members, canAssign, su
           onChange={(memberIds) => update({ memberIds })}
         />
       ) : null}
-      {errors.memberIds ? <AppText variant="caption" colour={theme.colours.danger}>{errors.memberIds}</AppText> : null}
+      {errors.memberIds ? <ErrorText>{errors.memberIds}</ErrorText> : null}
       {canAssign && note ? <AppText variant="caption" muted>{note}</AppText> : null}
       <ChoiceChips<DueChoice>
         label="When"
@@ -85,7 +87,7 @@ export function TaskForm({ isNew, initial, savedReminder, members, canAssign, su
         </AppText>
       )}
       <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} maxLength={1000} placeholder="Order is under Sam" />
-      {serverError ? <AppText variant="caption" colour={theme.colours.danger}>{serverError}</AppText> : null}
+      {serverError ? <ErrorText>{serverError}</ErrorText> : null}
       <Button
         label={submitLabel}
         loading={busy}

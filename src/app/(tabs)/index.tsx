@@ -8,7 +8,7 @@ import { BriefCard } from '@/components/brief/BriefCard';
 import { TasksCard } from '@/components/family/TasksCard';
 import { NoticesCard } from '@/components/notices/NoticesCard';
 import { TimelineList } from '@/components/calendar/TimelineList';
-import { AppText, Button, Card, ChoiceChips, MemberChips, Screen } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText, MemberChips, Screen } from '@/components/ui';
 import { useBrief } from '@/data/brief';
 import { errorText, useMembers, useMyHousehold, useMyPlan, useTimeline } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
@@ -93,7 +93,7 @@ export default function TodayScreen() {
       ) : null}
 
       {timeline.error ? (
-        <AppText colour={theme.colours.danger}>{errorText(timeline.error)}</AppText>
+        <ErrorText variant="body">{errorText(timeline.error)}</ErrorText>
       ) : timeline.isLoading ? (
         <AppText muted>Loading…</AppText>
       ) : (
