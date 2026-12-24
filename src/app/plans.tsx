@@ -32,7 +32,7 @@ export default function PlansScreen() {
 
   const { subscription, subscribed, offerUntil } = status;
   // Paying isn't connected yet. When it is (RevenueCat, see docs/setup.md), start the purchase here instead.
-  const notOpenYet = `Subscriptions aren't open yet, so your plan hasn't changed and nothing was charged.${
+  const notOpenYet = `Subscriptions aren’t open yet, so your plan hasn’t changed and nothing was charged.${
     offerUntil ? ` You have every feature free until ${longDate(offerUntil)}.` : ''
   }`;
 

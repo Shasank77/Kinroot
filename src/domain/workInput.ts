@@ -81,7 +81,7 @@ export function jobToDraft(job: Job): JobDraft {
     kind: job.kind,
     workType: job.workType ?? null,
     payType: job.payType,
-    baseRate: job.baseRate ? String(job.baseRate) : '',
+    baseRate: job.baseRate ? amountText(job.baseRate) : '',
     payCycle: job.payCycle,
     payCycleAnchor: job.payCycleAnchor ?? '',
     colour: job.colour,
@@ -113,7 +113,7 @@ export function newWorkDraft(day: Date, job: Job | undefined): WorkDraft {
     startTime: '09:00',
     endTime: '17:00',
     breakMinutes: '0',
-    fixedAmount: job?.payType === 'fixed_per_job' && job.baseRate ? String(job.baseRate) : '',
+    fixedAmount: job?.payType === 'fixed_per_job' && job.baseRate ? amountText(job.baseRate) : '',
     done: false,
     notes: '',
   };
@@ -169,10 +169,15 @@ export function workToDraft(entry: WorkEntry): WorkDraft {
     startTime: hhmm(start),
     endTime: hhmm(end),
     breakMinutes: String(entry.breakMinutes),
-    fixedAmount: entry.fixedAmount === null ? '' : String(entry.fixedAmount),
+    fixedAmount: entry.fixedAmount === null ? '' : amountText(entry.fixedAmount),
     done: entry.status === 'done',
     notes: entry.notes ?? '',
   };
+}
+
+/** An amount as it starts in a field: 143.50, or 30 without cents. */
+export function amountText(amount: number): string {
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
 }
 
 export function parseMoney(text: string): number | null {

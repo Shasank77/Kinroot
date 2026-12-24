@@ -93,7 +93,7 @@ export default function FamilyScreen() {
           ))}
           {others.length > 0 ? (
             <AppText variant="caption" muted>
-              Not today: {others.map((r) => `${personById.get(r.memberId)?.name ?? 'Someone'}'s ${r.name.toLowerCase()}`).join(', ')}
+              Not today: {others.map((r) => `${personById.get(r.memberId)?.name ?? 'Someone'}’s ${r.name.toLowerCase()}`).join(', ')}
             </AppText>
           ) : null}
           {can(me, 'routines', 'edit') ? (

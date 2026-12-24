@@ -1,5 +1,6 @@
 import type { Job } from '../work';
 import {
+  amountText,
   EMPTY_RATES,
   formatMoney,
   ratesToRules,
@@ -132,4 +133,8 @@ describe('extra rates', () => {
     ]);
     expect(rulesToRates(rules)).toMatchObject({ saturday: '1.25', sunday: '1.5', night: '1.15', overtimeAfter: '7.6', publicHoliday: '' });
   });
+});
+
+it('starts an amount field with its cents, or none when it is whole', () => {
+  expect([143.5, 30, 12.75].map(amountText)).toEqual(['143.50', '30', '12.75']);
 });

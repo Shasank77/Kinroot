@@ -12,6 +12,8 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Security review before release: unused invites stop working when the person who made them is removed or their permissions change, the server alone picks invite codes (stronger ones) and their 7 days, and 10 wrong codes a day is the limit. Someone who was removed can't edit their old details, and their work times leave the timeline. Nobody else can delete a signed-in person's jobs and pay. The jobs limit also applies when an archived job is brought back. Signed-out visitors have no rights on any table. Android no longer copies the app's saved data to Google's backup, and signing out works offline (24 Dec 2026).
 
 ### Fixed
+- "Share invite" becomes "Copy invite" in browsers that can't open a share sheet, where the button did nothing (24 Dec 2026).
+- On the narrowest phones, all colours fit, start and end times aren't cut off, and "No limit" no longer runs together on Plans. Routine step times show in full on every phone (24 Dec 2026).
 - Publish web app moves the main web address to the new version again when Expo leaves it behind, and says so when the Supabase address has something extra on the end (24 Dec 2026).
 - You can delete your account from the set-up page too, for someone who left or was removed from their household (24 Dec 2026).
 - Leaving a household and deleting an account wait until you're online, instead of asking you to confirm later when the connection returns (24 Dec 2026).
@@ -67,6 +69,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- Small polish: Today shows the date, "Highlight in Coming up" is only asked for birthdays and yearly events, the work form says when a shift ends the next day, amounts keep their cents, and wording and apostrophes match across the app. Deleting an account from the set-up page is a plain button (24 Dec 2026).
 - The first page no longer shows a sample morning brief. The brief shows on Today, after signing in (24 Dec 2026).
 - When two people edit the same plan, the second is told what changed and asked before replacing it. It used to replace it without a word (24 Dec 2026).
 - Sign out covers only the device you're using. "Sign out on every device" is a separate button (24 Dec 2026).

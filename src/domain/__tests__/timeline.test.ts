@@ -38,7 +38,7 @@ describe('household timeline', () => {
       busy: [{ memberId: 'sam', startsAt: iso(d(2026, 12, 24, 12)), endsAt: iso(d(2026, 12, 24, 16)), colour: '#0F766E' }],
     });
     expect(items.map((i) => i.title)).toEqual([
-      "Mia's birthday (3)",
+      "Mia’s birthday (3)",
       'Daycare drop-off',
       'Sam at work',
       'Swimming',

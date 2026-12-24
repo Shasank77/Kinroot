@@ -35,7 +35,7 @@ export function upcoming(
       const age = date.getFullYear() - y;
       items.push({
         key: `birthday:${member.id}:${date.getFullYear()}`,
-        title: `${member.name}'s birthday`,
+        title: `${member.name}’s birthday`,
         date,
         daysAway,
         remindNow: daysAway <= 7,

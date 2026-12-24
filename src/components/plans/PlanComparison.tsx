@@ -14,7 +14,7 @@ function spoken(value: boolean | string): string {
 export function PlanComparison({ subscribed }: { subscribed: PlanId | null }) {
   const theme = useTheme();
   const current = subscribed ?? 'free';
-  const cell = { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: theme.spacing.sm } as const;
+  const cell = { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: theme.spacing.sm, paddingHorizontal: 2 } as const;
   const highlight = (id: PlanId) => (id === current ? { backgroundColor: theme.colours.primarySoft } : null);
   return (
     <Card style={{ gap: 0, paddingHorizontal: theme.spacing.md }}>

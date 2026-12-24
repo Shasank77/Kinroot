@@ -18,6 +18,7 @@ import {
   ENTRY_KIND_LABELS,
   entryHours,
   formatHours,
+  isAppWork,
   JOB_CHOICE_LABELS,
   jobChoice,
   payPeriodFor,
@@ -138,7 +139,8 @@ export default function WorkScreen() {
               <View style={{ flex: 1 }}>
                 <AppText>{job?.name ?? 'Archived job'}</AppText>
                 <AppText variant="caption" muted>
-                  {formatDayLabel(start)} · {formatClock(start)} to {formatClock(new Date(entry.endsAt))} · {ENTRY_KIND_LABELS[entry.kind]}
+                  {formatDayLabel(start)} · {formatClock(start)} to {formatClock(new Date(entry.endsAt))}
+                  {job && isAppWork(job) ? '' : ` · ${ENTRY_KIND_LABELS[entry.kind]}`}
                   {entry.breakMinutes ? ` · ${entry.breakMinutes} min break` : ''}
                 </AppText>
               </View>

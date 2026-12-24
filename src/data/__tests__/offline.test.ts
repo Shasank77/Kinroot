@@ -46,6 +46,6 @@ describe('offline mode', () => {
     expect(offlineMessage(true, 0)).toBeNull();
     expect(offlineMessage(true, 2)).toBe('Sending 2 changes…');
     expect(offlineMessage(false, 0)).toMatch(/last saved on this phone/);
-    expect(offlineMessage(false, 1)).toMatch(/^You're offline\. 1 change will send/);
+    expect(offlineMessage(false, 1)).toMatch(/^You’re offline\. 1 change will send/);
   });
 });

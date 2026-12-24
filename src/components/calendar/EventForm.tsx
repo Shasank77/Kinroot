@@ -99,16 +99,19 @@ export function EventForm({ isNew, initial, version, target, savedReminder, memb
         selected={draft.memberIds}
         onChange={(memberIds) => update({ memberIds })}
       />
-      <ChoiceChips
-        label="Highlight in Coming up"
-        value={String(draft.remindDaysBefore)}
-        onChange={(value) => update({ remindDaysBefore: Number(value) })}
-        options={[
-          { value: '0', label: 'On the day' },
-          { value: '1', label: 'A day before' },
-          { value: '7', label: 'A week before' },
-        ]}
-      />
+      {/* Coming up on the Family page lists only birthdays and yearly events. */}
+      {draft.type === 'birthday' || draft.repeat === 'yearly' ? (
+        <ChoiceChips
+          label="Highlight in Coming up"
+          value={String(draft.remindDaysBefore)}
+          onChange={(value) => update({ remindDaysBefore: Number(value) })}
+          options={[
+            { value: '0', label: 'On the day' },
+            { value: '1', label: 'A day before' },
+            { value: '7', label: 'A week before' },
+          ]}
+        />
+      ) : null}
       {draft.allDay ? (
         <AppText variant="caption" muted>
           All-day plans show in your brief. Add a start time to get a reminder.

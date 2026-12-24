@@ -91,7 +91,7 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
         error={errors.name}
       />
       <ChoiceChips
-        label="How you're paid"
+        label="How you’re paid"
         value={draft.payType}
         onChange={(payType) => update({ payType })}
         options={(isAppWork(draft) ? APP_PAY_TYPES : PAY_TYPES).map((value) => ({ value, label: payTypeLabel({ ...draft, payType: value }) }))}
@@ -152,7 +152,7 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
         ]}
       />
       <DateField
-        label="A day a pay period starts (optional)"
+        label="First day of a pay period (optional)"
         optional
         value={draft.payCycleAnchor}
         onChange={(payCycleAnchor) => update({ payCycleAnchor })}

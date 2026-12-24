@@ -51,7 +51,7 @@ function Question({ item }: { item: HelpQuestion }) {
         accessibilityRole="button"
         aria-expanded={open}
         onPress={() => setOpen(!open)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48, paddingVertical: theme.spacing.xs }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48, paddingVertical: theme.spacing.sm }}>
         <AppText style={{ flex: 1 }}>{item.question}</AppText>
         <AppText variant="title" colour={theme.colours.primary} aria-hidden>
           {open ? '−' : '+'}
