@@ -475,6 +475,19 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       return data === true;
     },
 
+    async wasRemoved() {
+      const { data: auth } = await client.auth.getSession();
+      if (!auth.session) return false;
+      const { data, error } = await client
+        .from('members')
+        .select('id')
+        .eq('user_id', auth.session.user.id)
+        .not('archived_at', 'is', null)
+        .limit(1);
+      if (error) throw friendly(error);
+      return (data ?? []).length > 0;
+    },
+
     async myInvites() {
       const { data, error } = await client.rpc('my_invites');
       if (error) throw friendly(error);

@@ -6,10 +6,11 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 
 import { useAuth } from '@/lib/auth';
 import { watchOfflineSaves } from '@/lib/offlineSaves';
+import { clearReminderNotifications } from '@/lib/notifications';
 import { startOnlineTracking } from '@/lib/online';
 import { supabase } from '@/lib/supabase';
 
-import { CACHE_MAX_AGE, CACHE_STORAGE_KEY, cacheBuster, deserialiseCache, serialiseCache, shouldPersistQuery } from './offline';
+import { CACHE_MAX_AGE, CACHE_STORAGE_KEY, cacheBuster, deserialiseCache, forgetHouseholdWhenRemoved, serialiseCache, shouldPersistQuery } from './offline';
 import { createSampleRepo } from './sampleRepo';
 import { createSupabaseRepo } from './supabaseRepo';
 import type { HouseholdRepo } from './types';
@@ -48,6 +49,15 @@ export function RepoProvider({ children, repo }: { children: ReactNode; repo?: H
     }),
   );
 
+  // Someone removed from their household keeps none of its plans on this device.
+  useEffect(
+    () =>
+      forgetHouseholdWhenRemoved(queryClient, () => {
+        clearReminderNotifications().catch(() => undefined);
+      }),
+    [queryClient],
+  );
+
   // Signing out, or another person signing in, wipes what was saved.
   const lastUser = useRef(userId);
   useEffect(() => {
@@ -65,6 +75,8 @@ export function RepoProvider({ children, repo }: { children: ReactNode; repo?: H
   return (
     <PersistQueryClientProvider
       client={queryClient}
+      // Saved data shows first, so check straight away that the person is still in the household.
+      onSuccess={() => queryClient.invalidateQueries({ queryKey: ['my-household'] })}
       persistOptions={{
         persister,
         maxAge: CACHE_MAX_AGE,

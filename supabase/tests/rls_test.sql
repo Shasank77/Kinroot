@@ -1353,4 +1353,11 @@ do $$ begin
     'signed-out visitors can''t run functions that skip row-level security';
 end $$;
 
+-- A password someone set before the email address was proven is cleared when its owner signs in with a code.
+insert into auth.users (id, email, encrypted_password) values ('f5555555-5555-5555-5555-555555555555', 'vic@example.com', 'planted');
+update auth.users set email_confirmed_at = now() where email = 'vic@example.com';
+do $$ begin
+  assert (select encrypted_password from auth.users where email = 'vic@example.com') = '', 'a planted password is cleared';
+end $$;
+
 select 'All Kinroot RLS tests passed' as result;

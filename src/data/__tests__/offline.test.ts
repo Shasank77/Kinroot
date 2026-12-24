@@ -1,4 +1,6 @@
-import { cacheBuster, deserialiseCache, offlineMessage, serialiseCache, shouldPersistQuery } from '../offline';
+import { QueryClient } from '@tanstack/react-query';
+
+import { cacheBuster, deserialiseCache, forgetHouseholdWhenRemoved, offlineMessage, serialiseCache, shouldPersistQuery } from '../offline';
 
 describe('offline mode', () => {
   it('saves only loaded data', () => {
@@ -11,6 +13,22 @@ describe('offline mode', () => {
   it('keeps each sign-in’s saved data apart', () => {
     expect(cacheBuster('a')).not.toBe(cacheBuster('b'));
     expect(cacheBuster(null)).toBe('4:signed-out');
+  });
+
+  it('forgets the household when the person is removed from it, and keeps their plan', async () => {
+    const client = new QueryClient();
+    const onRemoved = jest.fn();
+    const stop = forgetHouseholdWhenRemoved(client, onRemoved);
+    client.setQueryData(['my-household', 'u'], { household: { id: 'h' } });
+    client.setQueryData(['events', 'h'], ['Dinner']);
+    client.setQueryData(['plan'], 'pro');
+    expect(client.getQueryData(['events', 'h'])).toEqual(['Dinner']);
+    client.setQueryData(['my-household', 'u'], null);
+    expect(client.getQueryData(['events', 'h'])).toBeUndefined();
+    expect(client.getQueryData(['plan'])).toBe('pro');
+    expect(onRemoved).toHaveBeenCalledTimes(1);
+    stop();
+    client.clear();
   });
 
   it('brings maps and sets back as they were saved', () => {
