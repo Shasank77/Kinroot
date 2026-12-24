@@ -1,10 +1,11 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { JobForm } from '@/components/work/JobForm';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useArchiveJob, useJobs, useMoney, useRateRules, useSaveJob } from '@/data/hooks';
 import { jobDraftToInput, jobToDraft, ratesToRules, rulesToRates } from '@/domain/workInput';
 import { confirm } from '@/lib/confirm';
+import { finishForm } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 export default function EditJobScreen() {
@@ -37,16 +38,16 @@ export default function EditJobScreen() {
         onSubmit={(draft, rateDraft) =>
           save.mutate(
             { id: job.id, input: jobDraftToInput(draft), rules: ratesToRules(rateDraft) },
-            { onSuccess: () => router.back() },
+            { onSuccess: () => finishForm(`${draft.name.trim()} saved`) },
           )
         }
       />
       <Card style={{ gap: theme.spacing.sm }}>
         <AppText muted>Archiving hides this job. Its logged work stays saved for your records.</AppText>
         {archive.error ? (
-          <AppText variant="caption" colour={theme.colours.danger}>
+          <ErrorText>
             {errorText(archive.error)}
-          </AppText>
+          </ErrorText>
         ) : null}
         <Button
           label="Archive job"
@@ -54,7 +55,7 @@ export default function EditJobScreen() {
           loading={archive.isPending}
           onPress={async () => {
             if (await confirm(`Archive ${job.name}?`, 'You can no longer log work for it.', 'Archive')) {
-              archive.mutate(job.id, { onSuccess: () => router.back() });
+              archive.mutate(job.id, { onSuccess: () => finishForm(`${job.name} archived`) });
             }
           }}
         />

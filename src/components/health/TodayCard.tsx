@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { AppText, Card, CheckBox, ChoiceChips } from '@/components/ui';
+import { AppText, Card, CheckBox, ChoiceChips, ErrorText } from '@/components/ui';
 import { useHealthDay } from '@/data/health';
 import { errorText } from '@/data/hooks';
 import { ENERGY_LEVELS, HABITS } from '@/domain/health';
@@ -27,7 +27,7 @@ export function TodayCard({ today }: { today: Date }) {
               <Pressable
                 key={name}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 accessibilityLabel={label}
                 onPress={() => habit.mutate({ habit: name, done: !on })}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, minHeight: 44 }}>
@@ -39,9 +39,9 @@ export function TodayCard({ today }: { today: Date }) {
         </View>
       </View>
       {error ? (
-        <AppText variant="caption" colour={theme.colours.danger}>
+        <ErrorText>
           {errorText(error)}
-        </AppText>
+        </ErrorText>
       ) : null}
     </Card>
   );

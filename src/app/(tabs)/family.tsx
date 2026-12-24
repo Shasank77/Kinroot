@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { RoutineCard } from '@/components/family/RoutineCard';
 import { TasksCard } from '@/components/family/TasksCard';
-import { AppText, Avatar, AvatarStack, Button, Card, Screen } from '@/components/ui';
+import { AppText, Avatar, AvatarStack, Button, Card, ErrorText, Screen } from '@/components/ui';
 import {
   errorText,
   useActivities,
@@ -78,7 +78,7 @@ export default function FamilyScreen() {
           <AppText variant="title">Today’s routines</AppText>
           {routines.isLoading ? <AppText muted>Loading…</AppText> : null}
           {!routines.isLoading && todays.length === 0 ? <AppText muted>No routines today.</AppText> : null}
-          {toggle.error ? <AppText colour={theme.colours.danger}>{errorText(toggle.error)}</AppText> : null}
+          {toggle.error ? <ErrorText variant="body">{errorText(toggle.error)}</ErrorText> : null}
           {todays.map((routine) => (
             <RoutineCard
               key={routine.id}

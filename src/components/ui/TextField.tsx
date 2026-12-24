@@ -1,22 +1,34 @@
+import { useId, type ComponentRef, type Ref } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { ErrorText } from './ErrorText';
+
+/** Ties a field to the message under it. React Native's types leave these web attributes out. */
+function describedBy(id: string | undefined, invalid: boolean): object {
+  return { 'aria-describedby': id, 'aria-invalid': invalid };
+}
 
 interface TextFieldProps extends TextInputProps {
   label: string;
   error?: string;
   hint?: string;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
 export function TextField({ label, error, hint, style, ...rest }: TextFieldProps) {
   const theme = useTheme();
+  const noteId = useId();
+  const note = error ?? hint;
   return (
     <View style={{ gap: theme.spacing.xs }}>
       <AppText variant="caption">{label}</AppText>
       <TextInput
         accessibilityLabel={label}
+        accessibilityHint={note}
+        {...describedBy(note ? noteId : undefined, !!error)}
         placeholderTextColor={theme.colours.textMuted}
         style={[
           theme.type.body,
@@ -34,11 +46,11 @@ export function TextField({ label, error, hint, style, ...rest }: TextFieldProps
         {...rest}
       />
       {error ? (
-        <AppText variant="caption" colour={theme.colours.danger}>
+        <ErrorText nativeID={noteId}>
           {error}
-        </AppText>
+        </ErrorText>
       ) : hint ? (
-        <AppText variant="caption" muted>
+        <AppText nativeID={noteId} variant="caption" muted>
           {hint}
         </AppText>
       ) : null}

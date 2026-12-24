@@ -154,6 +154,8 @@ describe('sample shopping list', () => {
     const [list] = await repo.listShoppingLists('h1');
     const added = await repo.addShoppingItem('h1', list.id, { name: ' Eggs ', quantity: '12', aisle: null }, 'm1');
     expect(added).toMatchObject({ name: 'Eggs', quantity: '12', addedBy: 'm1', checkedAt: null });
+    await repo.setShoppingItemQuantity(added.id, '18');
+    expect((await repo.listShoppingItems(list.id)).find((i) => i.id === added.id)?.quantity).toBe('18');
     await repo.setShoppingItemChecked(added.id, true, 'm2');
     const ticked = (await repo.listShoppingItems(list.id)).find((i) => i.id === added.id);
     expect(ticked?.checkedBy).toBe('m2');

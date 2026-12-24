@@ -1,4 +1,4 @@
-import { buildBrief, buildWeekBrief, planBriefNotifications, type BriefInput } from '../brief';
+import { buildBrief, buildWeekBrief, planBriefNotifications, shortenBrief, type BriefInput } from '../brief';
 import type { BriefTask } from '../tasks';
 
 const d = (h: number, m = 0) => new Date(2026, 11, 23, h, m);
@@ -267,5 +267,37 @@ describe('tasks in the brief', () => {
     const brief = buildWeekBrief(days);
     expect(brief.headline).toBe('1 task');
     expect(brief.sections).toEqual([{ heading: 'Your tasks', lines: ['Wed, 5:00 pm: Pick up the cake'] }]);
+  });
+});
+
+describe('the short brief on Today', () => {
+  const lines = (n: number, name: string) => Array.from({ length: n }, (_, i) => `${name} ${i + 1}`);
+
+  test('a brief with few lines stays whole', () => {
+    const brief = { headline: '', sections: [{ heading: 'Your work', lines: lines(2, 'shift') }, { heading: 'Shopping', lines: lines(1, 'item') }] };
+    expect(shortenBrief(brief)).toEqual({ sections: brief.sections, hidden: 0 });
+  });
+
+  test('tasks and helping come first, and the rest is counted', () => {
+    const brief = {
+      headline: '',
+      sections: [
+        { heading: 'Your work', lines: lines(2, 'shift') },
+        { heading: 'Your tasks', lines: lines(3, 'task') },
+        { heading: 'You are helping with', lines: lines(2, 'help') },
+      ],
+    };
+    expect(shortenBrief(brief)).toEqual({
+      sections: [
+        { heading: 'Your tasks', lines: lines(3, 'task') },
+        { heading: 'You are helping with', lines: ['help 1'] },
+      ],
+      hidden: 3,
+    });
+  });
+
+  test('with no tasks, helping or birthdays it starts with the day itself', () => {
+    const brief = { headline: '', sections: [{ heading: 'Your work', lines: lines(6, 'shift') }] };
+    expect(shortenBrief(brief)).toEqual({ sections: [{ heading: 'Your work', lines: lines(4, 'shift') }], hidden: 2 });
   });
 });

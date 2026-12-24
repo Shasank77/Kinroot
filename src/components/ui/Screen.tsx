@@ -16,11 +16,13 @@ interface ScreenProps {
   header?: ReactNode;
   /** False on pages before sign-in, which show no household data. */
   sampleNote?: boolean;
+  /** How wide the content may get on a computer. */
+  maxWidth?: number;
   children: ReactNode;
 }
 
 /** A tab screen: title, optional subtitle and scrolling content, centred on wide web screens. */
-export function Screen({ title, subtitle, header, sampleNote = true, children }: ScreenProps) {
+export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 720, children }: ScreenProps) {
   const theme = useTheme();
   return (
     <SafeAreaView edges={title ? ['top'] : []} style={{ flex: 1, backgroundColor: theme.colours.background }}>
@@ -30,7 +32,7 @@ export function Screen({ title, subtitle, header, sampleNote = true, children }:
           padding: theme.spacing.lg,
           gap: theme.spacing.lg,
           width: '100%',
-          maxWidth: 720,
+          maxWidth,
           alignSelf: 'center',
         }}>
         {title ? (

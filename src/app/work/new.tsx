@@ -1,10 +1,11 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import { WorkForm } from '@/components/work/WorkForm';
 import { AppText, Screen } from '@/components/ui';
 import { errorText, useAddWork, useJobs } from '@/data/hooks';
 import { parseDate } from '@/domain/eventInput';
 import { newWorkDraft, workDraftToInput } from '@/domain/workInput';
+import { finishForm } from '@/lib/leaveForm';
 
 export default function NewWorkScreen() {
   const { date } = useLocalSearchParams<{ date?: string }>();
@@ -20,7 +21,7 @@ export default function NewWorkScreen() {
         submitLabel="Add to work log"
         busy={add.isPending}
         serverError={errorText(add.error)}
-        onSubmit={(draft) => add.mutate([workDraftToInput(draft)], { onSuccess: () => router.back() })}
+        onSubmit={(draft) => add.mutate([workDraftToInput(draft)], { onSuccess: () => finishForm('Added to your work log') })}
       />
     </Screen>
   );

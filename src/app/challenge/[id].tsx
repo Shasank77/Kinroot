@@ -1,11 +1,11 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { AddMinutesCard } from '@/components/challenges/AddMinutesCard';
 import { ChallengeForm } from '@/components/challenges/ChallengeForm';
 import { ChallengeProgress } from '@/components/challenges/ChallengeProgress';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { useChallenges, useDeleteChallenge, useDeleteChallengeMinutes, useSaveChallenge } from '@/data/challenges';
 import { errorText, useMembers, useMyHousehold } from '@/data/hooks';
 import { can } from '@/domain/access';
@@ -13,6 +13,8 @@ import { challengeToDraft } from '@/domain/challenges';
 import { parseDate } from '@/domain/eventInput';
 import { formatDayLabel } from '@/domain/timeline';
 import { confirm } from '@/lib/confirm';
+import { finishForm } from '@/lib/leaveForm';
+import { showNotice } from '@/lib/notice';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
@@ -79,7 +81,7 @@ export default function ChallengeScreen() {
               </View>
             );
           })}
-          {removeMinutes.error ? <AppText colour={theme.colours.danger}>{errorText(removeMinutes.error)}</AppText> : null}
+          {removeMinutes.error ? <ErrorText variant="body">{errorText(removeMinutes.error)}</ErrorText> : null}
         </Card>
       ) : null}
       {canEdit && changing ? (
@@ -88,12 +90,22 @@ export default function ChallengeScreen() {
           submitLabel="Save"
           busy={save.isPending}
           serverError={errorText(save.error)}
-          onSubmit={(input) => save.mutate({ id: challenge.id, input }, { onSuccess: () => setChanging(false) })}
+          onSubmit={(input) =>
+            save.mutate(
+              { id: challenge.id, input },
+              {
+                onSuccess: () => {
+                  setChanging(false);
+                  showNotice('Challenge saved');
+                },
+              },
+            )
+          }
         />
       ) : null}
       {canEdit ? (
         <Card>
-          {remove.error ? <AppText colour={theme.colours.danger}>{errorText(remove.error)}</AppText> : null}
+          {remove.error ? <ErrorText variant="body">{errorText(remove.error)}</ErrorText> : null}
           {changing ? null : <Button label="Change challenge" variant="secondary" onPress={() => setChanging(true)} />}
           <Button
             label="Delete challenge"
@@ -101,7 +113,7 @@ export default function ChallengeScreen() {
             loading={remove.isPending}
             onPress={async () => {
               if (await confirm(`Delete ${challenge.title}?`, 'Everyone’s minutes in it are deleted too.', 'Delete')) {
-                remove.mutate(challenge.id, { onSuccess: () => router.back() });
+                remove.mutate(challenge.id, { onSuccess: () => finishForm(`${challenge.title} deleted`) });
               }
             }}
           />

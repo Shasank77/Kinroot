@@ -24,7 +24,7 @@ export function validateName(name: string): string | undefined {
 export function validateBirthday(value: string, today: Date = new Date()): string | undefined {
   if (!value.trim()) return undefined;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
-  if (!match) return 'Use the format YYYY-MM-DD, for example 2021-03-14.';
+  if (!match) return 'Pick a date.';
   const [, y, m, d] = match.map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) {

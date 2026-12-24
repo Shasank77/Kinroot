@@ -1,4 +1,4 @@
-import { AppText, Button, Card } from '@/components/ui';
+import { AppText, Button, Card, ErrorText } from '@/components/ui';
 import { errorText } from '@/data/hooks';
 import { useSaveHealthSettings } from '@/data/health';
 import { DEFAULT_HEALTH_SETTINGS } from '@/domain/health';
@@ -18,7 +18,7 @@ export function HealthIntro() {
         If you turn this on, Kinroot saves your workouts, energy, habits and sleep times to your account. Only you can see them.
         Nobody in your household can, including the primary account holder. You can delete them here at any time.
       </AppText>
-      {save.error ? <AppText colour={theme.colours.danger}>{errorText(save.error)}</AppText> : null}
+      {save.error ? <ErrorText variant="body">{errorText(save.error)}</ErrorText> : null}
       <Button label="Turn on My Health" loading={save.isPending} onPress={() => save.mutate(DEFAULT_HEALTH_SETTINGS)} />
     </Card>
   );

@@ -1,9 +1,29 @@
 import { router } from 'expo-router';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Image, View } from 'react-native';
 
+import { WelcomePreview } from '@/components/account/WelcomePreview';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/theme';
+
+const BENEFITS: { icon: SymbolViewProps['name']; title: string; text: string }[] = [
+  {
+    icon: { ios: 'sun.max', android: 'wb_sunny', web: 'wb_sunny' },
+    title: 'Start the day knowing what’s on',
+    text: 'One short brief with your work, tasks and family plans.',
+  },
+  {
+    icon: { ios: 'person.3', android: 'groups', web: 'groups' },
+    title: 'Share the load at home',
+    text: 'Routines, activities, tasks and shopping, and who does what.',
+  },
+  {
+    icon: { ios: 'briefcase', android: 'work', web: 'work' },
+    title: 'Keep track of work',
+    text: 'Log hours for every job and see what you can expect to earn.',
+  },
+];
 
 /** The first page anyone sees until they sign in. */
 export default function WelcomeScreen() {
@@ -14,6 +34,7 @@ export default function WelcomeScreen() {
       title="Kinroot"
       subtitle="Your household's day in one place"
       sampleNote={false}
+      maxWidth={480}
       header={
         <Image
           source={
@@ -27,13 +48,23 @@ export default function WelcomeScreen() {
           resizeMode="contain"
         />
       }>
-      <Card style={{ gap: theme.spacing.md }}>
-        <Button label="Sign in" onPress={() => router.push('/sign-in')} />
-        <Button label="Create an account" variant="secondary" onPress={() => router.push('/sign-up')} />
-        <View style={{ height: 1, backgroundColor: theme.colours.border }} />
-        <AppText muted>Has someone invited you to their household?</AppText>
+      <WelcomePreview />
+      <View style={{ gap: theme.spacing.md }}>
+        <Button label="Create an account" onPress={() => router.push('/sign-up')} />
+        <Button label="Sign in" variant="secondary" onPress={() => router.push('/sign-in')} />
         <Button label="I have an invitation code" variant="secondary" onPress={() => router.push('/join')} />
-      </Card>
+      </View>
+      <View style={{ gap: theme.spacing.md }}>
+        {BENEFITS.map((benefit) => (
+          <View key={benefit.title} style={{ flexDirection: 'row', gap: theme.spacing.md }}>
+            <SymbolView name={benefit.icon} tintColor={theme.colours.primary} size={24} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="subtitle">{benefit.title}</AppText>
+              <AppText muted>{benefit.text}</AppText>
+            </View>
+          </View>
+        ))}
+      </View>
       {sampleMode ? (
         <Card style={{ gap: theme.spacing.md }}>
           <AppText variant="subtitle">Accounts aren’t connected yet</AppText>

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, CheckBox } from '@/components/ui';
+import { AppText, Button, Card, CheckBox, ErrorText } from '@/components/ui';
 import { useBusyTimes, useHealthDay, useSaveWorkout, useSleepWindows, useWorkouts } from '@/data/health';
 import { errorText, useMembers, useMyHousehold, useTimeline } from '@/data/hooks';
 import {
@@ -52,7 +52,7 @@ export function GapsCard({ now, settings }: { now: Date; settings: HealthSetting
         </AppText>
       </View>
       {error ? (
-        <AppText colour={theme.colours.danger}>{errorText(error)}</AppText>
+        <ErrorText variant="body">{errorText(error)}</ErrorText>
       ) : !gaps || !me ? (
         <AppText muted>Looking for gaps…</AppText>
       ) : gaps.length === 0 ? (
@@ -89,7 +89,7 @@ export function GapsCard({ now, settings }: { now: Date; settings: HealthSetting
           );
         })
       )}
-      {save.error ? <AppText colour={theme.colours.danger}>{errorText(save.error)}</AppText> : null}
+      {save.error ? <ErrorText variant="body">{errorText(save.error)}</ErrorText> : null}
     </Card>
   );
 }
@@ -114,7 +114,7 @@ export function WeekCard({ now }: { now: Date }) {
           </AppText>
         ) : null}
       </View>
-      {week.error ? <AppText colour={theme.colours.danger}>{errorText(week.error)}</AppText> : null}
+      {week.error ? <ErrorText variant="body">{errorText(week.error)}</ErrorText> : null}
       {list.map((workout) => (
         <WorkoutRow
           key={workout.id}
@@ -125,7 +125,7 @@ export function WeekCard({ now }: { now: Date }) {
           onEase={energy === 'low' && canEase(workout, now) ? () => save.mutate({ id: workout.id, input: easierVersion(workout) }) : undefined}
         />
       ))}
-      {save.error ? <AppText colour={theme.colours.danger}>{errorText(save.error)}</AppText> : null}
+      {save.error ? <ErrorText variant="body">{errorText(save.error)}</ErrorText> : null}
       <Button label="Add a workout" variant="secondary" onPress={() => router.push('/workout/new')} />
     </Card>
   );
@@ -141,7 +141,7 @@ function WorkoutRow({ workout, now, busy, onTick, onEase }: { workout: Workout; 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48 }}>
         <Pressable
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: done, disabled: busy }}
+          aria-checked={done}
           accessibilityLabel={`${workout.title}, ${when}, done`}
           disabled={busy}
           onPress={onTick}

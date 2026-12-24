@@ -29,7 +29,7 @@ export function validateJobDraft(draft: JobDraft): JobDraftErrors {
   const rate = parseMoney(draft.baseRate);
   if (draft.baseRate.trim() && (rate === null || rate < 0)) errors.baseRate = 'Enter an amount, for example 29.50.';
   if (draft.payCycleAnchor.trim() && !parseDate(draft.payCycleAnchor)) {
-    errors.payCycleAnchor = 'Use the format YYYY-MM-DD.';
+    errors.payCycleAnchor = 'Pick a date.';
   }
   return errors;
 }
@@ -93,9 +93,9 @@ export function newWorkDraft(day: Date, job: Job | undefined): WorkDraft {
 export function validateWorkDraft(draft: WorkDraft): WorkDraftErrors {
   const errors: WorkDraftErrors = {};
   if (!draft.jobId) errors.jobId = 'Pick a job or client.';
-  if (!parseDate(draft.date)) errors.date = 'Use the format YYYY-MM-DD.';
-  if (!TIME.test(draft.startTime)) errors.startTime = 'Use a 24-hour time, for example 07:00.';
-  if (!TIME.test(draft.endTime)) errors.endTime = 'Use a 24-hour time, for example 15:30.';
+  if (!parseDate(draft.date)) errors.date = 'Pick a date.';
+  if (!TIME.test(draft.startTime)) errors.startTime = 'Pick a time.';
+  if (!TIME.test(draft.endTime)) errors.endTime = 'Pick a time.';
   const breakMinutes = Number(draft.breakMinutes || 0);
   if (!Number.isInteger(breakMinutes) || breakMinutes < 0 || breakMinutes > 720) {
     errors.breakMinutes = 'Enter the break in whole minutes.';
@@ -203,8 +203,8 @@ export function validateRates(draft: RatesDraft): RatesDraftErrors {
     if (draft[key].trim() && parseMultiplier(draft[key]) === null) errors[key] = 'Enter a multiplier, for example 1.5.';
   }
   if (draft.night.trim()) {
-    if (!TIME.test(draft.nightStart)) errors.nightStart = 'Use a 24-hour time, for example 22:00.';
-    if (!TIME.test(draft.nightEnd)) errors.nightEnd = 'Use a 24-hour time, for example 06:00.';
+    if (!TIME.test(draft.nightStart)) errors.nightStart = 'Pick a time.';
+    if (!TIME.test(draft.nightEnd)) errors.nightEnd = 'Pick a time.';
   }
   if (draft.overtime.trim()) {
     const after = Number(draft.overtimeAfter);

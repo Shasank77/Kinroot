@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Avatar, Button, Card, Screen } from '@/components/ui';
+import { AppText, Avatar, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold } from '@/data/hooks';
 import type { Member } from '@/data/types';
 import { can, describePermissions, isPrimaryHolder } from '@/domain/access';
@@ -46,7 +46,7 @@ export default function ManageUsersScreen() {
 
   return (
     <Screen>
-      {members.error ? <AppText colour={theme.colours.danger}>{errorText(members.error)}</AppText> : null}
+      {members.error ? <ErrorText variant="body">{errorText(members.error)}</ErrorText> : null}
       {members.isLoading ? <AppText muted>Loading…</AppText> : null}
 
       <Card>

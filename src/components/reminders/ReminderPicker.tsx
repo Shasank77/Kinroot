@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, ChoiceChips } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText } from '@/components/ui';
 import { errorText, useMyHousehold } from '@/data/hooks';
 import { useNotifyPermission, useReminders, useSetReminder } from '@/data/reminders';
 import {
@@ -158,7 +158,7 @@ export function ReminderCard({ target, plan }: ReminderCardProps) {
           {note}
         </AppText>
       ) : null}
-      {save.error ? <AppText colour={theme.colours.danger}>{errorText(save.error)}</AppText> : null}
+      {save.error ? <ErrorText variant="body">{errorText(save.error)}</ErrorText> : null}
       <Button
         label="Save my reminder"
         variant="secondary"

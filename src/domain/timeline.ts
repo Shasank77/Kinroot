@@ -207,3 +207,17 @@ export function formatDayLabel(date: Date, today: Date = new Date()): string {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return `${days[date.getDay()]} ${date.getDate()} ${months[date.getMonth()]}`;
 }
+
+/** The days a week covers, like "21 to 27 Dec" or "28 Dec to 3 Jan". */
+export function formatDayRange(from: Date, to: Date): string {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const start = from.getMonth() === to.getMonth() ? `${from.getDate()}` : `${from.getDate()} ${months[from.getMonth()]}`;
+  return `${start} to ${to.getDate()} ${months[to.getMonth()]}`;
+}
+
+/** A picked date with its year, like "Thu 24 Dec 2026". */
+export function formatLongDate(date: Date): string {
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${days[date.getDay()]} ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+}

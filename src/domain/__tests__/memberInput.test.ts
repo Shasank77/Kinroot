@@ -19,7 +19,7 @@ describe('member input', () => {
   it('checks birthdays', () => {
     expect(validateBirthday('', today)).toBeUndefined();
     expect(validateBirthday('2023-04-09', today)).toBeUndefined();
-    expect(validateBirthday('09/04/2023', today)).toMatch(/YYYY-MM-DD/);
+    expect(validateBirthday('09/04/2023', today)).toBe('Pick a date.');
     expect(validateBirthday('2023-02-30', today)).toMatch(/does not exist/);
     expect(validateBirthday('2027-01-01', today)).toMatch(/future/);
   });

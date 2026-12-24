@@ -1,19 +1,17 @@
 import { router } from 'expo-router';
 
-import { AppText, Button, Card, TierBadge } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, TierBadge } from '@/components/ui';
 import { useChallenges } from '@/data/challenges';
 import { errorText, useMyHousehold, useMyPlan } from '@/data/hooks';
 import { can } from '@/domain/access';
 import { toDateText } from '@/domain/eventInput';
 import { isRunning, type Challenge } from '@/domain/challenges';
 import { planIncludes } from '@/domain/plans';
-import { useTheme } from '@/theme';
 
 import { ChallengeProgress } from './ChallengeProgress';
 
 /** The household's challenges on the Health tab, for everyone with a sign-in. */
 export function ChallengesCards({ now }: { now: Date }) {
-  const theme = useTheme();
   const challenges = useChallenges();
   const me = useMyHousehold().data?.me;
   const canStart = can(me, 'schedules', 'edit');
@@ -30,7 +28,7 @@ export function ChallengesCards({ now }: { now: Date }) {
       {challenges.error ? (
         <Card>
           <AppText variant="subtitle">Family challenge</AppText>
-          <AppText colour={theme.colours.danger}>{errorText(challenges.error)}</AppText>
+          <ErrorText variant="body">{errorText(challenges.error)}</ErrorText>
         </Card>
       ) : list && !current ? (
         <Card>

@@ -9,7 +9,7 @@ export function ColourPicker({ value, onChange }: { value: string; onChange(colo
   return (
     <View style={{ gap: theme.spacing.xs }}>
       <AppText variant="caption">Colour</AppText>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Colour" style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
         {memberColours.map((colour, index) => {
           const selected = colour.toUpperCase() === value.toUpperCase();
           return (
@@ -17,7 +17,7 @@ export function ColourPicker({ value, onChange }: { value: string; onChange(colo
               key={colour}
               accessibilityRole="radio"
               accessibilityLabel={`Colour ${index + 1}`}
-              accessibilityState={{ selected }}
+              aria-checked={selected}
               onPress={() => onChange(colour)}
               style={{
                 width: 44,

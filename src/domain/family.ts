@@ -104,7 +104,7 @@ export function validateRoutine(name: string, days: number[], items: RoutineDraf
   const filled = items.filter((i) => i.title.trim());
   if (filled.length === 0) return 'Add at least one step.';
   const badTime = filled.find((i) => i.atTime.trim() && !TIME.test(i.atTime.trim()));
-  if (badTime) return `Use a 24-hour time for "${badTime.title.trim()}", for example 07:30.`;
+  if (badTime) return `Pick a time for "${badTime.title.trim()}".`;
   return undefined;
 }
 

@@ -1,4 +1,4 @@
-import { draftToEvent, eventToDraft, newEventDraft, validateEventDraft, type EventDraft } from '../eventInput';
+import { draftToEvent, endsNextDay, eventToDraft, moveEnd, newEventDraft, validateEventDraft, type EventDraft } from '../eventInput';
 
 const base: EventDraft = {
   ...newEventDraft(new Date(2026, 11, 24)),
@@ -45,5 +45,23 @@ describe('event form', () => {
     expect(new Date(event.startsAt).getHours()).toBe(0);
     expect(event.endsAt).toBeNull();
     expect(event.repeatRule).toBeNull();
+  });
+
+  it('moves the end with the start, so the plan stays as long as it was', () => {
+    expect(moveEnd('09:00', '18:00', '10:00')).toBe('19:00');
+    expect(moveEnd('09:00', '14:00', '10:30')).toBe('15:30');
+    expect(moveEnd('09:00', '23:30', '10:00')).toBe('00:30');
+    expect(moveEnd('22:00', '20:00', '01:00')).toBe('23:00');
+  });
+
+  it('leaves the end alone while a time is missing', () => {
+    expect(moveEnd('09:00', '18:00', '')).toBe('');
+    expect(moveEnd('09:00', '', '10:00')).toBe('10:00');
+  });
+
+  it('knows when a plan ends the next day', () => {
+    expect(endsNextDay('22:00', '01:00')).toBe(true);
+    expect(endsNextDay('09:00', '10:00')).toBe(false);
+    expect(endsNextDay('09:00', '')).toBe(false);
   });
 });

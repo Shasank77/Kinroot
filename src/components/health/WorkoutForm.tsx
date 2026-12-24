@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
 import { validateWorkoutDraft, WORKOUT_IDEAS, type WorkoutDraft, type WorkoutDraftErrors } from '@/domain/workoutInput';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 interface WorkoutFormProps {
@@ -16,6 +17,7 @@ interface WorkoutFormProps {
 export function WorkoutForm({ initial, submitLabel, busy, serverError, onSubmit }: WorkoutFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState(initial);
+  useUnsavedGuard(draft);
   const [errors, setErrors] = useState<WorkoutDraftErrors>({});
   const update = (patch: Partial<WorkoutDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -28,22 +30,18 @@ export function WorkoutForm({ initial, submitLabel, busy, serverError, onSubmit 
         options={WORKOUT_IDEAS.map((idea) => ({ value: idea, label: idea }))}
       />
       <TextField label="What will you do?" value={draft.title} onChangeText={(title) => update({ title })} error={errors.title} />
-      <TextField
+      <DateField
         label="Date"
         value={draft.date}
-        onChangeText={(date) => update({ date })}
-        placeholder="YYYY-MM-DD"
-        keyboardType="numbers-and-punctuation"
+        onChange={(date) => update({ date })}
         error={errors.date}
       />
       <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
         <View style={{ flex: 1 }}>
-          <TextField
+          <TimeField
             label="Starts"
             value={draft.startTime}
-            onChangeText={(startTime) => update({ startTime })}
-            placeholder="6:30 am"
-            autoCapitalize="none"
+            onChange={(startTime) => update({ startTime })}
             error={errors.startTime}
           />
         </View>
@@ -63,13 +61,13 @@ export function WorkoutForm({ initial, submitLabel, busy, serverError, onSubmit 
           accessibilityLabel="Done"
           value={draft.done}
           onValueChange={(done) => update({ done })}
-          trackColor={{ true: theme.colours.primary, false: theme.colours.border }}
+          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.border }}
         />
       </View>
       {serverError ? (
-        <AppText variant="caption" colour={theme.colours.danger}>
+        <ErrorText>
           {serverError}
-        </AppText>
+        </ErrorText>
       ) : null}
       <Button
         label={submitLabel}

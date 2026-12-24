@@ -65,6 +65,14 @@ export function noSignInNote(members: { id: string; name: string; userId: string
     : `${joinNames(names)} have no sign-in, so they won’t get a notification or a brief.`;
 }
 
+/** What to say once a new task is saved. */
+export function taskNotice(draft: Pick<TaskDraft, 'title' | 'memberIds'>, members: { id: string; name: string }[], meId: string): string {
+  const others = draft.memberIds.filter((id) => id !== meId);
+  if (!others.length) return `${draft.title.trim()} added`;
+  const names = others.map((id) => members.find((m) => m.id === id)?.name).filter((name): name is string => !!name);
+  return `Task given to ${joinNames(draft.memberIds.includes(meId) ? ['you', ...names] : names)}`;
+}
+
 export function joinNames(names: string[]): string {
   if (names.length < 2) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
@@ -146,8 +154,8 @@ export function validateTaskDraft(draft: TaskDraft): TaskDraftErrors {
   if (!title) errors.title = 'Say what needs doing.';
   else if (title.length > 120) errors.title = 'Keep it under 120 characters.';
   if (draft.memberIds.length === 0) errors.memberIds = 'Pick at least one person.';
-  if (draft.due === 'date' && !parseDate(draft.date)) errors.date = 'Use a date like 2026-12-25.';
-  if (draft.due !== 'any' && draft.time.trim() && !parseTime(draft.time)) errors.time = 'Use a time like 5:00 pm.';
+  if (draft.due === 'date' && !parseDate(draft.date)) errors.date = 'Pick a date.';
+  if (draft.due !== 'any' && draft.time.trim() && !parseTime(draft.time)) errors.time = 'Pick a time.';
   return errors;
 }
 

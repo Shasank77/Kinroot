@@ -36,9 +36,9 @@ export function validateActivityDraft(draft: ActivityDraft): ActivityDraftErrors
   const errors: ActivityDraftErrors = {};
   if (!draft.memberId) errors.memberId = 'Pick who the activity is for.';
   if (!draft.title.trim()) errors.title = 'Add what the activity is, for example Swimming.';
-  if (!parseDate(draft.date)) errors.date = 'Use the format YYYY-MM-DD.';
-  if (!TIME.test(draft.startTime)) errors.startTime = 'Use a 24-hour time, for example 15:30.';
-  if (draft.endTime && !TIME.test(draft.endTime)) errors.endTime = 'Use a 24-hour time, for example 16:30.';
+  if (!parseDate(draft.date)) errors.date = 'Pick a date.';
+  if (!TIME.test(draft.startTime)) errors.startTime = 'Pick a time.';
+  if (draft.endTime && !TIME.test(draft.endTime)) errors.endTime = 'Pick a time.';
   else if (draft.endTime && TIME.test(draft.startTime) && !endFits(draft.startTime, draft.endTime)) {
     errors.endTime = END_TIME_ERROR;
   }

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, MemberChips, TextField } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { validateRoutine, WEEKDAYS, type RoutineDraftItem } from '@/domain/family';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 export interface RoutineDraft {
@@ -27,6 +28,7 @@ const ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
 export function RoutineForm({ initial, members, submitLabel, busy, serverError, onSubmit }: RoutineFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState<RoutineDraft>(initial);
+  useUnsavedGuard(draft);
   const [error, setError] = useState<string>();
   const helpers = members.filter((m) => m.kind === 'adult' || m.kind === 'teen');
   const setItem = (index: number, patch: Partial<RoutineDraftItem>) =>
@@ -51,7 +53,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
               <Pressable
                 key={day}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
+                aria-checked={on}
                 accessibilityLabel={WEEKDAYS[day]}
                 onPress={() => setDraft((d) => ({ ...d, days: on ? d.days.filter((x) => x !== day) : [...d.days, day] }))}
                 style={{
@@ -75,7 +77,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
         <View key={index} style={{ gap: theme.spacing.sm, paddingBottom: theme.spacing.sm, borderBottomWidth: 1, borderColor: theme.colours.border }}>
           <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
             <View style={{ width: 96 }}>
-              <TextField label="Time" value={item.atTime} onChangeText={(atTime) => setItem(index, { atTime })} placeholder="07:30" keyboardType="numbers-and-punctuation" />
+              <TimeField label="Time" optional value={item.atTime} onChange={(atTime) => setItem(index, { atTime })} />
             </View>
             <View style={{ flex: 1 }}>
               <TextField label={`Step ${index + 1}`} value={item.title} onChangeText={(title) => setItem(index, { title })} placeholder="Brush teeth" />
@@ -101,7 +103,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
         variant="secondary"
         onPress={() => setDraft((d) => ({ ...d, items: [...d.items, { atTime: '', title: '', helperMemberId: null }] }))}
       />
-      {error || serverError ? <AppText variant="caption" colour={theme.colours.danger}>{error ?? serverError}</AppText> : null}
+      {error || serverError ? <ErrorText>{error ?? serverError}</ErrorText> : null}
       <Button
         label={submitLabel}
         loading={busy}

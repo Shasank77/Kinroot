@@ -41,10 +41,10 @@ export function validateEventDraft(draft: EventDraft): EventDraftErrors {
   const title = draft.title.trim();
   if (!title) errors.title = 'Add a title.';
   else if (title.length > 120) errors.title = 'Keep the title under 120 characters.';
-  if (!parseDate(draft.date)) errors.date = 'Use the format YYYY-MM-DD, for example 2026-12-24.';
+  if (!parseDate(draft.date)) errors.date = 'Pick a date.';
   if (!draft.allDay) {
-    if (!TIME.test(draft.startTime)) errors.startTime = 'Use a 24-hour time, for example 16:30.';
-    if (draft.endTime && !TIME.test(draft.endTime)) errors.endTime = 'Use a 24-hour time, for example 17:30.';
+    if (!TIME.test(draft.startTime)) errors.startTime = 'Pick a time.';
+    if (draft.endTime && !TIME.test(draft.endTime)) errors.endTime = 'Pick a time.';
     else if (draft.endTime && TIME.test(draft.startTime) && !endFits(draft.startTime, draft.endTime)) {
       errors.endTime = END_TIME_ERROR;
     }
@@ -121,6 +121,18 @@ export const END_TIME_ERROR = 'The end time needs to be after the start, or up t
 export function endFits(startTime: string, endTime: string): boolean {
   const length = minutes(endTime) - minutes(startTime);
   return length > 0 || (length < 0 && length + 24 * 60 <= MAX_OVERNIGHT_MINUTES);
+}
+
+export function endsNextDay(startTime: string, endTime: string): boolean {
+  return TIME.test(startTime) && TIME.test(endTime) && minutes(endTime) < minutes(startTime);
+}
+
+/** The new end time when the start moves, so the plan stays as long as it was. */
+export function moveEnd(oldStart: string, newStart: string, endTime: string): string {
+  if (![oldStart, newStart, endTime].every((time) => TIME.test(time))) return endTime;
+  const day = 24 * 60;
+  const end = (minutes(endTime) + minutes(newStart) - minutes(oldStart) + day) % day;
+  return `${pad(Math.floor(end / 60))}:${pad(end % 60)}`;
 }
 
 /** When a plan that starts on this day ends. */

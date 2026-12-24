@@ -1,12 +1,13 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import { WorkForm } from '@/components/work/WorkForm';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteWork, useJobs, useUpdateWork, useWorkEntries } from '@/data/hooks';
 import { parseDate } from '@/domain/eventInput';
 import { addDays } from '@/domain/recurrence';
 import { workDraftToInput, workToDraft } from '@/domain/workInput';
 import { confirm } from '@/lib/confirm';
+import { finishForm } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 export default function EditWorkScreen() {
@@ -37,13 +38,13 @@ export default function EditWorkScreen() {
         submitLabel="Save"
         busy={update.isPending}
         serverError={errorText(update.error)}
-        onSubmit={(draft) => update.mutate({ id: entry.id, input: workDraftToInput(draft) }, { onSuccess: () => router.back() })}
+        onSubmit={(draft) => update.mutate({ id: entry.id, input: workDraftToInput(draft) }, { onSuccess: () => finishForm('Work entry saved') })}
       />
       <Card style={{ gap: theme.spacing.sm }}>
         {remove.error ? (
-          <AppText variant="caption" colour={theme.colours.danger}>
+          <ErrorText>
             {errorText(remove.error)}
-          </AppText>
+          </ErrorText>
         ) : null}
         <Button
           label="Delete entry"
@@ -51,7 +52,7 @@ export default function EditWorkScreen() {
           loading={remove.isPending}
           onPress={async () => {
             if (await confirm('Delete this work entry?', 'This cannot be undone.', 'Delete')) {
-              remove.mutate(entry.id, { onSuccess: () => router.back() });
+              remove.mutate(entry.id, { onSuccess: () => finishForm('Work entry deleted') });
             }
           }}
         />

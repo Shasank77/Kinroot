@@ -1,4 +1,4 @@
-import { buildTimeline, filterByMember, formatClock, formatDayLabel, groupByDay, type CalendarEvent } from '../timeline';
+import { buildTimeline, filterByMember, formatClock, formatDayLabel, formatDayRange, formatLongDate, groupByDay, type CalendarEvent } from '../timeline';
 
 const d = (y: number, m: number, day: number, h = 0, min = 0) => new Date(y, m - 1, day, h, min);
 const iso = (date: Date) => date.toISOString();
@@ -110,4 +110,10 @@ describe('kids activities on the timeline', () => {
     expect(swim[0]).toMatchObject({ title: 'Mia: Swimming', helperId: 'sam', colour: '#F59E0B' });
     expect(filterByMember(items, 'sam').some((i) => i.kind === 'activity')).toBe(true);
   });
+});
+
+test('dates for the week title and the date fields', () => {
+  expect(formatDayRange(new Date(2026, 11, 21), new Date(2026, 11, 27))).toBe('21 to 27 Dec');
+  expect(formatDayRange(new Date(2026, 11, 28), new Date(2027, 0, 3))).toBe('28 Dec to 3 Jan');
+  expect(formatLongDate(new Date(2026, 11, 24))).toBe('Thu 24 Dec 2026');
 });
