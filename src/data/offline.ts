@@ -6,6 +6,8 @@
  * ticking at once never clash.
  */
 
+import type { QueryClient } from '@tanstack/react-query';
+
 /** Bump when cached data changes shape, so old caches are dropped. */
 export const CACHE_VERSION = '4';
 
@@ -60,4 +62,23 @@ export function offlineMessage(online: boolean, waiting: number): string | null 
       : `You're offline. You're seeing what was last saved on this phone.`;
   }
   return waiting > 0 ? `Sending ${changes}…` : null;
+}
+
+/** What someone without a household still needs. */
+const KEPT_WITHOUT_HOUSEHOLD = new Set(['my-household', 'was-removed', 'invites', 'account', 'plan', 'holidays', 'money', 'phone']);
+
+/**
+ * When the server says a person who had a household has none, drops everything
+ * loaded from it, on screen and saved. Returns a function that stops watching.
+ */
+export function forgetHouseholdWhenRemoved(client: QueryClient, onRemoved: () => void): () => void {
+  const cache = client.getQueryCache();
+  return cache.subscribe((event) => {
+    if (event.type !== 'updated' || event.action.type !== 'success') return;
+    if (event.query.queryKey[0] !== 'my-household' || event.query.state.data !== null) return;
+    const loaded = cache.getAll().filter((q) => !KEPT_WITHOUT_HOUSEHOLD.has(String(q.queryKey[0])));
+    if (loaded.length === 0) return;
+    loaded.forEach((q) => cache.remove(q));
+    onRemoved();
+  });
 }

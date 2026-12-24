@@ -38,7 +38,12 @@
         "expo-router",
         {
           "sitemap": false,
-          "asyncRoutes": false
+          "asyncRoutes": false,
+          "headers": {
+            "X-Frame-Options": "DENY",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "same-origin"
+          }
         }
       ],
       [

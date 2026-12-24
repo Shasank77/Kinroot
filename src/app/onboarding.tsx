@@ -4,7 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { LoadFailed } from '@/components/LoadFailed';
 import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
-import { errorText, useAcceptEmailInvite, useCreateHousehold, useJoinHousehold, useMyHousehold, useMyInvites } from '@/data/hooks';
+import { errorText, useAcceptEmailInvite, useCreateHousehold, useJoinHousehold, useMyHousehold, useMyInvites, useWasRemoved } from '@/data/hooks';
 import { ACCESS_LEVELS } from '@/domain/access';
 import { AU_STATES, isValidInviteCode, validateName } from '@/domain/memberInput';
 import { COUNTRIES, OTHER_COUNTRY } from '@/domain/moneySettings';
@@ -41,6 +41,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
   const create = useCreateHousehold();
   const join = useJoinHousehold();
   const invites = useMyInvites().data ?? [];
+  const removed = useWasRemoved().data === true;
   const accept = useAcceptEmailInvite();
   const [mode, setMode] = useState<Mode>(pending?.inviteCode ? 'join' : 'create');
   const [displayName, setDisplayName] = useState(pending?.displayName ?? '');
@@ -70,6 +71,15 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
 
   return (
     <Screen title="Welcome to Kinroot" subtitle="Set up your household, or join one you've been invited to">
+      {removed ? (
+        <Card style={{ gap: theme.spacing.sm }}>
+          <CardTitle>You’re no longer in your household</CardTitle>
+          <AppText>
+            Someone who manages the household removed you. To go back, ask them for a new invitation. The jobs and pay you
+            logged there are kept, and only you can see them.
+          </AppText>
+        </Card>
+      ) : null}
       {invites.map((inv) => (
         <Card key={inv.id} style={{ gap: theme.spacing.sm }}>
           <CardTitle>You’re invited to {inv.householdName}</CardTitle>

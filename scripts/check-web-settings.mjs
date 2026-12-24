@@ -12,12 +12,28 @@ function stop(message) {
   process.exit(1);
 }
 
+function isSecretKey(value) {
+  if (value.startsWith('sb_secret_')) return true;
+  try {
+    return JSON.parse(Buffer.from(value.split('.')[1], 'base64url').toString()).role === 'service_role';
+  } catch {
+    return false;
+  }
+}
+
 if (!url || !key) {
   stop(
     'In Expo, open the kinroot project > Environment variables, and add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY for the preview environment. Choose Plain text or Sensitive, not Secret.',
   );
 }
 if (!/^https:\/\//.test(url)) stop('EXPO_PUBLIC_SUPABASE_URL in Expo should start with https://.');
+
+// This key ends up inside the web app, where anyone can read it. The secret one skips every privacy rule.
+if (isSecretKey(key)) {
+  stop(
+    'EXPO_PUBLIC_SUPABASE_ANON_KEY in Expo holds the secret key (service_role or sb_secret). Replace it with the anon or publishable key now, and make a new secret key in Supabase > Project Settings > API Keys.',
+  );
+}
 
 let response;
 try {

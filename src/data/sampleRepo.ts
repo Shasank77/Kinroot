@@ -202,6 +202,10 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async canInvite() {
       return true;
     },
+    async wasRemoved() {
+      return false;
+    },
+
     async myInvites() {
       return [];
     },
