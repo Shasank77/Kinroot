@@ -76,7 +76,24 @@ The repository is set up for the Expo account `kinroot` and the project `kinroot
 4. **Android test build, no terminal:** in GitHub, open Actions > Android test build > Run workflow > Run workflow. The first run links the app to the Expo project and has Expo make the Android signing key. When the run finishes, its summary has a link to the build page on expo.dev. After about 10 to 20 minutes the build says Finished, and the page shows a QR code: scan it with your Android phone to install the app.
 5. **From a terminal instead (optional):** `npx eas-cli@latest login`, then `npx eas-cli@latest build --platform android --profile preview`.
 
-iPhone builds need the Apple Developer Program first.
+### Web app, also for iPhones without the App Store
+
+1. Do steps 2 and 3 above first. The web app uses the preview environment, the same one as the Android test build.
+2. In GitHub, open Actions > Publish web app > Run workflow > Run workflow. It takes a few minutes. The summary shows the web address, which stays the same each time you publish. Leave the address box empty unless a run says the address is taken.
+3. If it says a production domain can't be set up, give the robot the Admin role in Expo and run it again.
+4. On an iPhone, open the address in **Safari**, tap Share, then Add to Home Screen, and open Kinroot from its new icon **before** signing in. The Home Screen app keeps its own sign-in, separate from Safari's.
+
+The web app has no notifications, phone calendars, or steps and sleep from Apple Health. Those need the iPhone build. Moving the web app to another address later means everyone adds it and signs in again.
+
+### iPhone build
+
+Needs the Apple Developer Program (99 USD a year). The first build has to run in a terminal, because Expo signs in to Apple to make the signing certificate:
+
+1. `npx eas-cli@latest login`
+2. `npx eas-cli@latest device:create`, and open its link on each iPhone to register it.
+3. `npx eas-cli@latest build --platform ios --profile preview`, then open the build page on each registered iPhone to install.
+
+A phone added later needs a new build. On a new membership, Apple can take 24 to 72 hours to accept a phone.
 
 ### Push notifications
 
