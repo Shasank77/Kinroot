@@ -11,6 +11,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Security review before release: unused invites stop working when the person who made them is removed or their permissions change, the server alone picks invite codes (stronger ones) and their 7 days, and 10 wrong codes a day is the limit. Someone who was removed can't edit their old details, and their work times leave the timeline. Nobody else can delete a signed-in person's jobs and pay. The jobs limit also applies when an archived job is brought back. Signed-out visitors have no rights on any table. Android no longer copies the app's saved data to Google's backup, and signing out works offline (24 Dec 2026).
 
 ### Fixed
+- Messages from the server's own checks now show as written, such as "You have already used a promo code" or "Inviting people to your household is part of the Family plan", instead of "Check the details and try again" or "Check your connection" (24 Dec 2026).
 - The app opens again after you've logged work: pay rates and public holidays were saved for offline use in a form it couldn't read back (24 Dec 2026).
 - If Kinroot can't check your sign-in, it says so with a Try again button. It used to show the set-up page, where a second household could be made by mistake (24 Dec 2026).
 - A routine's steps and a job's pay rates save in one go, so a dropped connection part way no longer loses the old ones (24 Dec 2026).

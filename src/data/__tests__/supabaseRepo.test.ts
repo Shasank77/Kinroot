@@ -52,6 +52,23 @@ describe('supabase mapping', () => {
     expect(friendly({ code: '42501', message: 'new row violates row-level security' }).message).toMatch(/permission/);
     expect(friendly({ code: 'XX000', message: 'boom' }).message).toMatch(/try again/);
   });
+
+  it('shows the messages Kinroot\'s own database checks write, and hides raw Postgres errors', () => {
+    expect(friendly({ code: '23514', message: 'You have already used a promo code' }).message).toBe('You have already used a promo code');
+    expect(friendly({ code: '23514', message: 'Too many tries today. Try again tomorrow.' }).message).toBe('Too many tries today. Try again tomorrow.');
+    expect(friendly({ code: '42501', message: 'Only the primary account holder can change access' }).message).toBe(
+      'Only the primary account holder can change access',
+    );
+    expect(friendly({ code: '23505', message: 'You are already in the household this invite code is for' }).message).toBe(
+      'You are already in the household this invite code is for',
+    );
+    expect(friendly({ code: '54000', message: 'Too many wrong tries with an invite code today. Try again tomorrow.' }).message).toMatch(/Too many/);
+    expect(friendly({ code: '23505', message: 'duplicate key value violates unique constraint "x"' }).message).toMatch(/try again/);
+    expect(friendly({ code: '23514', message: 'new row for relation "tasks" violates check constraint "x"' }).message).toBe(
+      'Check the details and try again.',
+    );
+    expect(friendly({ code: '42501', message: 'permission denied for table members' }).message).toMatch(/Manage users/);
+  });
 });
 
 describe('rate rule mapping', () => {
