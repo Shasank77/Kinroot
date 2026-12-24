@@ -13,6 +13,8 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 
 ### Fixed
 - Publish web app moves the main web address to the new version again when Expo leaves it behind, and says so when the Supabase address has something extra on the end (24 Dec 2026).
+- You can delete your account from the set-up page too, for someone who left or was removed from their household (24 Dec 2026).
+- Leaving a household and deleting an account wait until you're online, instead of asking you to confirm later when the connection returns (24 Dec 2026).
 - Editing a routine keeps today's ticks on the steps that stay (24 Dec 2026).
 - Jobs, pay and work logs stay with their owner when a household is deleted, also for someone who was removed from it (24 Dec 2026).
 - With Own items access, people see events for the whole household, the routine steps they help with, and the names of the people on their plans instead of "Someone" (24 Dec 2026).
