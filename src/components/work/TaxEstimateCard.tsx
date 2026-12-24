@@ -16,6 +16,7 @@ import {
   type TaxDetails,
   type UsFilingStatus,
 } from '@/domain/tax';
+import { jobChoice } from '@/domain/work';
 import { formatMoney, parseMoney } from '@/domain/workInput';
 import { useTheme } from '@/theme';
 
@@ -85,6 +86,7 @@ function Figures({ country, currency, details, weekEnd, weekPay }: FiguresProps)
     return <AppText muted>Log some work to see your estimated taxable income and tax.</AppText>;
   }
   const estimate = estimateTax(country, forecast?.fullYear ?? { employer: 0, client: 0 }, details, year.startYear);
+  const drivesRideshare = loaded.data.jobs.some((j) => jobChoice(j) === 'rideshare');
   const label = taxYearLabel(year.startYear, country);
 
   return (
@@ -115,6 +117,11 @@ function Figures({ country, currency, details, weekEnd, weekPay }: FiguresProps)
           ? 'Estimate only, not tax advice. For Australian residents, with the low income offset. Leaves out HELP debts, GST, the Medicare levy surcharge, family levy reductions and other offsets.'
           : 'Estimate only, not tax advice. US federal tax only: state and local income tax is not included. Leaves out tax credits and special deductions, such as those for tips, overtime and business income.'}
       </AppText>
+      {country === 'AU' && drivesRideshare ? (
+        <AppText variant="caption" muted>
+          Rideshare drivers in Australia have to register for GST, however much they earn. This estimate doesn’t take GST off your fares.
+        </AppText>
+      ) : null}
       <AppText variant="caption" muted>
         {ONLY_NOTE}
       </AppText>

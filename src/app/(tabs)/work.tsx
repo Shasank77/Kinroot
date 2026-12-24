@@ -14,11 +14,14 @@ import { taxCountryOf } from '@/domain/tax';
 import { formatClock, formatDayLabel } from '@/domain/timeline';
 import {
   copyEntriesForward,
+  earningsVary,
   ENTRY_KIND_LABELS,
   entryHours,
   formatHours,
+  JOB_CHOICE_LABELS,
+  jobChoice,
   payPeriodFor,
-  PAY_TYPE_LABELS,
+  payTypeLabel,
   summariseHours,
 } from '@/domain/work';
 import { formatMoney } from '@/domain/workInput';
@@ -121,7 +124,10 @@ export default function WorkScreen() {
           const job = jobById.get(entry.jobId);
           const start = new Date(entry.startsAt);
           const estimate = payById.get(entry.id);
-          const amount = estimate !== undefined ? formatMoney(estimate, currency) : entry.fixedAmount !== null ? formatMoney(entry.fixedAmount, currency) : null;
+          // Earnings that differ each time are asked for, not shown as $0.
+          const noEarnings = !!job && earningsVary(job) && entry.fixedAmount === null;
+          const askEarnings = noEarnings && (entry.status === 'done' || new Date(entry.endsAt) < new Date());
+          const amount = noEarnings ? null : estimate !== undefined ? formatMoney(estimate, currency) : entry.fixedAmount !== null ? formatMoney(entry.fixedAmount, currency) : null;
           return (
             <Pressable
               key={entry.id}
@@ -139,6 +145,7 @@ export default function WorkScreen() {
               <View style={{ alignItems: 'flex-end' }}>
                 <AppText>{formatHours(entryHours(entry))}</AppText>
                 {amount ? <AppText variant="caption" muted>{amount}</AppText> : null}
+                {askEarnings ? <AppText variant="caption" colour={theme.colours.primary}>Add earnings</AppText> : null}
                 {entry.status === 'done' ? <AppText variant="caption" colour={theme.colours.success}>Worked</AppText> : null}
               </View>
             </Pressable>
@@ -156,7 +163,7 @@ export default function WorkScreen() {
               label={`Copy last week (${lastWeek.length} ${lastWeek.length === 1 ? 'entry' : 'entries'})`}
               variant="secondary"
               loading={add.isPending}
-              onPress={() => add.mutate(copyEntriesForward(lastWeek))}
+              onPress={() => add.mutate(copyEntriesForward(lastWeek, allJobs))}
             />
           ) : null}
           {add.error ? <ErrorText>{errorText(add.error)}</ErrorText> : null}
@@ -165,7 +172,7 @@ export default function WorkScreen() {
 
       <Card>
         <CardTitle>Jobs and clients</CardTitle>
-        {jobCount === 0 && !jobs.isLoading ? <AppText muted>Add an employer or client to start logging work.</AppText> : null}
+        {jobCount === 0 && !jobs.isLoading ? <AppText muted>Add a job to start logging work: an employer, a client, rideshare, delivery or freelance work.</AppText> : null}
         {jobs.data?.map((job) => (
           <Pressable
             key={job.id}
@@ -176,7 +183,7 @@ export default function WorkScreen() {
             <View style={{ flex: 1 }}>
               <AppText>{job.name}</AppText>
               <AppText variant="caption" muted>
-                {job.kind === 'client' ? 'Client' : 'Employer'} · {PAY_TYPE_LABELS[job.payType]}
+                {JOB_CHOICE_LABELS[jobChoice(job)]} · {payTypeLabel(job)}
                 {job.baseRate ? ` · ${formatMoney(job.baseRate, currency)}${job.payType === 'hourly' ? ' an hour' : ''}` : ''}
               </AppText>
             </View>

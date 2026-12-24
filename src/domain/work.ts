@@ -2,6 +2,8 @@
 import { addDays, startOfDay } from './recurrence';
 
 export type JobKind = 'employer' | 'client';
+/** What kind of self-employed work a client job is, when it's one of these. */
+export type WorkType = 'rideshare' | 'delivery' | 'freelance';
 export type PayType = 'hourly' | 'day_rate' | 'fixed_per_job';
 export type PayCycle = 'weekly' | 'fortnightly' | 'monthly';
 export type WorkEntryKind = 'shift' | 'site_visit' | 'client_hours';
@@ -12,6 +14,7 @@ export interface Job {
   memberId: string;
   name: string;
   kind: JobKind;
+  workType: WorkType | null;
   payType: PayType;
   baseRate: number;
   currency: string;
@@ -42,6 +45,49 @@ export const PAY_TYPE_LABELS: Record<PayType, string> = {
   day_rate: 'Day rate',
   fixed_per_job: 'Fixed price per job',
 };
+
+/** The kinds of job people choose from. All but the employer are self-employed work. */
+export type JobChoice = 'employer' | 'client' | WorkType;
+
+export const JOB_CHOICE_LABELS: Record<JobChoice, string> = {
+  employer: 'Employer',
+  rideshare: 'Rideshare',
+  delivery: 'Delivery',
+  freelance: 'Freelance',
+  client: 'Client',
+};
+
+type JobKinds = Pick<Job, 'kind' | 'workType'>;
+
+export function jobChoice(job: JobKinds): JobChoice {
+  // Jobs saved on the device by an older version have no work type.
+  return job.kind === 'employer' ? 'employer' : (job.workType ?? 'client');
+}
+
+export function jobKinds(choice: JobChoice): JobKinds {
+  if (choice === 'employer' || choice === 'client') return { kind: choice, workType: null };
+  return { kind: 'client', workType: choice };
+}
+
+/** Rideshare and delivery: paid through an app, for time spent driving or riding. */
+export function isAppWork(job: JobKinds): boolean {
+  const choice = jobChoice(job);
+  return choice === 'rideshare' || choice === 'delivery';
+}
+
+/** App work with no set rate, so the person enters what they earned each time. */
+export function earningsVary(job: JobKinds & Pick<Job, 'payType'>): boolean {
+  return isAppWork(job) && job.payType === 'fixed_per_job';
+}
+
+export function payTypeLabel(job: JobKinds & Pick<Job, 'payType'>): string {
+  return earningsVary(job) ? 'Different each time' : PAY_TYPE_LABELS[job.payType];
+}
+
+/** The kind of work an entry starts as. */
+export function usualEntryKind(job: JobKinds | undefined): WorkEntryKind {
+  return job?.kind === 'client' && !isAppWork(job) ? 'client_hours' : 'shift';
+}
 
 export const ENTRY_KIND_LABELS: Record<WorkEntryKind, string> = {
   shift: 'Shift',
@@ -121,14 +167,16 @@ export function summariseHours(entries: WorkEntry[], from: Date, to: Date): Hour
 }
 
 /** Entries from one week moved to the next, for "copy last week". */
-export function copyEntriesForward(entries: WorkEntry[], days = 7): WorkEntryInput[] {
+export function copyEntriesForward(entries: WorkEntry[], jobs: Job[], days = 7): WorkEntryInput[] {
+  // Last week's earnings from app work say nothing about this week's.
+  const varies = new Set(jobs.filter(earningsVary).map((j) => j.id));
   return entries.map((e) => ({
     jobId: e.jobId,
     kind: e.kind,
     startsAt: shift(e.startsAt, days),
     endsAt: shift(e.endsAt, days),
     breakMinutes: e.breakMinutes,
-    fixedAmount: e.fixedAmount,
+    fixedAmount: varies.has(e.jobId) ? null : e.fixedAmount,
     status: 'planned',
     notes: e.notes,
   }));

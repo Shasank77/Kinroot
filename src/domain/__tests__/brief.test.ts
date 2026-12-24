@@ -65,6 +65,7 @@ const input: BriefInput = {
       memberId: 'sam',
       name: 'Corner Cafe',
       kind: 'employer',
+      workType: null,
       payType: 'hourly',
       baseRate: 30,
       currency: 'AUD',

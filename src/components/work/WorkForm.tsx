@@ -7,12 +7,17 @@ import { currencySymbol } from '@/domain/moneySettings';
 import { parseDate } from '@/domain/eventInput';
 import { addDays } from '@/domain/recurrence';
 import { formatClock } from '@/domain/timeline';
-import { ENTRY_KIND_LABELS, overlappingEntry, type Job, type WorkEntryKind } from '@/domain/work';
+import { earningsVary, ENTRY_KIND_LABELS, isAppWork, overlappingEntry, usualEntryKind, type Job, type WorkEntryKind } from '@/domain/work';
 import { validateWorkDraft, workDraftToInput, type WorkDraft, type WorkDraftErrors } from '@/domain/workInput';
 import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useToday } from '@/lib/useNow';
 import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
+
+function amountLabel(job: Job): string {
+  if (earningsVary(job)) return 'What you earned';
+  return job.payType === 'day_rate' ? 'Amount for the day' : 'Price for this job';
+}
 
 interface WorkFormProps {
   /** The entry being changed, so it isn't compared with itself. */
@@ -48,7 +53,7 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
           const next = jobs.find((j) => j.id === jobId);
           update({
             jobId,
-            kind: next?.kind === 'client' ? 'client_hours' : 'shift',
+            kind: usualEntryKind(next),
             fixedAmount: next?.payType === 'fixed_per_job' && next.baseRate ? String(next.baseRate) : '',
           });
         }}
@@ -59,12 +64,14 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
           {errors.jobId}
         </ErrorText>
       ) : null}
-      <ChoiceChips
-        label="Kind of work"
-        value={draft.kind}
-        onChange={(kind) => update({ kind })}
-        options={(Object.keys(ENTRY_KIND_LABELS) as WorkEntryKind[]).map((value) => ({ value, label: ENTRY_KIND_LABELS[value] }))}
-      />
+      {job && isAppWork(job) ? null : (
+        <ChoiceChips
+          label="Kind of work"
+          value={draft.kind}
+          onChange={(kind) => update({ kind })}
+          options={(Object.keys(ENTRY_KIND_LABELS) as WorkEntryKind[]).map((value) => ({ value, label: ENTRY_KIND_LABELS[value] }))}
+        />
+      )}
       <DateField
         label="Date"
         value={draft.date}
@@ -99,11 +106,12 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
       />
       {job && job.payType !== 'hourly' ? (
         <TextField
-          label={`${job.payType === 'day_rate' ? 'Amount for the day' : 'Price for this job'} (${currencySymbol(currency).trim()})`}
+          label={`${amountLabel(job)} (${currencySymbol(currency).trim()})`}
           value={draft.fixedAmount}
           onChangeText={(fixedAmount) => update({ fixedAmount })}
           keyboardType="decimal-pad"
           error={errors.fixedAmount}
+          hint={earningsVary(job) ? 'What you’re paid after the app’s fees, tips included. Leave empty until you know.' : undefined}
         />
       ) : null}
       <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} />

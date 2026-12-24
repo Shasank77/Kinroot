@@ -92,6 +92,11 @@ export const HELP_TOPICS: HelpTopic[] = [
         answer: 'Open Work and add your job or client first. Then tap Add work and choose the day and times.',
       },
       {
+        question: 'Can I add rideshare, delivery or freelance work?',
+        answer:
+          'Yes. Open Work, tap Add a job or client and choose the kind of work. For rideshare and delivery, log the times you were out, then enter what you earned. In Australia and the United States, you can count costs such as fuel in your tax estimate: tap Change tax details on the Work page and add them as deductions.',
+      },
+      {
         question: 'Can my family see what I earn?',
         answer:
           'No. Your jobs and pay are private to you. People you share the household with can see when you are working, if their settings allow it.',
