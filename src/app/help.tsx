@@ -2,15 +2,15 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { ContactCard } from '@/components/help/ContactCard';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { useMyHousehold } from '@/data/hooks';
 import { HELP_TOPICS, type HelpQuestion } from '@/domain/help';
 import { useAuth } from '@/lib/auth';
-import { SUPPORT_EMAIL } from '@/lib/links';
 import { startTour } from '@/lib/tour';
 import { useTheme } from '@/theme';
 
-/** Common questions, and the quick tour. Also open to people who can't sign in. */
+/** Common questions, the quick tour and a contact form. Also open to people who can't sign in. */
 export default function HelpScreen() {
   const { session, exploring } = useAuth();
   const inHousehold = !!useMyHousehold().data && (!!session || exploring);
@@ -41,12 +41,7 @@ export default function HelpScreen() {
           ))}
         </Card>
       ))}
-      <Card>
-        <AppText variant="subtitle" accessibilityRole="header">
-          Still stuck?
-        </AppText>
-        <AppText selectable>Email us at {SUPPORT_EMAIL}.</AppText>
-      </Card>
+      <ContactCard />
     </Screen>
   );
 }

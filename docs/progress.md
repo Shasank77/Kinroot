@@ -5,7 +5,7 @@ Newest first. The live progress report and work tracker are kept in the Kinroot 
 ## 24 Dec 2026: help and first-time setup
 
 **Done**
-- Help page (`src/app/help.tsx`, words in `src/domain/help.ts`). It also opens signed out, for people who can't sign in.
+- Help page (`src/app/help.tsx`, words in `src/domain/help.ts`). It also opens signed out, for people who can't sign in. Its contact form opens the person's email app, so it needs no server; messages go to gurkstudio@gmail.com until Kinroot has its own site.
 - Quick tour over the real tabs (`src/domain/tour.ts`). The open tab decides the step, and tabs a person can't see are left out. It starts after making or joining a household, and from Help.
 - "Get started" list on Today (`src/domain/getStarted.ts`). What someone skips is saved on that device only.
 - Household setup saves the country through `create_household`, which already took one, so there is no migration.
