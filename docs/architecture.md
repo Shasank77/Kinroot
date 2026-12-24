@@ -10,6 +10,7 @@ Kinroot follows the Kinroot system design doc. This page records how the code is
 - **Forms**: call `useUnsavedGuard(draft)` in the form and `finishForm('Dinner saved')` after saving or deleting (`src/lib/leaveForm.ts`), not `router.back()`. Show errors with `ErrorText`.
 - **Data**: `src/lib/supabase.ts` creates one Supabase client from `EXPO_PUBLIC_` settings, or `null` when they are missing, so screens fall back to sample data.
 - **Rules without UI** live in `src/domain` and have unit tests.
+- **Search engines**: every web page carries `noindex` from `src/app/+html.tsx`, because the app is private. Kinroot's public page will be on its own domain later. Don't block pages in `public/robots.txt`, or search engines can't see the `noindex`.
 - **Offline**: `src/data/RepoProvider.tsx` saves successful React Query loads to AsyncStorage (`@tanstack/react-query-persist-client`) for 7 days, keyed to the signed-in person and cleared on sign-out. `src/lib/online.ts` feeds NetInfo into React Query's online state, so saves made offline pause and resume. The rule for clashes is last save wins (`src/data/offline.ts`); ticks are per item and day, so they don't clash.
 - **Phone calendars**: `src/lib/phoneCalendar.ts` reads the phone's calendars with expo-calendar (read only). `src/domain/phoneCalendar.ts` turns events into timeline items of kind `phone` for the signed-in person. They are merged in `useTimeline`, never sent to Supabase and left out of the offline cache.
 - **Tax estimate**: `src/domain/tax.ts` holds the Australian and US rates by tax year and works out taxable income, tax and after-tax income from logged pay. Add new rates there each year (Australia by 1 July, US by 1 January). Location, currency and tax details are in `src/domain/moneySettings.ts`, saved on the device by `src/lib/moneySettings.ts` and cleared on sign-out.
@@ -48,6 +49,8 @@ Each household has a **primary account holder** (the adult who made it, until th
 | Subscriptions, Family plan | The person themselves | Server only (RevenueCat webhook) |
 
 When someone deletes their account (`delete_my_account()`), their own data and place go at once. If they're the primary holder, the role passes to another adult (one with full access first); with no other adult, the whole household is deleted.
+
+People with a sign-in are removed by archiving, which ends their access at once and keeps their own jobs and pay for them; only `delete_my_account()` deletes those. Removing someone, or changing their permissions, cancels the unused invites they made (`private.cancel_members_invites()`). Invite codes, their maker and their 7 days are set in `private.guard_invite()`, whatever the app sends. `join_household()` returns null for a wrong code, so the try is counted (10 a day). The `anon` role has no rights on tables, so a new table needs no extra step for signed-out visitors, but always needs row-level security: a test fails without it.
 
 Plan limits are enforced twice: in the app (`src/domain/plans.ts`) for a friendly message, and in the database (`plan_limits` table and triggers) so they hold even if the app is bypassed. A Jest test keeps the two in step.
 

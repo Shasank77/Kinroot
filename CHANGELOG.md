@@ -7,6 +7,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 ### Merged
 - App foundation, pull request #1 (23 Dec 2026).
 
+### Security
+- Security review before release: unused invites stop working when the person who made them is removed or their permissions change, the server alone picks invite codes (stronger ones) and their 7 days, and 10 wrong codes a day is the limit. Someone who was removed can't edit their old details, and their work times leave the timeline. Nobody else can delete a signed-in person's jobs and pay. The jobs limit also applies when an archived job is brought back. Signed-out visitors have no rights on any table. Android no longer copies the app's saved data to Google's backup, and signing out works offline (24 Dec 2026).
+
 ### Fixed
 - Moving the start of an event or activity moves its end too, so an evening event no longer ends the next morning. The form says when a plan ends the next day (24 Dec 2026).
 - Leaving a form with unsaved changes asks first (24 Dec 2026).
@@ -27,6 +30,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On the web, a link straight to an event or other item opens it, on hosts that serve `404.html` for unknown pages (24 Dec 2026).
 - Income totals wrap instead of running off small screens (24 Dec 2026).
 - When someone deletes their account or is removed, their name comes off family tasks and events. A task given only to them is removed with them, and names already left behind are cleared (24 Dec 2026).
+- The web app tells search engines to leave its pages out of results, shows a short description when a link is shared, and no longer publishes a page listing its screens (24 Dec 2026).
 - The web build starts again: pages were loading without the app’s scripts, so nothing could be tapped (23 Dec 2026).
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
 

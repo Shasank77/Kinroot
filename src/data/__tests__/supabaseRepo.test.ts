@@ -105,6 +105,19 @@ describe('account deletion', () => {
   });
 });
 
+describe('joining with an invite code', () => {
+  const answering = (answer: unknown) => createSupabaseRepo({ rpc: async () => answer } as never).joinHousehold('abcd2345', 'Sam');
+
+  it('says so when the code does not work', async () => {
+    await expect(answering({ data: null, error: null })).rejects.toThrow('not valid or has expired');
+  });
+
+  it('passes on that there were too many tries', async () => {
+    const message = 'Too many wrong tries with an invite code today. Try again tomorrow.';
+    await expect(answering({ data: null, error: { code: '54000', message } })).rejects.toThrow(message);
+  });
+});
+
 describe('subscription', () => {
   function clientReturning(row: unknown) {
     const query = { select: () => query, in: () => query, maybeSingle: async () => ({ data: row, error: null }) };
