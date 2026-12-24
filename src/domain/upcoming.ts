@@ -1,6 +1,6 @@
 /** Birthdays and yearly events in the coming weeks, with a countdown. */
 import { occurrences, parseRule, startOfDay } from './recurrence';
-import type { CalendarEvent, TimelineMember } from './timeline';
+import { eventStart, type CalendarEvent, type TimelineMember } from './timeline';
 
 export interface UpcomingItem {
   key: string;
@@ -48,7 +48,7 @@ export function upcoming(
   for (const event of events) {
     const rule = parseRule(event.repeatRule);
     if (event.type !== 'birthday' && rule?.freq !== 'YEARLY') continue;
-    for (const date of occurrences(new Date(event.startsAt), DAY, rule, from, to)) {
+    for (const date of occurrences(eventStart(event), DAY, rule, from, to)) {
       const daysAway = away(date);
       items.push({
         key: `event:${event.id}:${date.getFullYear()}`,

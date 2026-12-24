@@ -40,9 +40,10 @@ describe('event form', () => {
     expect(validateEventDraft({ ...base, startTime: '20:00', endTime: '20:00' }).endTime).toBeDefined();
   });
 
-  it('stores all-day events from midnight with no end', () => {
+  it('stores all-day events on their date with no end', () => {
     const event = draftToEvent({ ...base, allDay: true });
-    expect(new Date(event.startsAt).getHours()).toBe(0);
+    expect(event.startsAt).toBe(`${base.date}T00:00:00.000Z`);
+    expect(eventToDraft({ ...event, id: 'e1', householdId: 'h1' }).date).toBe(base.date);
     expect(event.endsAt).toBeNull();
     expect(event.repeatRule).toBeNull();
   });

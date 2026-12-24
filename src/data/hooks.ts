@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef } from 'react';
 
 import { useAuth } from '@/lib/auth';
+import { FROM_FORM } from '@/lib/offlineSaves';
 
 import { useRepo } from './RepoProvider';
 import { toDateText, type EventInput } from '@/domain/eventInput';
@@ -84,6 +85,7 @@ export function useAddDependent() {
   const household = useMyHousehold().data?.household;
   const invalidate = useInvalidateHousehold();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: (input: NewDependent) => repo.addDependent(household!.id, input),
     onSuccess: invalidate,
   });
@@ -93,6 +95,7 @@ export function useUpdateMember() {
   const repo = useRepo();
   const invalidate = useInvalidateHousehold();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: ({ id, patch }: { id: string; patch: MemberPatch }) => repo.updateMember(id, patch),
     onSuccess: invalidate,
   });
@@ -102,6 +105,7 @@ export function useRemoveMember() {
   const repo = useRepo();
   const client = useQueryClient();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: (id: string) => repo.removeMember(id),
     // Their name comes off everything they were on.
     onSuccess: () =>
@@ -270,6 +274,7 @@ export function useSaveEvent() {
     (eventId) => ({ eventId }),
   );
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: save,
     // After a failure too, in case only the reminder failed.
     onSettled: () => Promise.all([invalidate(), client.invalidateQueries({ queryKey: ['reminders'] })]),
@@ -279,7 +284,7 @@ export function useSaveEvent() {
 export function useDeleteEvent() {
   const repo = useRepo();
   const invalidate = useInvalidateEvents();
-  return useMutation({ mutationFn: (id: string) => repo.deleteEvent(id), onSuccess: invalidate });
+  return useMutation({ meta: FROM_FORM, mutationFn: (id: string) => repo.deleteEvent(id), onSuccess: invalidate });
 }
 
 /** One event by id, for the edit screen. */
@@ -335,6 +340,7 @@ export function useSaveJob() {
   const mine = useMyHousehold().data;
   const invalidate = useInvalidateWork();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: async ({ id, input, rules }: { id?: string; input: JobInput; rules?: RateRule[] }) => {
       const job = id ? await repo.updateJob(id, input) : await repo.createJob(mine!.household.id, mine!.me.id, input);
       if (rules) await repo.saveRateRules(job.id, input.payType === 'hourly' ? rules : []);
@@ -426,7 +432,7 @@ export function useTaxYearPay(from: Date, to: Date) {
 export function useArchiveJob() {
   const repo = useRepo();
   const invalidate = useInvalidateWork();
-  return useMutation({ mutationFn: (id: string) => repo.archiveJob(id), onSuccess: invalidate });
+  return useMutation({ meta: FROM_FORM, mutationFn: (id: string) => repo.archiveJob(id), onSuccess: invalidate });
 }
 
 export function useAddWork() {
@@ -434,6 +440,7 @@ export function useAddWork() {
   const mine = useMyHousehold().data;
   const invalidate = useInvalidateWork();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: (inputs: WorkEntryInput[]) => repo.createWorkEntries(mine!.household.id, mine!.me.id, inputs),
     onSuccess: invalidate,
   });
@@ -443,6 +450,7 @@ export function useUpdateWork() {
   const repo = useRepo();
   const invalidate = useInvalidateWork();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: ({ id, input }: { id: string; input: WorkEntryInput }) => repo.updateWorkEntry(id, input),
     onSuccess: invalidate,
   });
@@ -451,7 +459,7 @@ export function useUpdateWork() {
 export function useDeleteWork() {
   const repo = useRepo();
   const invalidate = useInvalidateWork();
-  return useMutation({ mutationFn: (id: string) => repo.deleteWorkEntry(id), onSuccess: invalidate });
+  return useMutation({ meta: FROM_FORM, mutationFn: (id: string) => repo.deleteWorkEntry(id), onSuccess: invalidate });
 }
 
 export function useActivities() {
@@ -473,6 +481,7 @@ export function useSaveActivity() {
     (activityId) => ({ activityId }),
   );
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: save,
     onSettled: () =>
       Promise.all(['activities', 'reminders'].map((key) => client.invalidateQueries({ queryKey: [key] }))),
@@ -483,6 +492,7 @@ export function useDeleteActivity() {
   const repo = useRepo();
   const client = useQueryClient();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: (id: string) => repo.deleteActivity(id),
     onSuccess: () => client.invalidateQueries({ queryKey: ['activities'] }),
   });
@@ -503,6 +513,7 @@ export function useSaveRoutine() {
   const household = useMyHousehold().data?.household;
   const client = useQueryClient();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: ({ id, input }: { id?: string; input: RoutineInput }) => repo.saveRoutine(household!.id, id ?? null, input),
     onSuccess: () => client.invalidateQueries({ queryKey: ['routines'] }),
   });
@@ -512,6 +523,7 @@ export function useDeleteRoutine() {
   const repo = useRepo();
   const client = useQueryClient();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: (id: string) => repo.deleteRoutine(id),
     onSuccess: () => client.invalidateQueries({ queryKey: ['routines'] }),
   });
@@ -569,6 +581,7 @@ export function useSaveTask() {
     (taskId) => ({ taskId }),
   );
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: save,
     onSettled: () => Promise.all(['tasks', 'reminders'].map((key) => client.invalidateQueries({ queryKey: [key] }))),
   });
@@ -578,6 +591,7 @@ export function useDeleteTask() {
   const repo = useRepo();
   const client = useQueryClient();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: (id: string) => repo.deleteTask(id),
     onSuccess: () => client.invalidateQueries({ queryKey: ['tasks'] }),
   });

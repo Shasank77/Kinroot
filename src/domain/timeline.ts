@@ -62,6 +62,26 @@ export interface TimelineItem {
 const NEUTRAL = '#64748B';
 const DAY_MS = 86_400_000;
 
+/**
+ * All-day events are saved as midnight UTC on their date, and older ones as
+ * midnight where they were made. Both are within half a day or so of that
+ * date's UTC midnight, which is enough to tell the date in any time zone.
+ */
+const ALL_DAY_SLACK_MS = 13.5 * 3_600_000;
+
+/** When an event starts. An all-day event starts on its own date wherever the person is. */
+export function eventStart(event: Pick<CalendarEvent, 'startsAt' | 'allDay'>): Date {
+  const start = new Date(event.startsAt);
+  if (!event.allDay) return start;
+  const day = new Date(start.getTime() + ALL_DAY_SLACK_MS);
+  return new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate());
+}
+
+/** How the start of an all-day event on this local date is saved. */
+export function allDayStart(day: Date): string {
+  return new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())).toISOString();
+}
+
 export function buildTimeline(
   from: Date,
   to: Date,
@@ -72,7 +92,7 @@ export function buildTimeline(
   const items: TimelineItem[] = [];
 
   for (const event of data.events) {
-    const start = new Date(event.startsAt);
+    const start = eventStart(event);
     const end = event.endsAt ? new Date(event.endsAt) : null;
     const duration = event.allDay ? Math.max(DAY_MS, end ? end.getTime() - start.getTime() : 0) : end ? end.getTime() - start.getTime() : 0;
     for (const when of occurrences(start, duration, parseRule(event.repeatRule), from, to)) {
@@ -184,7 +204,7 @@ export function groupByDay(items: TimelineItem[], from: Date, days: number): Tim
     result.push({
       date: dayStart,
       items: items.filter((item) => {
-        const end = item.end ?? new Date(item.start.getTime() + (item.allDay ? DAY_MS : 1));
+        const end = item.end ?? (item.allDay ? addDays(item.start, 1) : new Date(item.start.getTime() + 1));
         return item.start < dayEnd && end > dayStart;
       }),
     });
@@ -197,6 +217,27 @@ export function formatClock(date: Date): string {
   const m = date.getMinutes();
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
+
+/**
+ * The time to show for an item on one day. Something that began on an
+ * earlier day shows when it ends, not a start time that isn't on this day.
+ */
+export function timeOnDay(item: Pick<TimelineItem, 'start' | 'end' | 'allDay'>, day: Date): { time: string; detail: string | null } {
+  if (item.allDay) return { time: 'All day', detail: null };
+  const dayStart = startOfDay(day);
+  const dayEnd = addDays(dayStart, 1);
+  const weekday = (date: Date) => WEEKDAYS[date.getDay()];
+  const { start, end } = item;
+  if (end && start < dayStart) {
+    const detail = `since ${formatClock(start)} ${weekday(start)}`;
+    if (end >= dayEnd) return { time: 'All day', detail };
+    return { time: `Until ${formatClock(end)}`, detail };
+  }
+  const endsLater = !!end && end > dayEnd;
+  return { time: formatClock(start), detail: end ? `until ${formatClock(end)}${endsLater ? ` ${weekday(end)}` : ''}` : null };
+}
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function formatDayLabel(date: Date, today: Date = new Date()): string {
   const diff = Math.round((startOfDay(date).getTime() - startOfDay(today).getTime()) / DAY_MS);

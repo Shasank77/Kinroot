@@ -94,6 +94,8 @@ export function estimateEntries(entries: WorkEntry[], jobs: Job[], rulesByJob: M
 
     const rules = rulesByJob.get(job.id) ?? [];
     const overtime = rules.find((r) => r.kind === 'overtime' && r.overtimeAfterHours != null);
+    const limit = overtime?.overtimeAfterHours ?? Infinity;
+    const overtimeRate = overtime ? hourlyRateFor(overtime, job.baseRate) : 0;
     const start = new Date(entry.startsAt).getTime();
     const end = new Date(entry.endsAt).getTime();
     const totalMinutes = Math.max(0, (end - start) / MINUTE);
@@ -104,12 +106,11 @@ export function estimateEntries(entries: WorkEntry[], jobs: Job[], rulesByJob: M
 
     for (let t = start; t < end; t += MINUTE) {
       const moment = new Date(t);
-      let rate = rateAt(moment, job, rules, holidays);
-      if (overtime && paidSoFar >= (overtime.overtimeAfterHours ?? Infinity) - 1e-9) {
-        rate = Math.max(rate, hourlyRateFor(overtime, job.baseRate));
-      }
+      const rate = rateAt(moment, job, rules, holidays);
       const paidHours = (Math.min(MINUTE, end - t) / 3_600_000) * paidShare;
-      amount += rate * paidHours;
+      // With an unpaid break the limit can fall inside a minute, so split that minute.
+      const beforeLimit = Math.min(paidHours, Math.max(0, limit - paidSoFar));
+      amount += rate * beforeLimit + Math.max(rate, overtimeRate) * (paidHours - beforeLimit);
       paidSoFar += paidHours;
     }
     workedToday.set(dayKey, paidSoFar);

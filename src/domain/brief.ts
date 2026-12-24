@@ -8,7 +8,7 @@ import { sortItems, type Routine } from './family';
 import type { FeatureTier } from './plans';
 import { joinNames, type BriefTask } from './tasks';
 import { formatTime } from './time';
-import { formatClock, type TimelineItem } from './timeline';
+import { formatClock, timeOnDay, type TimelineItem } from './timeline';
 import { countdown, type UpcomingItem } from './upcoming';
 import type { Job, WorkEntry } from './work';
 
@@ -16,6 +16,8 @@ export interface BriefInput {
   tier: FeatureTier;
   meId: string;
   names: Map<string, string>;
+  /** The day this is about. */
+  day: Date;
   /** The household timeline for this day: events, activities, work and birthdays. */
   items: TimelineItem[];
   /** Routines that run on this day. */
@@ -104,7 +106,7 @@ function dayEntries(input: BriefInput): DayEntries {
   const name = (id: string | null | undefined) => (id ? input.names.get(id) ?? 'Someone' : 'Someone');
   const entry = (item: TimelineItem, text = item.title): Entry => ({
     id: item.key,
-    time: item.allDay ? 'All day' : formatClock(item.start),
+    time: timeOnDay(item, input.day).time,
     text,
     allDay: item.allDay,
   });
@@ -265,7 +267,7 @@ export function buildWeekBrief(days: { date: Date; input: BriefInput }[]): Brief
       lines: [...lines.values()].map(({ entry: e, on }) => {
         const when = daysText(on, dates);
         if (key === 'birthdays' || !e.time) return `${when}: ${e.text}`;
-        return `${when}, ${e.allDay ? 'all day' : e.time}: ${e.text}`;
+        return `${when}, ${e.time.replace(/^(All|Until)/, (word) => word.toLowerCase())}: ${e.text}`;
       }),
     };
   };

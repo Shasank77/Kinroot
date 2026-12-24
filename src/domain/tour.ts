@@ -44,6 +44,5 @@ export function tourSteps(me: Person | null | undefined, isPrimary: boolean): To
       text: `Set your brief time and reminders${manages ? ', and invite people from Manage users' : ''}. Open Help here for answers, or to take this tour again.`,
     },
   ];
-  // Teens can have a Work tab, but tracking work is for adults.
-  return steps.filter((step) => tabs.has(step.tab) && (step.tab !== 'work' || adult));
+  return steps.filter((step) => tabs.has(step.tab));
 }

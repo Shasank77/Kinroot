@@ -108,7 +108,7 @@ export function occurrences(start: Date, durationMs: number, rule: RepeatRule | 
 
   for (let i = 0; ; i += 1) {
     const candidate = step(start, rule.freq, i * rule.interval);
-    if (!candidate) continue; // e.g. 31st in a short month, or 29 Feb
+    if (!candidate) continue; // e.g. 31st in a short month
     if (done(candidate)) break;
     take(candidate);
   }
@@ -127,7 +127,8 @@ function step(start: Date, freq: Frequency, n: number): Date | null {
     }
     case 'YEARLY': {
       const d = new Date(start.getFullYear() + n, start.getMonth(), start.getDate(), start.getHours(), start.getMinutes());
-      return d.getMonth() === start.getMonth() ? d : null;
+      // 29 February falls on the 28th in other years, so a birthday never goes missing.
+      return d.getMonth() === start.getMonth() ? d : new Date(d.getFullYear(), start.getMonth() + 1, 0, start.getHours(), start.getMinutes());
     }
   }
 }

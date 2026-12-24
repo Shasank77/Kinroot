@@ -73,13 +73,15 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
 
   const now = new Date();
   let income: number | undefined;
+  // A shift counts once it's over, not from the moment it starts.
+  const finished = workList.filter((w) => new Date(w.endsAt) <= now);
   if (tier !== 'free' && isAdult && periods.length > 0 && pays) {
     income = periods.reduce(
       (sum, { job, period }) =>
         sum +
         totalIncome(
           pays.filter((p) => p.jobId === job.id),
-          workList,
+          finished,
           period.start,
           new Date(Math.min(now.getTime(), period.end.getTime())),
         ).total,
@@ -98,6 +100,7 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
       date: day.date,
       input: {
         tier,
+        day: day.date,
         meId: me.id,
         names,
         items: day.items,

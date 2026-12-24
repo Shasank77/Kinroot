@@ -12,3 +12,9 @@ export function confirm(title: string, message: string, confirmLabel: string): P
     ]);
   });
 }
+
+/** Shows a message that stays until the person closes it. */
+export function tell(title: string, message: string): void {
+  if (Platform.OS !== 'web') Alert.alert(title, message);
+  else if (typeof window !== 'undefined') window.alert(`${title}\n\n${message}`);
+}

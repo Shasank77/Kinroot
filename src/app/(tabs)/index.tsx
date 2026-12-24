@@ -104,6 +104,7 @@ export default function TodayScreen() {
             {view === 'week' ? <AppText variant="subtitle">{formatDayLabel(day.date)}</AppText> : null}
             <TimelineList
               items={day.items}
+              day={day.date}
               memberName={(id) => names.get(id)}
               onOpenEvent={openEvent}
               onOpenActivity={(id) => router.push({ pathname: '/activity/[id]', params: { id } })}
