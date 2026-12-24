@@ -1,0 +1,96 @@
+# Puts the web app online with Expo Hosting, with no terminal needed.
+# Start it from GitHub: Actions > Publish web app > Run workflow.
+# Needs the repository secret EXPO_TOKEN, the same one as the Android test
+# build. The Supabase settings come from the Expo project's environment
+# variables (preview environment), not from this repository.
+name: Publish web app
+
+on:
+  workflow_dispatch:
+    inputs:
+      address:
+        description: 'Name for the web address, first time only. Leave empty and Expo picks one.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-web-app
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the Expo token is set
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN secret first: Settings > Secrets and variables > Actions > New repository secret."
+            exit 1
+          fi
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install
+        run: npm ci
+
+      - name: Link to the Expo project
+        run: |
+          if node -e "process.exit(require('./app.json').expo?.extra?.eas?.projectId ? 0 : 1)"; then
+            echo "app.json already has the project ID."
+          else
+            eas init --non-interactive --force
+          fi
+
+      # Without these the app would open on sample data and nobody could sign in.
+      - name: Get and check the Supabase settings
+        run: |
+          eas env:pull preview --non-interactive --path .env.local
+          node scripts/check-web-settings.mjs .env.local
+
+      - name: Build the web app
+        run: npm run build:web
+
+      - name: Publish
+        env:
+          ADDRESS: ${{ inputs.address }}
+        run: |
+          args=(--prod --environment preview --non-interactive --json)
+          if [ -n "$ADDRESS" ]; then args+=(--dev-domain "$ADDRESS"); fi
+          eas deploy "${args[@]}" > deploy.json
+          cat deploy.json
+          url="$(jq -er '.production.url' deploy.json)"
+          {
+            echo "## Kinroot is online"
+            echo ""
+            echo "$url"
+            echo ""
+            echo "On an iPhone, open it in Safari, tap Share, then Add to Home Screen. Open Kinroot from the new icon before signing in."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "URL=$url" >> "$GITHUB_ENV"
+
+      # A page with no file of its own must still open the app.
+      - name: Check the site opens
+        run: |
+          for path in / /manifest.webmanifest /apple-touch-icon.png; do
+            curl -fsS --retry 5 --retry-all-errors --retry-delay 5 -o /dev/null "$URL$path"
+          done
+          curl -sS "$URL/event/check" | grep -q '/_expo/static/js/web/entry' || {
+            echo "::error::The site is online, but links straight to an event or task don't open the app."
+            exit 1
+          }

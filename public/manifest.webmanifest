@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Kinroot",
+  "short_name": "Kinroot",
+  "description": "Your household's day in one place.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F0FDFA",
+  "theme_color": "#F8FAFC",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

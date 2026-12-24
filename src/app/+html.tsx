@@ -17,10 +17,17 @@ export default function Root({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
         <title>Kinroot</title>
         <meta name="robots" content="noindex" />
         <meta name="description" content={DESCRIPTION} />
+        {/* Lets someone add Kinroot to their Home Screen, where it opens full screen like an app. */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Kinroot" />
+        <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0B1220" media="(prefers-color-scheme: dark)" />
         {/* What messaging apps show when someone shares a link to the app. */}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Kinroot" />
@@ -28,7 +35,7 @@ export default function Root({ children }: { children: ReactNode }) {
         <meta property="og:description" content={DESCRIPTION} />
         <meta name="twitter:card" content="summary" />
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: background }} />
+        <style dangerouslySetInnerHTML={{ __html: styles }} />
         {headNodes}
       </head>
       <body {...bodyAttributes}>
@@ -39,8 +46,12 @@ export default function Root({ children }: { children: ReactNode }) {
   );
 }
 
-const background = `
+// Safari on iPhone zooms the page in when a text box has text under 16px, and stays zoomed.
+const styles = `
 body { background-color: #F8FAFC; }
 @media (prefers-color-scheme: dark) {
   body { background-color: #0B1220; }
+}
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select { font-size: 16px !important; }
 }`;
