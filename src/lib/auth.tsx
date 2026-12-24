@@ -24,7 +24,7 @@ interface AuthState {
   explore(): void;
   /** Leaves the sample data and goes back to the welcome page. */
   stopExploring(): void;
-  /** Emails a 6-digit code. Only makes a new account when createAccount is true. */
+  /** Emails a code. Only makes a new account when createAccount is true. */
   sendCode(email: string, options: { createAccount: boolean }): Promise<void>;
   verifyCode(email: string, code: string): Promise<void>;
   signOut(): Promise<void>;
@@ -39,7 +39,7 @@ export function isValidEmail(email: string): boolean {
 }
 
 /**
- * Sign-in with a 6-digit code sent by email, so nobody needs a password.
+ * Sign-in with a code sent by email, so nobody needs a password.
  * Google and Apple sign-in join this later.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {

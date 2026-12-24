@@ -27,14 +27,14 @@ Apple and Google charge for developer accounts; check their current fees before 
       ```
 3. Copy `.env.example` to `.env` and fill in the project URL and anon key from Project Settings > API.
 4. In Authentication > Providers, turn on Email.
-5. Kinroot signs people in with a 6-digit code instead of a link. In Authentication > Email Templates, change **both** Magic Link (sent when someone signs in) and Confirm signup (sent when someone creates an account). Replace the link with `{{ .Token }}` so the email shows the code, for example: `Your Kinroot code is {{ .Token }}`.
+5. Kinroot signs people in with a code instead of a link. In Authentication > Email Templates, change **both** Magic Link (sent when someone signs in) and Confirm signup (sent when someone creates an account). Replace the link with `{{ .Token }}` so the email shows the code, for example: `Your Kinroot code is {{ .Token }}`.
 6. Add your own email sender under Authentication > Emails > SMTP Settings (Resend, Postmark, SendGrid or Amazon SES, for example). Supabase's built-in sender only allows 2 emails an hour, and free projects made since 3 June 2026 [can't change the email templates](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier) without their own sender, so step 5 needs this first.
 
 ### Security settings before release
 
 These are set in the dashboard, not in this repository.
 
-- **Email provider:** keep Confirm email on. Email invites trust the address someone signs in with. Set the email OTP expiry to 600 seconds (10 minutes), with 6 digits or more.
+- **Email provider:** keep Confirm email on. Email invites trust the address someone signs in with. Set the email OTP expiry to 600 seconds (10 minutes), with 6 digits. Kinroot accepts codes of 6 to 10 digits, because new projects can start at 8.
 - **Sign-in methods:** leave phone and anonymous sign-ins off, since the app doesn't use them.
 - **URL configuration:** set the Site URL to the real web address, and list only addresses you own as redirect URLs. Remove localhost and wildcards.
 - **Data API:** expose only the `public` schema. Never add `private`.

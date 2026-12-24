@@ -19,6 +19,19 @@ export function sendCodeMessage(errorCode: string | undefined, createAccount: bo
   return 'We could not send the code. Check the email address and try again.';
 }
 
+/** Supabase sends codes of 6 to 10 digits. The length is a setting of the project, and new projects often start at 8. */
+const CODE_MIN_LENGTH = 6;
+const CODE_MAX_LENGTH = 10;
+
+/** Keeps the digits of what someone typed or pasted. */
+export function cleanCode(text: string): string {
+  return text.replace(/\D/g, '').slice(0, CODE_MAX_LENGTH);
+}
+
+export function isCompleteCode(code: string): boolean {
+  return code.length >= CODE_MIN_LENGTH && code.length <= CODE_MAX_LENGTH;
+}
+
 /** The login pages that email a code. */
 export type CodePage = 'sign-in' | 'sign-up' | 'join';
 

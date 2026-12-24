@@ -11,6 +11,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Security review before release: unused invites stop working when the person who made them is removed or their permissions change, the server alone picks invite codes (stronger ones) and their 7 days, and 10 wrong codes a day is the limit. Someone who was removed can't edit their old details, and their work times leave the timeline. Nobody else can delete a signed-in person's jobs and pay. The jobs limit also applies when an archived job is brought back. Signed-out visitors have no rights on any table. Android no longer copies the app's saved data to Google's backup, and signing out works offline (24 Dec 2026).
 
 ### Fixed
+- Sign-in accepts emailed codes of 6 to 10 digits. It cut them at 6, so nobody could sign in when Supabase sent longer ones (24 Dec 2026).
 - On an iPhone, opened from the Home Screen, the tab bar and the end of each page stay clear of the home bar (24 Dec 2026).
 - If the phone restarts Kinroot while someone reads their email, the page for the sign-in code comes back, so they don't need a new code (24 Dec 2026).
 - People who join a household get a colour no one else there has. Before, everyone who joined had the same one (24 Dec 2026).
