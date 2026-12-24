@@ -1,8 +1,8 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { NeedsAccess } from '@/components/NoAccess';
 import { WorkForm } from '@/components/work/WorkForm';
-import { AppText, Screen } from '@/components/ui';
+import { AppText, Button, Card, Screen } from '@/components/ui';
 import { errorText, useAddWork, useJobs } from '@/data/hooks';
 import { parseDate } from '@/domain/eventInput';
 import { newWorkDraft, workDraftToInput } from '@/domain/workInput';
@@ -32,6 +32,10 @@ function NewWorkForm() {
         serverError={errorText(add.error)}
         onSubmit={(draft) => add.mutate([workDraftToInput(draft)], { onSuccess: () => finishForm('Added to your work log') })}
       />
+      <Card>
+        <AppText muted>Is this shift the same every week? Set it once instead.</AppText>
+        <Button label="Set up regular shifts" variant="secondary" onPress={() => router.replace('/regular-shift/new')} />
+      </Card>
     </Screen>
   );
 }

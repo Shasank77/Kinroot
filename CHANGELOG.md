@@ -93,6 +93,8 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Regular shifts, on the Work page: set the days and times once and Kinroot adds the shifts for about a year ahead, every week or every 2 to 4 weeks. You can change or delete one shift for that day only, and choose what happens on public holidays (25 Dec 2026).
+- Days off and holidays, on the Work page: planned shifts on those days no longer count, the family sees who is off on Today, and paid leave counts in expected pay at the base rate (25 Dec 2026).
 - Afternoon shift loading for hourly jobs, under Extra rates. Switch it on and it starts at 15% for the whole of a weekday shift that finishes after 6 pm and by midnight; you can change the rate and the times. It counts in expected pay and the tax estimate (25 Dec 2026).
 - Rideshare, delivery and freelance jobs. Rideshare and delivery ask what you earned each time instead of a set rate, and count as self-employed income in the tax estimate (24 Dec 2026).
 - Leave household, under Me, to join or start another one. Your jobs, pay and My Health come with you (24 Dec 2026).

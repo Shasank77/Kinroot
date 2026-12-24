@@ -1533,6 +1533,230 @@ do $$ begin
   assert not exists (select 1 from public.households where name = 'Family'), 'and no empty households';
 end $$;
 
+-- Regular shifts, days off and holidays. Rosa has a job; Theo sees when she works, Una sees only her own.
+update public.app_settings set free_access_until = now() + interval '1 day';
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'a8100000-0000-4000-8000-000000000001', false);
+select public.create_household('Roster', 'Rosa', 'Australia/Sydney', 'NSW', 'AU') as hr \gset
+insert into public.household_invites (household_id, access) values (:'hr', 'full') returning code as theocode \gset
+insert into public.household_invites (household_id, access) values (:'hr', 'family') returning code as unacode \gset
+select set_config('request.jwt.claim.sub', 'a8100000-0000-4000-8000-000000000002', false);
+select public.join_household(:'theocode', 'Theo');
+select set_config('request.jwt.claim.sub', 'a8100000-0000-4000-8000-000000000003', false);
+select public.join_household(:'unacode', 'Una');
+reset role;
+update public.members set can_work_times = 'own', can_calendar = 'own' where name = 'Una' and household_id = :'hr';
+select id as rosa from public.members where name = 'Rosa' and household_id = :'hr' \gset
+select set_config('test.hr', :'hr', false), set_config('test.rosa', :'rosa', false);
+-- A Monday at least a week away, and everything counted from it.
+create table public.t_days as select (date_trunc('week', now() at time zone 'Australia/Sydney')::date + 14) as mon;
+grant select on public.t_days to authenticated;
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'a8100000-0000-4000-8000-000000000001', false);
+insert into public.jobs (household_id, member_id, name, base_rate) values (:'hr', :'rosa', 'Clinic', 40) returning id as clinic \gset
+-- One shift is logged already for the first Monday, so it isn't added twice.
+insert into public.work_entries (household_id, member_id, job_id, starts_at, ends_at)
+select :'hr', :'rosa', :'clinic', (mon + time '08:00') at time zone 'Australia/Sydney', (mon + time '12:00') at time zone 'Australia/Sydney' from public.t_days;
+insert into public.regular_shifts (household_id, member_id, job_id, days_of_week, starts_on, start_time, end_time, break_minutes)
+select :'hr', :'rosa', :'clinic', '{1,2,3,4,5}', mon, '09:00', '17:00', 30 from public.t_days returning id as reg \gset
+select set_config('test.reg', :'reg', false);
+do $$
+declare
+  reg uuid := current_setting('test.reg')::uuid;
+  mon date := (select t.mon from public.t_days t);
+  gone uuid;
+begin
+  assert (select count(*) from public.work_entries where regular_on between mon and mon + 6) = 4, 'the week fills in, without the Monday already logged';
+  assert (select count(*) from public.work_entries where regular_shift_id = reg) > 230, 'for about a year';
+  assert not exists (select 1 from public.work_entries where regular_shift_id = reg
+                      and (starts_at at time zone 'Australia/Sydney')::time <> '09:00'), 'at the same clock time across daylight saving';
+
+  -- One changed and one deleted, for that day only.
+  update public.work_entries set ends_at = ends_at + interval '1 hour' where regular_on = mon + 1;
+  delete from public.work_entries where regular_on = mon + 2;
+  assert (select edited from public.work_entries where regular_on = mon + 1), 'a changed shift is marked';
+  assert not exists (select 1 from public.work_entries where regular_on = mon + 3 and edited), 'the others are not';
+
+  -- New hours for all of them leave both alone.
+  update public.regular_shifts set start_time = '10:00', days_of_week = '{1,2,3,4}' where id = reg;
+  assert (select (starts_at at time zone 'Australia/Sydney')::time from public.work_entries where regular_on = mon + 3) = '10:00', 'new hours';
+  assert (select (starts_at at time zone 'Australia/Sydney')::time from public.work_entries where regular_on = mon + 1) = '09:00', 'the changed shift stays';
+  assert not exists (select 1 from public.work_entries where regular_on in (mon + 2, mon + 4)), 'the deleted day and the dropped Friday are gone';
+  assert public.top_up_shifts() = 0, 'nothing to top up';
+end $$;
+
+-- Every second week.
+update public.regular_shifts set every_weeks = 2 where id = :'reg';
+do $$ declare mon date := (select t.mon from public.t_days t); begin
+  assert (select count(*) from public.work_entries where regular_on between mon + 7 and mon + 13) = 0, 'a week off';
+  assert (select count(*) from public.work_entries where regular_on between mon + 14 and mon + 20) = 4, 'then on again';
+end $$;
+update public.regular_shifts set every_weeks = 1 where id = :'reg';
+
+-- A holiday takes its shifts out, for the family too. It comes back when the holiday goes.
+insert into public.time_off (household_id, member_id, kind, title, starts_on, ends_on, paid)
+select :'hr', :'rosa', 'holiday', 'Bali', mon + 7, mon + 13, true from public.t_days returning id as bali \gset
+select set_config('test.bali', :'bali', false);
+do $$
+declare
+  hid uuid := current_setting('test.hr')::uuid;
+  bali uuid := current_setting('test.bali')::uuid;
+  mon date := (select t.mon from public.t_days t);
+begin
+  assert (select count(*) from public.work_entries where off = 'paid' and time_off_id = bali) = 4, 'four shifts are off';
+  assert (select count(*) from public.household_busy_blocks(hid, mon + 7, mon + 13)) = 0, 'and not on the timeline';
+  begin
+    insert into public.time_off (household_id, member_id, starts_on, ends_on) values (hid, current_setting('test.rosa')::uuid, mon + 13, mon + 15);
+    raise exception 'expected days off that overlap to be refused';
+  exception when raise_exception then
+    assert sqlerrm like 'You already have time off%', sqlerrm;
+  end;
+
+  -- Working one of them after all, then moving the holiday two days on.
+  update public.work_entries set off = null where regular_on = mon + 8;
+  assert (select time_off_id is null and edited from public.work_entries where regular_on = mon + 8), 'a shift put back';
+  update public.time_off set starts_on = mon + 9, ends_on = mon + 15, paid = false where id = bali;
+  assert (select count(*) from public.work_entries where regular_on between mon + 7 and mon + 8 and off is null) = 2, 'days before the new dates are worked';
+  assert (select count(*) from public.work_entries where off = 'unpaid') = 4, 'the new dates are off, unpaid';
+
+  -- Changing the regular hours keeps the days off.
+  update public.regular_shifts set start_time = '11:00' where id = current_setting('test.reg')::uuid;
+  assert (select count(*) from public.work_entries where off = 'unpaid' and time_off_id = bali) = 4, 'still off after new hours';
+
+  -- An added entry can't claim to be time off; a worked one isn't.
+  update public.work_entries set status = 'done' where regular_on = mon + 9;
+  assert (select off is null from public.work_entries where regular_on = mon + 9), 'worked means not off';
+end $$;
+
+-- The family sees that she is off, not her shifts or whether it's paid.
+select set_config('request.jwt.claim.sub', 'a8100000-0000-4000-8000-000000000002', false);
+do $$ declare hid uuid := current_setting('test.hr')::uuid; mon date := (select t.mon from public.t_days t); begin
+  assert (select title from public.household_time_off(hid, mon + 9, mon + 10)) = 'Bali', 'Theo sees the holiday';
+  assert (select count(*) from public.household_time_off(hid, mon + 16, mon + 30)) = 0, 'only while it lasts';
+  assert (select count(*) from public.time_off) = 0 and (select count(*) from public.regular_shifts) = 0, 'and none of the details';
+  begin
+    insert into public.time_off (household_id, member_id, starts_on, ends_on) values (hid, current_setting('test.rosa')::uuid, mon + 40, mon + 41);
+    raise exception 'expected Theo not to plan time off for Rosa';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.regular_shifts (household_id, member_id, job_id, days_of_week, starts_on, start_time, end_time)
+    select hid, current_setting('test.rosa')::uuid, gen_random_uuid(), '{1}', mon, '09:00', '10:00';
+    raise exception 'expected Theo not to add shifts for Rosa';
+  exception when insufficient_privilege or check_violation then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', 'a8100000-0000-4000-8000-000000000003', false);
+do $$ begin
+  assert (select count(*) from public.household_time_off(current_setting('test.hr')::uuid, current_date, current_date + 60)) = 0, 'Una sees no one else''s time off';
+end $$;
+-- Nor can she tell from the refusal: it's the same on a day Rosa is off and on one she isn't.
+do $$ declare day date; begin
+  foreach day in array (select array[mon + 10, mon + 40] from public.t_days) loop
+    begin
+      insert into public.time_off (household_id, member_id, starts_on, ends_on)
+      values (current_setting('test.hr')::uuid, current_setting('test.rosa')::uuid, day, day);
+      raise exception 'expected Una not to plan time off for Rosa';
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
+end $$;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select count(*) from public.household_time_off(current_setting('test.hr')::uuid, current_date, current_date + 60)) = 0, 'nor does another household';
+end $$;
+
+select set_config('request.jwt.claim.sub', 'a8100000-0000-4000-8000-000000000001', false);
+delete from public.time_off where id = :'bali';
+do $$ begin
+  assert not exists (select 1 from public.work_entries where off is not null), 'shifts come back when a holiday is cancelled';
+end $$;
+
+-- Public holidays: off when she says so, also for ones loaded later, and after moving state.
+reset role;
+insert into public.public_holidays (country, state, on_date, name) select 'ZZ', 'A', mon + 21, 'Zed Day' from public.t_days;
+update public.households set country = 'ZZ', state = 'A' where id = :'hr';
+set role authenticated;
+update public.regular_shifts set public_holidays = 'paid' where id = :'reg';
+do $$ declare mon date := (select t.mon from public.t_days t); begin
+  assert (select array_agg(regular_on) from public.work_entries where off = 'paid') = array[mon + 21], 'off on the public holiday only';
+end $$;
+reset role;
+insert into public.public_holidays (country, state, on_date, name) select 'ZZ', null, mon + 28, 'Later Day' from public.t_days;
+do $$ declare mon date := (select t.mon from public.t_days t); begin
+  assert (select array_agg(regular_on order by regular_on) from public.work_entries where off = 'paid') = array[mon + 21, mon + 28], 'a holiday loaded later counts';
+end $$;
+update public.households set state = 'B' where id = :'hr';
+do $$ declare mon date := (select t.mon from public.t_days t); begin
+  assert (select array_agg(regular_on) from public.work_entries where off = 'paid') = array[mon + 28], 'another state has other holidays';
+end $$;
+
+-- Topping up: anyone in the household who opens the app keeps the year full, with the links intact.
+delete from public.work_entries where regular_on > (select mon + 60 from public.t_days);
+update public.regular_shifts set filled_to = (select mon + 60 from public.t_days), skipped = '{}' where id = :'reg';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin assert public.top_up_shifts() = 0, 'not for other households'; end $$;
+select set_config('request.jwt.claim.sub', 'a8100000-0000-4000-8000-000000000002', false);
+do $$ begin assert public.top_up_shifts() > 100, 'Theo tops up'; end $$;
+select set_config('request.jwt.claim.sub', 'a8100000-0000-4000-8000-000000000001', false);
+do $$ declare mon date := (select t.mon from public.t_days t); begin
+  assert (select count(*) from public.work_entries where regular_on > mon + 60) > 100, 'as regular shifts';
+end $$;
+
+-- An archived job stops; so does deleting regular shifts, which keeps what was worked.
+update public.jobs set archived_at = now() where id = :'clinic';
+do $$ begin
+  assert not exists (select 1 from public.work_entries where regular_shift_id is not null and status = 'planned' and starts_at > now() + interval '1 day'),
+    'no shifts after archiving';
+  assert not exists (select 1 from public.regular_shifts), 'one that had not started yet goes';
+  assert (select count(*) from public.work_entries where status = 'done') = 1, 'worked ones stay';
+end $$;
+insert into public.jobs (household_id, member_id, name) values (:'hr', :'rosa', 'Lab') returning id as lab \gset
+insert into public.regular_shifts (household_id, member_id, job_id, days_of_week, starts_on, start_time, end_time)
+values (:'hr', :'rosa', :'lab', '{0,1,2,3,4,5,6}', current_date - 10, '22:00', '06:00');
+do $$ begin
+  assert (select count(*) from public.work_entries w join public.jobs j on j.id = w.job_id where j.name = 'Lab' and w.starts_at < now()) between 8 and 11, 'a start in the past fills in too';
+  assert not exists (select 1 from public.work_entries w join public.jobs j on j.id = w.job_id
+                      where j.name = 'Lab' and w.ends_at - w.starts_at not between interval '7 hours' and interval '9 hours'), 'nights end the next day';
+end $$;
+-- Moving the first day later, with new hours, takes only coming shifts away. Past ones are logged work.
+select count(*) as past from public.work_entries w where w.job_id = :'lab' and w.starts_at < now() \gset
+select set_config('test.past', :'past', false);
+update public.regular_shifts set starts_on = current_date + 20, start_time = '21:00' where job_id = :'lab';
+do $$ begin
+  assert (select count(*) from public.work_entries w join public.jobs j on j.id = w.job_id where j.name = 'Lab' and w.starts_at < now())
+       = current_setting('test.past')::integer, 'past shifts stay when the first day moves later';
+  assert not exists (select 1 from public.work_entries w join public.jobs j on j.id = w.job_id
+                      where j.name = 'Lab' and w.starts_at > now() and w.regular_on < current_date + 20), 'none are left before the new first day';
+  assert exists (select 1 from public.work_entries w join public.jobs j on j.id = w.job_id
+                  where j.name = 'Lab' and w.regular_on = current_date + 20), 'and they start again on it';
+end $$;
+delete from public.regular_shifts;
+do $$ begin
+  assert (select count(*) from public.work_entries w join public.jobs j on j.id = w.job_id where j.name = 'Lab') between 8 and 11, 'only past shifts stay';
+end $$;
+
+-- It all moves with her to another household, and goes with her account.
+insert into public.regular_shifts (household_id, member_id, job_id, days_of_week, starts_on, start_time, end_time)
+values (:'hr', :'rosa', :'lab', '{1}', current_date, '09:00', '12:00');
+insert into public.time_off (household_id, member_id, starts_on, ends_on) values (:'hr', :'rosa', current_date + 20, current_date + 30);
+select public.leave_household(:'hr');
+select public.create_household('Rosa''s', 'Rosa') as hr2 \gset
+select set_config('test.hr2', :'hr2', false);
+do $$ begin
+  assert (select household_id from public.regular_shifts) = current_setting('test.hr2')::uuid, 'regular shifts come along';
+  assert (select household_id from public.time_off) = current_setting('test.hr2')::uuid, 'and time off';
+  assert exists (select 1 from public.work_entries where off = 'unpaid' and household_id = current_setting('test.hr2')::uuid), 'and the shifts';
+end $$;
+select public.delete_my_account();
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.regular_shifts) and not exists (select 1 from public.time_off), 'nothing is left after deleting the account';
+end $$;
+drop table public.t_days;
+update public.app_settings set free_access_until = now() - interval '1 day';
+
 -- Every table has row-level security, and signed-out visitors have no rights.
 reset role;
 do $$ begin

@@ -11,6 +11,8 @@
  *   - Overtime applies to hours past the daily limit, if its multiplier is higher.
  *   - A rule with a fixed rate pays that hourly rate instead of a multiplier.
  *   - Unpaid breaks reduce the paid time evenly across the entry.
+ *   - Paid leave and paid public holidays off pay the base rate for the
+ *     shift's usual hours, with no extra rates, and only from an employer.
  * Day-rate and fixed-price work pays the entry's amount, or the job's rate.
  */
 import { toDateText } from './eventInput';
@@ -106,6 +108,10 @@ export function estimateEntries(entries: WorkEntry[], jobs: Job[], rulesByJob: M
       result.push({ entryId: entry.id, jobId: entry.jobId, amount: 0, hours });
       continue;
     }
+    if (entry.off) {
+      result.push({ entryId: entry.id, jobId: job.id, amount: isPaidLeave(entry, job) ? leavePay(entry, job) : 0, hours });
+      continue;
+    }
     if (job.payType !== 'hourly') {
       result.push({ entryId: entry.id, jobId: job.id, amount: entry.fixedAmount ?? job.baseRate, hours });
       continue;
@@ -138,6 +144,15 @@ export function estimateEntries(entries: WorkEntry[], jobs: Job[], rulesByJob: M
     result.push({ entryId: entry.id, jobId: job.id, amount: round(amount), hours });
   }
   return result;
+}
+
+/** Paid time off covers every job, but only an employer pays for it, and not by the job. */
+export function isPaidLeave(entry: WorkEntry, job: Job): boolean {
+  return entry.off === 'paid' && job.kind === 'employer' && job.payType !== 'fixed_per_job';
+}
+
+function leavePay(entry: WorkEntry, job: Job): number {
+  return job.payType === 'hourly' ? round(job.baseRate * entryHours(entry)) : (entry.fixedAmount ?? job.baseRate);
 }
 
 export interface IncomeTotals {

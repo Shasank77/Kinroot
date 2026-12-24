@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, CardTitle, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, DayChips, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import type { FormSource } from '@/domain/editing';
-import { validateRoutine, WEEKDAYS, type RoutineDraft, type RoutineDraftItem } from '@/domain/family';
+import { validateRoutine, type RoutineDraft, type RoutineDraftItem } from '@/domain/family';
 import { useDraft } from '@/lib/draft';
 import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useRevealError } from '@/lib/revealError';
@@ -20,8 +20,6 @@ interface RoutineFormProps {
   serverError?: string;
   onSubmit(draft: RoutineDraft, source: FormSource<RoutineDraft>): void;
 }
-
-const ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
 
 export function RoutineForm({ initial, version, members, submitLabel, busy, serverError, onSubmit }: RoutineFormProps) {
   const theme = useTheme();
@@ -43,34 +41,7 @@ export function RoutineForm({ initial, version, members, submitLabel, busy, serv
         onChange={([memberId]) => setDraft((d) => ({ ...d, memberId: memberId ?? '' }))}
       />
       <TextField label="Name" value={draft.name} onChangeText={(name) => setDraft((d) => ({ ...d, name }))} maxLength={80} placeholder="Morning" />
-      <View style={{ gap: theme.spacing.xs }}>
-        <AppText variant="caption">Days</AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-          {ORDER.map((day) => {
-            const on = draft.days.includes(day);
-            return (
-              <Pressable
-                key={day}
-                accessibilityRole="checkbox"
-                aria-checked={on}
-                accessibilityLabel={WEEKDAYS[day]}
-                onPress={() => setDraft((d) => ({ ...d, days: on ? d.days.filter((x) => x !== day) : [...d.days, day] }))}
-                style={{
-                  minWidth: 48,
-                  minHeight: 44,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: theme.radii.pill,
-                  borderWidth: 1,
-                  borderColor: on ? theme.colours.primary : theme.colours.outline,
-                  backgroundColor: on ? theme.colours.primarySoft : theme.colours.surface,
-                }}>
-                <AppText colour={on ? theme.colours.primary : theme.colours.text}>{WEEKDAYS[day]}</AppText>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <DayChips label="Days" value={draft.days} onChange={(days) => setDraft((d) => ({ ...d, days }))} />
       <CardTitle>Steps</CardTitle>
       {draft.items.map((item, index) => (
         <View key={index} style={{ gap: theme.spacing.sm, paddingBottom: theme.spacing.sm, borderBottomWidth: 1, borderColor: theme.colours.border }}>

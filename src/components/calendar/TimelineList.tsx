@@ -16,10 +16,12 @@ interface TimelineListProps {
   onOpenTask?: (id: string) => void;
   /** Left out for people who can't change routines. */
   onOpenRoutine?: (id: string) => void;
+  /** The person's own time off only. */
+  onOpenTimeOff?: { memberId: string; open(id: string): void };
   emptyText?: string;
 }
 
-export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivity, onOpenWorkout, onOpenTask, onOpenRoutine, emptyText = 'Nothing planned.' }: TimelineListProps) {
+export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivity, onOpenWorkout, onOpenTask, onOpenRoutine, onOpenTimeOff, emptyText = 'Nothing planned.' }: TimelineListProps) {
   const theme = useTheme();
   if (items.length === 0) return <AppText muted>{emptyText}</AppText>;
   return (
@@ -72,7 +74,9 @@ export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivi
                 ? () => onOpenTask(item.taskId!)
                 : item.routineId && onOpenRoutine
                   ? () => onOpenRoutine(item.routineId!)
-                  : null;
+                  : item.timeOffId && onOpenTimeOff && item.memberIds.includes(onOpenTimeOff.memberId)
+                    ? () => onOpenTimeOff.open(item.timeOffId!)
+                    : null;
         return open ? (
           <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.title}, ${time}`} onPress={open}>
             {content}

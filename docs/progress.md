@@ -2,6 +2,16 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 25 Dec 2026: regular shifts, days off and holidays
+
+**Done**
+- Migration `20261224120000_regular_shifts_and_time_off.sql` adds `regular_shifts` and `time_off`. The database makes ordinary `work_entries` from a regular shift for the next 364 days, so the timeline, brief, pay and sleep times read them as before. `top_up_shifts()` runs once a day when anyone in the household opens the app. Apply it before publishing, because the app reads the new columns.
+- One shift can be changed or deleted by itself. A later change to the regular shift counts from today and leaves past shifts, changed ones and deleted days alone.
+- Time off sets `work_entries.off` instead of deleting, so cancelling brings the shifts back. The family gets names and dates from `household_time_off`, never whether it's paid.
+- Paid leave and paid public holidays off count at the base rate from employers only, with no extra rates or leave loading.
+
+**Not covered**: leave balances, leave loading, and time off for one job but not another (open the shift and tap "I'm working this shift").
+
 ## 25 Dec 2026: afternoon shift loading
 
 **Done**

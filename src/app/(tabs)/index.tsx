@@ -125,6 +125,7 @@ export default function TodayScreen() {
               onOpenWorkout={(id) => router.push({ pathname: '/workout/[id]', params: { id } })}
               onOpenTask={(id) => router.push({ pathname: '/task/[id]', params: { id } })}
               onOpenRoutine={can(me, 'routines', 'edit') ? (id) => router.push({ pathname: '/routine/[id]', params: { id } }) : undefined}
+              onOpenTimeOff={me ? { memberId: me.id, open: (id) => router.push({ pathname: '/time-off/[id]', params: { id } }) } : undefined}
               emptyText={isToday ? 'Nothing planned today.' : 'Nothing planned.'}
             />
           </Card>

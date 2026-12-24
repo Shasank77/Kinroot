@@ -92,6 +92,16 @@ export const HELP_TOPICS: HelpTopic[] = [
         answer: 'Open Work and add your job or client first. Then tap Add work and choose the day and times.',
       },
       {
+        question: 'I work the same shifts every week. Do I have to add each one?',
+        answer:
+          'No. Open Work and tap Set up regular shifts, then choose the days and times. Kinroot adds them for about a year ahead and keeps going until you stop them. You can still open one shift to change or delete it for that day only.',
+      },
+      {
+        question: 'How do I plan a day off or a holiday?',
+        answer:
+          'Open Work and tap Plan time off, then choose the dates. Your planned shifts on those days no longer count, and family members who can see your work times or the calendar see that you are off. If your plans change, open the time off and cancel it, and the shifts come back.',
+      },
+      {
         question: 'Can I add rideshare, delivery or freelance work?',
         answer:
           'Yes. Open Work, tap Add a job or client and choose the kind of work. For rideshare and delivery, log the times you were out, then enter what you earned. In Australia and the United States, you can count costs such as fuel in your tax estimate: tap Change tax details on the Work page and add them as deductions.',

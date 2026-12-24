@@ -1,7 +1,7 @@
 import { isAuthSessionMissingError, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
 
 import { ACCESS_PRESETS, matchingAccess, type MemberAccess, type PermissionLevel } from '@/domain/access';
-import type { EventInput } from '@/domain/eventInput';
+import { toDateText, type EventInput } from '@/domain/eventInput';
 import type { Activity, ActivityInput, Routine } from '@/domain/family';
 import type { Challenge, ChallengeMinutes } from '@/domain/challenges';
 import type { EnergyLevel, Habit, Workout } from '@/domain/health';
@@ -13,6 +13,8 @@ import type { ReminderSetting } from '@/domain/reminders';
 import type { ShoppingItem } from '@/domain/shopping';
 import { DONE_TASK_DAYS, type FamilyTask, type Notice } from '@/domain/tasks';
 import type { CalendarEvent, EventType } from '@/domain/timeline';
+import type { RegularShift, RegularShiftInput } from '@/domain/regularShifts';
+import type { FamilyTimeOff, TimeOff, TimeOffInput } from '@/domain/timeOff';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
 import { ChangedError, FriendlyError, type Household, type HouseholdRepo, type Member, type MemberPatch, type PersonName } from './types';
@@ -187,9 +189,12 @@ interface WorkRow {
   fixed_amount: number | string | null;
   status: WorkEntry['status'];
   notes: string | null;
+  regular_shift_id: string | null;
+  off: WorkEntry['off'];
+  time_off_id: string | null;
 }
 
-const WORK_COLUMNS = 'id, job_id, member_id, kind, starts_at, ends_at, break_minutes, fixed_amount, status, notes';
+const WORK_COLUMNS = 'id, job_id, member_id, kind, starts_at, ends_at, break_minutes, fixed_amount, status, notes, regular_shift_id, off, time_off_id';
 
 export function toWorkEntry(row: WorkRow): WorkEntry {
   return {
@@ -203,7 +208,77 @@ export function toWorkEntry(row: WorkRow): WorkEntry {
     fixedAmount: row.fixed_amount === null ? null : Number(row.fixed_amount),
     status: row.status,
     notes: row.notes,
+    regularShiftId: row.regular_shift_id,
+    off: row.off,
+    timeOffId: row.time_off_id,
   };
+}
+
+interface RegularShiftRow {
+  id: string;
+  job_id: string;
+  member_id: string;
+  kind: WorkEntry['kind'];
+  days_of_week: number[];
+  every_weeks: number;
+  starts_on: string;
+  ends_on: string | null;
+  start_time: string;
+  end_time: string;
+  break_minutes: number;
+  public_holidays: RegularShift['publicHolidays'];
+}
+
+const REGULAR_SHIFT_COLUMNS =
+  'id, job_id, member_id, kind, days_of_week, every_weeks, starts_on, ends_on, start_time, end_time, break_minutes, public_holidays';
+
+export function toRegularShift(row: RegularShiftRow): RegularShift {
+  return {
+    id: row.id,
+    jobId: row.job_id,
+    memberId: row.member_id,
+    kind: row.kind,
+    daysOfWeek: row.days_of_week,
+    everyWeeks: row.every_weeks,
+    startsOn: row.starts_on,
+    endsOn: row.ends_on,
+    startTime: row.start_time.slice(0, 5),
+    endTime: row.end_time.slice(0, 5),
+    breakMinutes: row.break_minutes,
+    publicHolidays: row.public_holidays,
+  };
+}
+
+function regularShiftRow(input: RegularShiftInput) {
+  return {
+    job_id: input.jobId,
+    kind: input.kind,
+    days_of_week: input.daysOfWeek,
+    every_weeks: input.everyWeeks,
+    starts_on: input.startsOn,
+    ends_on: input.endsOn,
+    start_time: input.startTime,
+    end_time: input.endTime,
+    break_minutes: input.breakMinutes,
+    public_holidays: input.publicHolidays,
+  };
+}
+
+interface TimeOffRow {
+  id: string;
+  member_id: string;
+  kind: TimeOff['kind'];
+  title: string | null;
+  starts_on: string;
+  ends_on: string;
+}
+
+function toFamilyTimeOff(row: TimeOffRow): FamilyTimeOff {
+  return { id: row.id, memberId: row.member_id, kind: row.kind, title: row.title, startsOn: row.starts_on, endsOn: row.ends_on };
+}
+
+function timeOffRow(input: TimeOffInput) {
+  return { kind: input.kind, title: input.title, starts_on: input.startsOn, ends_on: input.endsOn, paid: input.paid };
 }
 
 function workRow(input: WorkEntryInput) {
@@ -757,6 +832,78 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
     async deleteWorkEntry(id) {
       const { error } = await client.from('work_entries').delete().eq('id', id);
       if (error) throw friendly(error);
+    },
+
+    async workAnyway(id) {
+      const { error } = await client.from('work_entries').update({ off: null }).eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async listRegularShifts(memberId) {
+      const { data, error } = await client
+        .from('regular_shifts')
+        .select(REGULAR_SHIFT_COLUMNS)
+        .eq('member_id', memberId)
+        .order('created_at');
+      if (error) throw friendly(error);
+      return (data as RegularShiftRow[]).map(toRegularShift);
+    },
+
+    async saveRegularShift(householdId, memberId, id, input) {
+      // The database makes, changes and removes the work entries in the same step.
+      const { data, error } = id
+        ? await client.from('regular_shifts').update(regularShiftRow(input)).eq('id', id).select('id')
+        : await client
+            .from('regular_shifts')
+            .insert({ household_id: householdId, member_id: memberId, ...regularShiftRow(input) })
+            .select('id');
+      if (error) throw friendly(error);
+      if (data.length === 0) throw new FriendlyError(DELETED);
+    },
+
+    async deleteRegularShift(id) {
+      const { error } = await client.from('regular_shifts').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async topUpShifts() {
+      const { data, error } = await client.rpc('top_up_shifts');
+      if (error) throw friendly(error);
+      return (data as number | null) ?? 0;
+    },
+
+    async listTimeOff(memberId, from) {
+      const { data, error } = await client
+        .from('time_off')
+        .select('id, member_id, kind, title, starts_on, ends_on, paid')
+        .eq('member_id', memberId)
+        .gte('ends_on', toDateText(from))
+        .order('starts_on');
+      if (error) throw friendly(error);
+      return (data as (TimeOffRow & { paid: boolean })[]).map((row) => ({ ...toFamilyTimeOff(row), paid: row.paid }));
+    },
+
+    async saveTimeOff(householdId, memberId, id, input) {
+      const { data, error } = id
+        ? await client.from('time_off').update(timeOffRow(input)).eq('id', id).select('id')
+        : await client.from('time_off').insert({ household_id: householdId, member_id: memberId, ...timeOffRow(input) }).select('id');
+      if (error) throw friendly(error);
+      if (data.length === 0) throw new FriendlyError(DELETED);
+    },
+
+    async deleteTimeOff(id) {
+      const { error } = await client.from('time_off').delete().eq('id', id);
+      if (error) throw friendly(error);
+    },
+
+    async householdTimeOff(householdId, from, to) {
+      const { data, error } = await client.rpc('household_time_off', {
+        hid: householdId,
+        from_day: toDateText(from),
+        to_day: toDateText(to),
+      });
+      if (error) throw friendly(error);
+      return (data as TimeOffRow[]).map(toFamilyTimeOff);
     },
 
     async listRateRules(jobIds) {

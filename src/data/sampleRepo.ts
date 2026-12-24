@@ -8,9 +8,11 @@ import { findReminder, type ActivityReminder } from '@/domain/reminders';
 import type { ShoppingItem } from '@/domain/shopping';
 import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, planIncludes, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
+import { FILL_DAYS, regularDays, regularEntry, type RegularShift } from '@/domain/regularShifts';
 import type { FamilyTask, Notice } from '@/domain/tasks';
+import { coversDay, type TimeOff } from '@/domain/timeOff';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
-import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
+import { workedOnly, type Job, type JobInput, type WorkEntry, type WorkEntryInput } from '@/domain/work';
 import { sampleMembers } from '@/domain/sample';
 
 import {
@@ -71,7 +73,11 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
           ],
         ],
   );
-  let work: WorkEntry[] = options.empty ? [] : sampleWork(new Date());
+  let work: SampleEntry[] = options.empty ? [] : sampleWork(new Date());
+  let regular: RegularShift[] = [];
+  let timeOff: TimeOff[] = [];
+  /** Single regular shifts that were deleted, as `${regularShiftId}:${date}`. */
+  const skipped = new Set<string>();
   let activities: Activity[] = options.empty ? [] : sampleActivities(new Date());
   let reminders: ActivityReminder[] = [];
   let routines: Routine[] = options.empty ? [] : sampleRoutines();
@@ -84,6 +90,36 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   const healthDays = new Map<string, HealthDay>();
   let shopping: ShoppingItem[] = options.empty ? [] : sampleShopping();
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string; access: MemberAccess }>();
+
+  // Does what the database does for real households. Public holidays aren't known in sample mode.
+  const fillRegular = (shift: RegularShift, from: Date) => {
+    for (const day of regularDays(shift, from, addDays(startOfDay(new Date()), FILL_DAYS))) {
+      const date = toDateText(day);
+      const entry = regularEntry(shift, day);
+      const taken = work.some(
+        (w) =>
+          (w.regularShiftId === shift.id && w.regularOn === date) ||
+          (w.jobId === shift.jobId && w.memberId === shift.memberId && w.startsAt < entry.endsAt && w.endsAt > entry.startsAt),
+      );
+      if (taken || skipped.has(`${shift.id}:${date}`)) continue;
+      const off = timeOff.find((t) => t.memberId === shift.memberId && coversDay(t, day));
+      work.push({
+        ...entry,
+        id: `w${nextId++}`,
+        memberId: shift.memberId,
+        regularShiftId: shift.id,
+        regularOn: date,
+        off: off ? (off.paid ? 'paid' : 'unpaid') : null,
+        timeOffId: off?.id ?? null,
+      });
+    }
+  };
+  const isComing = (w: WorkEntry) => w.status === 'planned' && new Date(w.startsAt) > new Date();
+  const stopRegular = (id: string) => {
+    regular = regular.filter((r) => r.id !== id);
+    work = work.filter((w) => !(w.regularShiftId === id && isComing(w))).map((w) => (w.regularShiftId === id ? { ...w, regularShiftId: null } : w));
+  };
+  const backToWork = (entry: SampleEntry): SampleEntry => ({ ...entry, off: null, timeOffId: null });
 
   const find = (id: string) => {
     const member = members.find((m) => m.id === id);
@@ -239,7 +275,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       return events.filter((e) => e.householdId === householdId);
     },
     async busyBlocks() {
-      const fromWork = work.map((w) => ({
+      const fromWork = workedOnly(work).map((w) => ({
         memberId: w.memberId,
         startsAt: w.startsAt,
         endsAt: w.endsAt,
@@ -321,6 +357,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async archiveJob(id) {
       // Logged work stays, as it does in the database.
       archivedJobs.add(id);
+      regular.filter((r) => r.jobId === id).forEach((r) => stopRegular(r.id));
     },
     async listWorkEntries(memberId, from, to) {
       return work
@@ -341,11 +378,73 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async updateWorkEntry(id, input) {
       const index = work.findIndex((w) => w.id === id);
       if (index < 0) throw new FriendlyError('That work entry no longer exists.');
-      work[index] = { ...work[index], ...input };
+      const before = work[index];
+      const worked = input.status === 'done' || input.startsAt !== before.startsAt || input.endsAt !== before.endsAt;
+      const after = { ...before, ...input, edited: !!before.regularShiftId };
+      work[index] = worked ? backToWork(after) : after;
       return work[index];
     },
     async deleteWorkEntry(id) {
+      const entry = work.find((w) => w.id === id);
+      if (entry?.regularShiftId) skipped.add(`${entry.regularShiftId}:${entry.regularOn}`);
       work = work.filter((w) => w.id !== id);
+    },
+    async workAnyway(id) {
+      work = work.map((w) => (w.id === id ? { ...backToWork(w), edited: true } : w));
+    },
+    async listRegularShifts(memberId) {
+      return regular.filter((r) => r.memberId === memberId);
+    },
+    async saveRegularShift(_householdId, memberId, id, input) {
+      const today = startOfDay(new Date());
+      if (!id) {
+        const shift: RegularShift = { ...input, id: `rs${nextId++}`, memberId };
+        regular.push(shift);
+        fillRegular(shift, addDays(today, -366));
+        return;
+      }
+      const before = regular.find((r) => r.id === id);
+      if (!before) throw new FriendlyError('Those regular shifts no longer exist.');
+      const shift = { ...before, ...input };
+      regular = regular.map((r) => (r.id === id ? shift : r));
+      work = work.filter((w) => {
+        if (w.regularShiftId !== id || w.status !== 'planned' || !w.regularOn) return true;
+        return !isComing(w) || (!!w.edited && !(shift.endsOn && w.regularOn > shift.endsOn));
+      });
+      fillRegular(shift, shift.startsOn < before.startsOn ? addDays(today, -366) : today);
+    },
+    async deleteRegularShift(id) {
+      stopRegular(id);
+    },
+    async topUpShifts() {
+      return 0;
+    },
+    async listTimeOff(memberId, from) {
+      const date = toDateText(from);
+      return timeOff.filter((t) => t.memberId === memberId && t.endsOn >= date).sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+    },
+    async saveTimeOff(_householdId, memberId, id, input) {
+      if (timeOff.some((t) => t.id !== id && t.memberId === memberId && t.startsOn <= input.endsOn && t.endsOn >= input.startsOn)) {
+        throw new FriendlyError('You already have time off on some of these days. Change that one instead.');
+      }
+      const before = timeOff.find((t) => t.id === id);
+      if (id && !before) throw new FriendlyError('That time off no longer exists.');
+      const off: TimeOff = { ...input, id: id ?? `o${nextId++}`, memberId };
+      timeOff = [...timeOff.filter((t) => t !== before), off];
+      const pay = off.paid ? 'paid' : 'unpaid';
+      work = work.map((w) => {
+        const day = new Date(w.startsAt);
+        if (w.timeOffId === off.id) return coversDay(off, day) ? { ...w, off: pay } : backToWork(w);
+        const newlyOff = w.memberId === memberId && w.status === 'planned' && !w.off && coversDay(off, day) && !(before && coversDay(before, day));
+        return newlyOff ? { ...w, off: pay, timeOffId: off.id } : w;
+      });
+    },
+    async deleteTimeOff(id) {
+      timeOff = timeOff.filter((t) => t.id !== id);
+      work = work.map((w) => (w.timeOffId === id ? backToWork(w) : w));
+    },
+    async householdTimeOff(_householdId, from, to) {
+      return timeOff.filter((t) => t.startsOn < toDateText(to) && t.endsOn >= toDateText(from));
     },
     async listRateRules(jobIds) {
       return new Map(jobIds.map((id) => [id, rates.get(id) ?? []]));
@@ -648,7 +747,10 @@ function sampleJobs(): Job[] {
   ];
 }
 
-function sampleWork(today: Date): WorkEntry[] {
+/** What the database also keeps about an entry from a regular shift. */
+type SampleEntry = WorkEntry & { regularOn?: string; edited?: boolean };
+
+function sampleWork(today: Date): SampleEntry[] {
   const day = startOfDay(today);
   const base = { memberId: 'm1', breakMinutes: 0, fixedAmount: null, status: 'planned' as const, notes: null };
   return [

@@ -9,7 +9,7 @@ import { useBriefNotifications } from '@/data/brief';
 import { useSyncChallengeMinutes } from '@/data/challenges';
 import { useSyncQuietWindows } from '@/data/health';
 import { useReminderNotifications } from '@/data/reminders';
-import { useMyHousehold } from '@/data/hooks';
+import { useMyHousehold, useTopUpShifts } from '@/data/hooks';
 import { useLiveHousehold } from '@/data/live';
 import { isPrimaryHolder, visibleTabs, type TabName } from '@/domain/access';
 import { useAuth } from '@/lib/auth';
@@ -37,6 +37,7 @@ export default function TabLayout() {
   const { ready, session, sampleMode } = useAuth();
   const myHousehold = useMyHousehold();
   useLiveHousehold(myHousehold.data?.household.id);
+  useTopUpShifts();
   useBriefNotifications();
   useSyncQuietWindows();
   useSyncChallengeMinutes();

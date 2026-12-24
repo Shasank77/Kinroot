@@ -6,6 +6,7 @@ export { Card } from './Card';
 export { CardTitle } from './CardTitle';
 export { CheckBox } from './CheckBox';
 export { ChoiceChips } from './ChoiceChips';
+export { DayChips } from './DayChips';
 export { ColourPicker } from './ColourPicker';
 export { DateField, TimeField } from './DateTimeFields';
 export { ErrorText } from './ErrorText';

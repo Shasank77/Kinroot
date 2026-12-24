@@ -1,9 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { WorkForm } from '@/components/work/WorkForm';
 import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
-import { errorText, useAllJobs, useDeleteWork, useJobs, useUpdateWork, useWorkEntries } from '@/data/hooks';
+import { errorText, useAllJobs, useDeleteWork, useJobs, useUpdateWork, useWorkAnyway, useWorkEntries } from '@/data/hooks';
 import { parseDate } from '@/domain/eventInput';
+import { isPaidLeave } from '@/domain/pay';
 import { addDays } from '@/domain/recurrence';
 import { workDraftToInput, workToDraft } from '@/domain/workInput';
 import { confirm } from '@/lib/confirm';
@@ -20,6 +21,7 @@ export default function EditWorkScreen() {
   const entries = useWorkEntries(addDays(day, -1), addDays(day, 2));
   const update = useUpdateWork();
   const remove = useDeleteWork();
+  const workAnyway = useWorkAnyway();
   const entry = entries.data?.find((e) => e.id === id);
 
   if (!entry || !jobs.data || !allJobs.data) {
@@ -30,8 +32,34 @@ export default function EditWorkScreen() {
     );
   }
 
+  const job = allJobs.data.find((j) => j.id === entry.jobId);
   return (
     <Screen>
+      {entry.off ? (
+        <Card style={{ gap: theme.spacing.sm }}>
+          <AppText>
+            {entry.timeOffId ? 'You planned time off on this day' : 'This is a public holiday you have off'}, so this shift doesn’t count as work.
+            {job && isPaidLeave(entry, job) ? ' It counts as paid leave.' : ''}
+          </AppText>
+          {workAnyway.error ? <ErrorText>{errorText(workAnyway.error)}</ErrorText> : null}
+          <Button
+            label="I’m working this shift"
+            variant="secondary"
+            loading={workAnyway.isPending}
+            onPress={() => workAnyway.mutate(entry.id, { onSuccess: () => finishForm('Shift is back on') })}
+          />
+        </Card>
+      ) : null}
+      {entry.regularShiftId ? (
+        <Card style={{ gap: theme.spacing.sm }}>
+          <AppText>This is one of your regular shifts. What you change here is for this day only.</AppText>
+          <Button
+            label="Change all regular shifts"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/regular-shift/[id]', params: { id: entry.regularShiftId! } })}
+          />
+        </Card>
+      ) : null}
       <WorkForm
         entryId={entry.id}
         initial={workToDraft(entry)}
@@ -53,7 +81,7 @@ export default function EditWorkScreen() {
           variant="danger"
           loading={remove.isPending}
           onPress={async () => {
-            if (await confirm('Delete this work entry?', 'This cannot be undone.', 'Delete')) {
+            if (await confirm('Delete this work entry?', entry.regularShiftId ? 'Only this day’s shift goes. Your other regular shifts stay.' : 'This cannot be undone.', 'Delete')) {
               remove.mutate(entry.id, { onSuccess: () => finishForm('Work entry deleted') });
             }
           }}

@@ -185,7 +185,7 @@ function dayEntries(input: BriefInput): DayEntries {
     workouts: full ? input.items.filter((i) => i.kind === 'workout').map((i) => entry(i)) : [],
     // Mine and the whole household's. Other people's plans are only in the list under the brief.
     plans: input.items
-      .filter((i) => (i.kind === 'event' || i.kind === 'activity') && isMine(i, input.meId))
+      .filter((i) => (i.kind === 'event' || i.kind === 'activity' || i.kind === 'off') && isMine(i, input.meId))
       // The full brief has these under "You are helping with".
       .filter((i) => !(full && i.kind === 'activity' && i.helperId === input.meId))
       .map((i) => entry(i, full && i.kind === 'activity' && i.helperId ? `${i.title} (${name(i.helperId)} helps)` : i.title)),

@@ -1,4 +1,6 @@
 import { ACCESS_PRESETS } from '@/domain/access';
+import { toDateText } from '@/domain/eventInput';
+import { addDays, startOfDay } from '@/domain/recurrence';
 import { createSampleRepo } from '../sampleRepo';
 
 describe('sample household', () => {
@@ -112,6 +114,67 @@ describe('sample work', () => {
     const repo = createSampleRepo();
     const blocks = await repo.busyBlocks('h1', new Date(), new Date());
     expect(blocks.some((b) => b.memberId === 'm1')).toBe(true);
+  });
+});
+
+describe('sample regular shifts and time off', () => {
+  const input = {
+    jobId: 'j1',
+    kind: 'shift' as const,
+    daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+    everyWeeks: 1,
+    startsOn: '',
+    endsOn: null,
+    startTime: '05:00',
+    endTime: '06:00',
+    breakMinutes: 0,
+    publicHolidays: 'work' as const,
+  };
+  const day = (n: number) => addDays(startOfDay(new Date()), n);
+  const text = (n: number) => toDateText(day(n));
+
+  it('fills in shifts, keeps single changes, and takes shifts off for a holiday', async () => {
+    const repo = createSampleRepo();
+    const on = async (n: number) => (await repo.listWorkEntries('m1', day(n), day(n + 1)))[0];
+    await repo.saveRegularShift('h1', 'm1', null, { ...input, startsOn: text(1) });
+    const [shift] = await repo.listRegularShifts('m1');
+    expect(await repo.listWorkEntries('m1', day(2), day(9))).toHaveLength(7);
+
+    await repo.deleteWorkEntry((await on(2)).id);
+    const third = await on(3);
+    await repo.updateWorkEntry(third.id, { ...third, breakMinutes: 15 });
+    await repo.saveRegularShift('h1', 'm1', shift.id, { ...input, startsOn: text(1), startTime: '04:00' });
+    expect(await on(2)).toBeUndefined();
+    expect((await on(3)).breakMinutes).toBe(15);
+    expect(new Date((await on(4)).startsAt).getHours()).toBe(4);
+
+    const off = { kind: 'holiday' as const, title: null, startsOn: text(4), endsOn: text(5), paid: true };
+    await repo.saveTimeOff('h1', 'm1', null, off);
+    const [saved] = await repo.listTimeOff('m1', day(0));
+    expect([(await on(4)).off, (await on(5)).off, (await on(6)).off]).toEqual(['paid', 'paid', null]);
+    await expect(repo.saveTimeOff('h1', 'm1', null, off)).rejects.toThrow(/already have time off/);
+    await repo.workAnyway((await on(4)).id);
+    await repo.saveTimeOff('h1', 'm1', saved.id, { ...off, endsOn: text(6), paid: false });
+    expect([(await on(4)).off, (await on(5)).off, (await on(6)).off]).toEqual([null, 'unpaid', 'unpaid']);
+    await repo.deleteTimeOff(saved.id);
+    expect((await on(5)).off).toBeNull();
+
+    await repo.deleteRegularShift(shift.id);
+    expect(await repo.listWorkEntries('m1', day(2), day(30))).toHaveLength(0);
+  });
+
+  it('keeps past shifts when the first day moves later', async () => {
+    const repo = createSampleRepo();
+    const regularOnes = async (from: number, to: number) =>
+      (await repo.listWorkEntries('m1', day(from), day(to))).filter((w) => w.regularShiftId === shift.id);
+    await repo.saveRegularShift('h1', 'm1', null, { ...input, startsOn: text(-10) });
+    const shift = (await repo.listRegularShifts('m1')).find((r) => r.startsOn === text(-10))!;
+    const past = await regularOnes(-10, 0);
+    expect(past.length).toBeGreaterThan(0);
+    await repo.saveRegularShift('h1', 'm1', shift.id, { ...input, startsOn: text(20), startTime: '04:00' });
+    expect(await regularOnes(-10, 0)).toEqual(past);
+    expect(await regularOnes(1, 20)).toHaveLength(0);
+    expect(await regularOnes(20, 21)).toHaveLength(1);
   });
 });
 

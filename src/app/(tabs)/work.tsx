@@ -4,15 +4,18 @@ import { Pressable, View } from 'react-native';
 
 import { AppText, Button, Card, CardTitle, ErrorText, Screen, TierBadge } from '@/components/ui';
 import { NextUpCard } from '@/components/work/NextUpCard';
+import { RegularShiftsCard } from '@/components/work/RegularShiftsCard';
 import { TaxEstimate } from '@/components/work/TaxEstimateCard';
+import { TimeOffCard } from '@/components/work/TimeOffCard';
 import { errorText, useAddWork, useAllJobs, useIncome, useJobs, useMoney, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
-import { totalIncome } from '@/domain/pay';
+import { isPaidLeave, totalIncome } from '@/domain/pay';
 import { canAddJob, planIncludes } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { taxCountryOf } from '@/domain/tax';
 import { formatClock, formatDayLabel } from '@/domain/timeline';
 import {
+  copyableEntries,
   copyEntriesForward,
   earningsVary,
   ENTRY_KIND_LABELS,
@@ -79,7 +82,7 @@ export default function WorkScreen() {
     ({ job, period }) => active.has(job.id) || summariseHours(entries.filter((e) => e.jobId === job.id), period.start, period.end).entries > 0,
   );
   // Archived jobs take no new work, so they aren't copied.
-  const lastWeek = entries.filter((e) => active.has(e.jobId) && new Date(e.startsAt) >= addDays(week, -7) && new Date(e.startsAt) < week);
+  const lastWeek = copyableEntries(entries).filter((e) => active.has(e.jobId) && new Date(e.startsAt) >= addDays(week, -7) && new Date(e.startsAt) < week);
   const todaySummary = summariseHours(entries, today, addDays(today, 1));
   const weekSummary = summariseHours(entries, week, weekEnd);
   const jobCount = jobs.data?.length ?? 0;
@@ -127,8 +130,9 @@ export default function WorkScreen() {
           const estimate = payById.get(entry.id);
           // Earnings that differ each time are asked for, not shown as $0.
           const noEarnings = !!job && earningsVary(job) && entry.fixedAmount === null;
-          const askEarnings = noEarnings && (entry.status === 'done' || new Date(entry.endsAt) < new Date());
-          const amount = noEarnings ? null : estimate !== undefined ? formatMoney(estimate, currency) : entry.fixedAmount !== null ? formatMoney(entry.fixedAmount, currency) : null;
+          const askEarnings = noEarnings && !entry.off && (entry.status === 'done' || new Date(entry.endsAt) < new Date());
+          const paidLeave = !!job && isPaidLeave(entry, job);
+          const amount = noEarnings || (entry.off && !paidLeave) ? null : estimate !== undefined ? formatMoney(estimate, currency) : entry.fixedAmount !== null ? formatMoney(entry.fixedAmount, currency) : null;
           return (
             <Pressable
               key={entry.id}
@@ -140,12 +144,12 @@ export default function WorkScreen() {
                 <AppText>{job?.name ?? 'Archived job'}</AppText>
                 <AppText variant="caption" muted>
                   {formatDayLabel(start)} · {formatClock(start)} to {formatClock(new Date(entry.endsAt))}
-                  {job && isAppWork(job) ? '' : ` · ${ENTRY_KIND_LABELS[entry.kind]}`}
+                  {job && isAppWork(job) ? '' : ` · ${entry.regularShiftId ? 'Regular shift' : ENTRY_KIND_LABELS[entry.kind]}`}
                   {entry.breakMinutes ? ` · ${entry.breakMinutes} min break` : ''}
                 </AppText>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <AppText>{formatHours(entryHours(entry))}</AppText>
+                {entry.off ? <AppText muted>{paidLeave ? 'Off, paid' : 'Off'}</AppText> : <AppText>{formatHours(entryHours(entry))}</AppText>}
                 {amount ? <AppText variant="caption" muted>{amount}</AppText> : null}
                 {askEarnings ? <AppText variant="caption" colour={theme.colours.primary}>Add earnings</AppText> : null}
                 {entry.status === 'done' ? <AppText variant="caption" colour={theme.colours.success}>Worked</AppText> : null}
@@ -171,6 +175,9 @@ export default function WorkScreen() {
           {add.error ? <ErrorText>{errorText(add.error)}</ErrorText> : null}
         </View>
       </Card>
+
+      {jobCount > 0 ? <RegularShiftsCard jobs={jobById} /> : null}
+      <TimeOffCard asksPaid={!!jobs.data?.some((j) => j.kind === 'employer')} />
 
       <Card>
         <CardTitle>Jobs and clients</CardTitle>
