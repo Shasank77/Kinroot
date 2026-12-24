@@ -191,8 +191,7 @@ begin
   end if;
   delete from public.work_entries w
    where w.regular_shift_id = new.id and w.status = 'planned'
-     and ((w.starts_at > now() and (not w.edited or w.regular_on > new.ends_on))
-          or (w.regular_on < new.starts_on and not w.edited));
+     and w.starts_at > now() and (not w.edited or w.regular_on > new.ends_on);
   perform private.fill_regular_shift(new.id,
     greatest(case when new.starts_on < old.starts_on then new.starts_on else today end, today - 366));
   return null;

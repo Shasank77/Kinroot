@@ -9,7 +9,7 @@ import { TaxEstimate } from '@/components/work/TaxEstimateCard';
 import { TimeOffCard } from '@/components/work/TimeOffCard';
 import { errorText, useAddWork, useAllJobs, useIncome, useJobs, useMoney, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
-import { totalIncome } from '@/domain/pay';
+import { isPaidLeave, totalIncome } from '@/domain/pay';
 import { canAddJob, planIncludes } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { taxCountryOf } from '@/domain/tax';
@@ -131,7 +131,8 @@ export default function WorkScreen() {
           // Earnings that differ each time are asked for, not shown as $0.
           const noEarnings = !!job && earningsVary(job) && entry.fixedAmount === null;
           const askEarnings = noEarnings && !entry.off && (entry.status === 'done' || new Date(entry.endsAt) < new Date());
-          const amount = noEarnings || entry.off === 'unpaid' ? null : estimate !== undefined ? formatMoney(estimate, currency) : entry.fixedAmount !== null ? formatMoney(entry.fixedAmount, currency) : null;
+          const paidLeave = !!job && isPaidLeave(entry, job);
+          const amount = noEarnings || (entry.off && !paidLeave) ? null : estimate !== undefined ? formatMoney(estimate, currency) : entry.fixedAmount !== null ? formatMoney(entry.fixedAmount, currency) : null;
           return (
             <Pressable
               key={entry.id}
@@ -148,7 +149,7 @@ export default function WorkScreen() {
                 </AppText>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                {entry.off ? <AppText muted>{entry.off === 'paid' ? 'Off, paid' : 'Off'}</AppText> : <AppText>{formatHours(entryHours(entry))}</AppText>}
+                {entry.off ? <AppText muted>{paidLeave ? 'Off, paid' : 'Off'}</AppText> : <AppText>{formatHours(entryHours(entry))}</AppText>}
                 {amount ? <AppText variant="caption" muted>{amount}</AppText> : null}
                 {askEarnings ? <AppText variant="caption" colour={theme.colours.primary}>Add earnings</AppText> : null}
                 {entry.status === 'done' ? <AppText variant="caption" colour={theme.colours.success}>Worked</AppText> : null}

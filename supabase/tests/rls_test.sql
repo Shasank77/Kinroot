@@ -1709,6 +1709,18 @@ do $$ begin
   assert not exists (select 1 from public.work_entries w join public.jobs j on j.id = w.job_id
                       where j.name = 'Lab' and w.ends_at - w.starts_at not between interval '7 hours' and interval '9 hours'), 'nights end the next day';
 end $$;
+-- Moving the first day later, with new hours, takes only coming shifts away. Past ones are logged work.
+select count(*) as past from public.work_entries w where w.job_id = :'lab' and w.starts_at < now() \gset
+select set_config('test.past', :'past', false);
+update public.regular_shifts set starts_on = current_date + 20, start_time = '21:00' where job_id = :'lab';
+do $$ begin
+  assert (select count(*) from public.work_entries w join public.jobs j on j.id = w.job_id where j.name = 'Lab' and w.starts_at < now())
+       = current_setting('test.past')::integer, 'past shifts stay when the first day moves later';
+  assert not exists (select 1 from public.work_entries w join public.jobs j on j.id = w.job_id
+                      where j.name = 'Lab' and w.starts_at > now() and w.regular_on < current_date + 20), 'none are left before the new first day';
+  assert exists (select 1 from public.work_entries w join public.jobs j on j.id = w.job_id
+                  where j.name = 'Lab' and w.regular_on = current_date + 20), 'and they start again on it';
+end $$;
 delete from public.regular_shifts;
 do $$ begin
   assert (select count(*) from public.work_entries w join public.jobs j on j.id = w.job_id where j.name = 'Lab') between 8 and 11, 'only past shifts stay';

@@ -4,6 +4,7 @@ import { WorkForm } from '@/components/work/WorkForm';
 import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useAllJobs, useDeleteWork, useJobs, useUpdateWork, useWorkAnyway, useWorkEntries } from '@/data/hooks';
 import { parseDate } from '@/domain/eventInput';
+import { isPaidLeave } from '@/domain/pay';
 import { addDays } from '@/domain/recurrence';
 import { workDraftToInput, workToDraft } from '@/domain/workInput';
 import { confirm } from '@/lib/confirm';
@@ -31,13 +32,14 @@ export default function EditWorkScreen() {
     );
   }
 
+  const job = allJobs.data.find((j) => j.id === entry.jobId);
   return (
     <Screen>
       {entry.off ? (
         <Card style={{ gap: theme.spacing.sm }}>
           <AppText>
             {entry.timeOffId ? 'You planned time off on this day' : 'This is a public holiday you have off'}, so this shift doesn’t count as work.
-            {entry.off === 'paid' ? ' It counts as paid leave.' : ''}
+            {job && isPaidLeave(entry, job) ? ' It counts as paid leave.' : ''}
           </AppText>
           {workAnyway.error ? <ErrorText>{errorText(workAnyway.error)}</ErrorText> : null}
           <Button

@@ -1,6 +1,6 @@
 import { buildBrief } from '../brief';
 import { nextUp } from '../nextUp';
-import { estimateEntries } from '../pay';
+import { estimateEntries, isPaidLeave } from '../pay';
 import { groupByDay } from '../timeline';
 import { describeTimeOffDates, draftToTimeOff, moveFirstDay, newTimeOffDraft, timeOffToItems, validateTimeOff, type FamilyTimeOff } from '../timeOff';
 import type { Job, WorkEntry } from '../work';
@@ -60,4 +60,10 @@ describe('time off', () => {
     expect(draftToTimeOff({ ...draft, title: ' ', paid: true }, false)).toMatchObject({ title: null, paid: false });
     expect(describeTimeOffDates(bali, d(12, 1))).toBe('Tue 22 Dec to Thu 24 Dec (3 days)');
   });
+});
+
+it('counts time off as paid only where an employer pays for it', () => {
+  expect(isPaidLeave(entry('e', 'paid'), job)).toBe(true);
+  expect(isPaidLeave(entry('e', 'unpaid'), job)).toBe(false);
+  expect(isPaidLeave(entry('e', 'paid'), { ...job, kind: 'client' })).toBe(false);
 });

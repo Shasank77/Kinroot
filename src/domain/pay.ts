@@ -109,7 +109,7 @@ export function estimateEntries(entries: WorkEntry[], jobs: Job[], rulesByJob: M
       continue;
     }
     if (entry.off) {
-      result.push({ entryId: entry.id, jobId: job.id, amount: entry.off === 'paid' ? leavePay(entry, job) : 0, hours });
+      result.push({ entryId: entry.id, jobId: job.id, amount: isPaidLeave(entry, job) ? leavePay(entry, job) : 0, hours });
       continue;
     }
     if (job.payType !== 'hourly') {
@@ -146,8 +146,12 @@ export function estimateEntries(entries: WorkEntry[], jobs: Job[], rulesByJob: M
   return result;
 }
 
+/** Paid time off covers every job, but only an employer pays for it, and not by the job. */
+export function isPaidLeave(entry: WorkEntry, job: Job): boolean {
+  return entry.off === 'paid' && job.kind === 'employer' && job.payType !== 'fixed_per_job';
+}
+
 function leavePay(entry: WorkEntry, job: Job): number {
-  if (job.kind !== 'employer' || job.payType === 'fixed_per_job') return 0;
   return job.payType === 'hourly' ? round(job.baseRate * entryHours(entry)) : (entry.fixedAmount ?? job.baseRate);
 }
 

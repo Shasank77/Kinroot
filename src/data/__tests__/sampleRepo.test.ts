@@ -162,6 +162,20 @@ describe('sample regular shifts and time off', () => {
     await repo.deleteRegularShift(shift.id);
     expect(await repo.listWorkEntries('m1', day(2), day(30))).toHaveLength(0);
   });
+
+  it('keeps past shifts when the first day moves later', async () => {
+    const repo = createSampleRepo();
+    const regularOnes = async (from: number, to: number) =>
+      (await repo.listWorkEntries('m1', day(from), day(to))).filter((w) => w.regularShiftId === shift.id);
+    await repo.saveRegularShift('h1', 'm1', null, { ...input, startsOn: text(-10) });
+    const shift = (await repo.listRegularShifts('m1')).find((r) => r.startsOn === text(-10))!;
+    const past = await regularOnes(-10, 0);
+    expect(past.length).toBeGreaterThan(0);
+    await repo.saveRegularShift('h1', 'm1', shift.id, { ...input, startsOn: text(20), startTime: '04:00' });
+    expect(await regularOnes(-10, 0)).toEqual(past);
+    expect(await regularOnes(1, 20)).toHaveLength(0);
+    expect(await regularOnes(20, 21)).toHaveLength(1);
+  });
 });
 
 describe('sample family schedules', () => {

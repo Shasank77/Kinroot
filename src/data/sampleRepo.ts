@@ -409,7 +409,6 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       regular = regular.map((r) => (r.id === id ? shift : r));
       work = work.filter((w) => {
         if (w.regularShiftId !== id || w.status !== 'planned' || !w.regularOn) return true;
-        if (w.regularOn < shift.startsOn && !w.edited) return false;
         return !isComing(w) || (!!w.edited && !(shift.endsOn && w.regularOn > shift.endsOn));
       });
       fillRegular(shift, shift.startsOn < before.startsOn ? addDays(today, -366) : today);
