@@ -338,16 +338,25 @@ function toRow(patch: MemberPatch): Record<string, unknown> {
 /** Turns database errors into words a person can act on. */
 export function friendly(error: PostgrestError | { message: string; code?: string }): FriendlyError {
   const message = error.message ?? '';
-  if (error.code === '23514' || /allows up to/.test(message)) {
-    return new FriendlyError(
-      /allows up to/.test(message) ? `${message.replace(/\.$/, '')}. Plus and Pro allow more.` : 'Check the details and try again.',
-    );
-  }
+  if (/allows up to/.test(message)) return new FriendlyError(`${message.replace(/\.$/, '')}. Plus and Pro allow more.`);
+  // The database's own checks explain themselves ("You have already used a promo code"), so show those as they are.
+  if (writtenForPeople(error) || /invite code/.test(message)) return new FriendlyError(message);
+  if (error.code === '23514') return new FriendlyError('Check the details and try again.');
   if (error.code === '42501') {
     return new FriendlyError('You don’t have permission to do that. The primary account holder can change this in Manage users.');
   }
-  if (/invite code/.test(message)) return new FriendlyError(message);
   return new FriendlyError('Something went wrong. Check your connection and try again.');
+}
+
+// Error codes that Kinroot's own database checks raise, each with a message written for the person using the app.
+const SERVER_CHECK_CODES = new Set(['P0001', 'P0002', '23514', '42501', '23505', '54000']);
+
+/** True for a message one of Kinroot's own database checks wrote, as opposed to a raw Postgres error. */
+export function writtenForPeople(error: { message?: string; code?: string }): boolean {
+  const message = (error.message ?? '').trim();
+  if (!error.code || !SERVER_CHECK_CODES.has(error.code)) return false;
+  if (!/^[A-Z]/.test(message) || message.length > 200) return false;
+  return !/violates|row-level security|relation |column |constraint|duplicate key|null value|syntax|permission denied|function |operator |invalid input/i.test(message);
 }
 
 export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
