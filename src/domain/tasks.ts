@@ -120,6 +120,12 @@ export function tasksForBrief(tasks: FamilyTask[], meId: string, day: Date, read
     .map((t) => ({ ...t, late: !!t.dueOn && t.dueOn < date }));
 }
 
+/** Open tasks due on a day that are only for other people. */
+export function othersTasksDue(tasks: FamilyTask[], meId: string, day: Date): FamilyTask[] {
+  const date = toDateText(day);
+  return tasks.filter((t) => !t.doneAt && t.dueOn === date && !t.memberIds.includes(meId)).sort(byDue);
+}
+
 export type DueChoice = 'any' | 'today' | 'tomorrow' | 'date';
 
 export interface TaskDraft {

@@ -41,7 +41,7 @@ export interface TimelineMember {
 
 export interface TimelineItem {
   key: string;
-  kind: 'event' | 'work' | 'birthday' | 'activity' | 'phone' | 'workout';
+  kind: 'event' | 'work' | 'birthday' | 'activity' | 'phone' | 'workout' | 'task' | 'routine';
   title: string;
   start: Date;
   end: Date | null;
@@ -52,6 +52,14 @@ export interface TimelineItem {
   activityId?: string;
   /** The person's own workout, never shown to anyone else. */
   workoutId?: string;
+  taskId?: string;
+  /** A task someone has finished. */
+  done?: boolean;
+  /** A task that was due before today. */
+  late?: boolean;
+  routineId?: string;
+  /** How many steps a routine has. */
+  steps?: number;
   /** Who helps, for kids' activities. */
   helperId?: string | null;
   /** The phone calendar a phone event came from. */
@@ -182,9 +190,9 @@ export function sortTimeline(items: TimelineItem[]): TimelineItem[] {
   );
 }
 
-/** Keeps items for one person, or everything when no one is picked. */
+/** Keeps items for one person, or everything when no one is picked. Events for the whole household are everyone's. */
 export function filterByMember(items: TimelineItem[], memberId: string | null): TimelineItem[] {
-  return memberId ? items.filter((item) => item.memberIds.includes(memberId)) : items;
+  return memberId ? items.filter((item) => isMine(item, memberId)) : items;
 }
 
 /** Involves this person. An event with nobody picked is for the whole household. */

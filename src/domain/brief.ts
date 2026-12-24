@@ -6,7 +6,7 @@
  */
 import { sortItems, type Routine } from './family';
 import type { FeatureTier } from './plans';
-import { joinNames, type BriefTask } from './tasks';
+import { joinNames, type BriefTask, type FamilyTask } from './tasks';
 import { formatTime } from './time';
 import { formatClock, timeOnDay, type TimelineItem } from './timeline';
 import { countdown, type UpcomingItem } from './upcoming';
@@ -24,6 +24,8 @@ export interface BriefInput {
   routines: Routine[];
   /** My open tasks to show on this day (see tasksForBrief). */
   tasks: BriefTask[];
+  /** Open tasks due this day that are only for other people. Left out of the phone notifications. */
+  othersTasks?: FamilyTask[];
   /** My own work entries starting this day. */
   myWork: WorkEntry[];
   jobs: Job[];
@@ -55,21 +57,47 @@ const SHORT_ORDER: string[] = [HEADINGS.tasks, HEADINGS.helping, HEADINGS.birthd
 
 /**
  * The brief cut down to a few lines: tasks, then who to help, then
- * birthdays. With none of those, it starts with whatever the day holds.
+ * birthdays. With none of those, it has some of whatever the day holds.
+ * A week keeps some of every kind, so a run of shifts can't push out the
+ * family's plans.
  */
-export function shortenBrief(brief: Brief, maxLines = 4): { sections: BriefSection[]; hidden: number } {
+export function shortenBrief(brief: Brief, view: 'day' | 'week' = 'day'): { sections: BriefSection[]; hidden: number } {
+  const maxLines = view === 'week' ? 8 : 4;
   const total = brief.sections.reduce((sum, s) => sum + s.lines.length, 0);
   if (total <= maxLines) return { sections: brief.sections, hidden: 0 };
   const urgent = SHORT_ORDER.flatMap((heading) => brief.sections.filter((s) => s.heading === heading));
-  const sections: BriefSection[] = [];
+  if (view === 'day' && urgent.length) return cut(urgent, total, fillInOrder(urgent, maxLines));
+  const all = [...urgent, ...brief.sections.filter((s) => !urgent.includes(s))];
+  return cut(all, total, shareOut(all, maxLines));
+}
+
+function cut(from: BriefSection[], total: number, counts: number[]): { sections: BriefSection[]; hidden: number } {
+  const sections = from.map((s, i) => ({ heading: s.heading, lines: s.lines.slice(0, counts[i]) })).filter((s) => s.lines.length > 0);
+  return { sections, hidden: total - counts.reduce((sum, n) => sum + n, 0) };
+}
+
+/** How many lines each section gets when the first ones take all they need. */
+function fillInOrder(sections: BriefSection[], maxLines: number): number[] {
   let left = maxLines;
-  for (const section of urgent.length ? urgent : brief.sections) {
-    if (left === 0) break;
-    const lines = section.lines.slice(0, left);
-    sections.push({ heading: section.heading, lines });
-    left -= lines.length;
+  return sections.map((s) => {
+    const count = Math.min(left, s.lines.length);
+    left -= count;
+    return count;
+  });
+}
+
+/** How many lines each section gets when they take turns, one line at a time. */
+function shareOut(sections: BriefSection[], maxLines: number): number[] {
+  const counts = sections.map(() => 0);
+  let left = Math.min(maxLines, sections.reduce((sum, s) => sum + s.lines.length, 0));
+  while (left > 0) {
+    sections.forEach((s, i) => {
+      if (left === 0 || counts[i] === s.lines.length) return;
+      counts[i] += 1;
+      left -= 1;
+    });
   }
-  return { sections, hidden: total - (maxLines - left) };
+  return counts;
 }
 
 export interface Brief {
@@ -154,9 +182,17 @@ function dayEntries(input: BriefInput): DayEntries {
     tasks,
     phone: input.items.filter((i) => i.kind === 'phone').map((i) => entry(i)),
     workouts: full ? input.items.filter((i) => i.kind === 'workout').map((i) => entry(i)) : [],
-    family: input.items
-      .filter((i) => i.kind === 'event' || i.kind === 'activity')
-      .map((i) => entry(i, full && i.kind === 'activity' && i.helperId ? `${i.title} (${name(i.helperId)} helps)` : i.title)),
+    family: [
+      ...input.items
+        .filter((i) => i.kind === 'event' || i.kind === 'activity')
+        .map((i) => entry(i, full && i.kind === 'activity' && i.helperId ? `${i.title} (${name(i.helperId)} helps)` : i.title)),
+      ...(input.othersTasks ?? []).map((task) => ({
+        id: `task:${task.id}`,
+        time: task.dueTime ? formatTime(task.dueTime) : null,
+        text: `${task.title} (${joinNames(task.memberIds.map(name))})`,
+        allDay: false,
+      })),
+    ],
     helping: full ? helping : [],
     birthdays: input.items.filter((i) => i.kind === 'birthday').map((i) => entry(i)),
   };

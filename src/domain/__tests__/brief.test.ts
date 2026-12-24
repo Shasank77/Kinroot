@@ -1,5 +1,5 @@
 import { buildBrief, buildWeekBrief, planBriefNotifications, shortenBrief, type BriefInput } from '../brief';
-import type { BriefTask } from '../tasks';
+import { othersTasksDue, type BriefTask } from '../tasks';
 
 const d = (h: number, m = 0) => new Date(2026, 11, 23, h, m);
 
@@ -285,6 +285,24 @@ describe('tasks in the brief', () => {
   });
 });
 
+describe('tasks given only to someone else', () => {
+  test('are household plans, with who they are for', () => {
+    const drive = { id: 'd', householdId: 'h', title: 'Drive to Sydney', notes: null, dueOn: '2026-12-26', dueTime: '04:00', memberIds: ['sam'], createdBy: 'priya', doneAt: null, doneBy: null };
+    const done = { ...drive, id: 'g', title: 'Get the gift ready', doneAt: d(9).toISOString() };
+    const days = [21, 22, 23, 24, 25, 26, 27].map((n) => {
+      const date = new Date(2026, 11, n);
+      const own = { ...input, meId: 'priya', day: date, items: [], routines: [], myWork: [], upcoming: [], tasks: [], incomeThisPeriod: undefined, shoppingToBuy: 0 };
+      return { date, input: { ...own, othersTasks: othersTasksDue([drive, done], 'priya', date) } };
+    });
+    expect(buildWeekBrief(days)).toEqual({
+      headline: '1 household plan',
+      sections: [{ heading: 'Household plans', lines: ['Sat, 4:00 am: Drive to Sydney (Sam)'] }],
+    });
+    expect(buildBrief({ ...days[5].input, readOnTheDay: false }).sections[0].lines).toEqual(['4:00 am: Drive to Sydney (Sam)']);
+    expect(othersTasksDue([drive], 'sam', new Date(2026, 11, 26))).toEqual([]);
+  });
+});
+
 describe('the short brief on Today', () => {
   const lines = (n: number, name: string) => Array.from({ length: n }, (_, i) => `${name} ${i + 1}`);
 
@@ -314,5 +332,41 @@ describe('the short brief on Today', () => {
   test('with no tasks, helping or birthdays it starts with the day itself', () => {
     const brief = { headline: '', sections: [{ heading: 'Your work', lines: lines(6, 'shift') }] };
     expect(shortenBrief(brief)).toEqual({ sections: [{ heading: 'Your work', lines: lines(4, 'shift') }], hidden: 2 });
+  });
+
+  test('a week full of shifts still shows the family’s plans', () => {
+    const brief = {
+      headline: '',
+      sections: [
+        { heading: 'Your work', lines: lines(6, 'shift') },
+        { heading: 'Household plans', lines: lines(5, 'plan') },
+      ],
+    };
+    expect(shortenBrief(brief, 'week')).toEqual({
+      sections: [
+        { heading: 'Your work', lines: lines(4, 'shift') },
+        { heading: 'Household plans', lines: lines(4, 'plan') },
+      ],
+      hidden: 3,
+    });
+    expect(shortenBrief(brief).sections.map((s) => s.lines.length)).toEqual([2, 2]);
+  });
+
+  test('a week with tasks keeps the family’s plans too', () => {
+    const brief = {
+      headline: '',
+      sections: [
+        { heading: 'Your work', lines: lines(5, 'shift') },
+        { heading: 'Your tasks', lines: lines(9, 'task') },
+        { heading: 'Household plans', lines: lines(1, 'plan') },
+      ],
+    };
+    const short = shortenBrief(brief, 'week');
+    expect(short.sections.map((s) => [s.heading, s.lines.length])).toEqual([
+      ['Your tasks', 4],
+      ['Your work', 3],
+      ['Household plans', 1],
+    ]);
+    expect(short.hidden).toBe(7);
   });
 });

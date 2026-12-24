@@ -9,6 +9,7 @@ import { useTheme } from '@/theme';
 
 interface BriefCardProps {
   title: string;
+  view: 'day' | 'week';
   brief: Brief | undefined;
   enabled: boolean;
   briefTime: string;
@@ -17,11 +18,11 @@ interface BriefCardProps {
 }
 
 /** The brief for the day or week picked at the top of the Today tab. */
-export function BriefCard({ title, brief, enabled, briefTime, full }: BriefCardProps) {
+export function BriefCard({ title, view, brief, enabled, briefTime, full }: BriefCardProps) {
   const theme = useTheme();
   const on = theme.colours.primaryText;
   const [open, setOpen] = useState(false);
-  const short = brief ? shortenBrief(brief) : null;
+  const short = brief ? shortenBrief(brief, view) : null;
   return (
     <Card style={{ backgroundColor: theme.colours.primaryFill, borderColor: theme.colours.primaryFill }}>
       <AppText variant="caption" colour={on}>
