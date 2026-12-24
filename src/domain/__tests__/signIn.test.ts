@@ -1,4 +1,4 @@
-import { parsePendingSetup, parseSentCode, PENDING_SETUP_MAX_AGE, SENT_CODE_MAX_AGE, sendCodeMessage } from '../signIn';
+import { cleanCode, isCompleteCode, parsePendingSetup, parseSentCode, PENDING_SETUP_MAX_AGE, SENT_CODE_MAX_AGE, sendCodeMessage } from '../signIn';
 
 describe('sendCodeMessage', () => {
   it('points people without an account to the sign-up page', () => {
@@ -12,6 +12,19 @@ describe('sendCodeMessage', () => {
 
   it('has wording for anything else', () => {
     expect(sendCodeMessage(undefined, false)).toContain('could not send');
+  });
+});
+
+describe('emailed codes', () => {
+  it('accepts every length Supabase can be set to send', () => {
+    expect(isCompleteCode(cleanCode('123456'))).toBe(true);
+    expect(isCompleteCode(cleanCode('12345678'))).toBe(true);
+    expect(cleanCode('1234567890')).toBe('1234567890');
+  });
+
+  it('waits for enough digits, and ignores spaces from a paste', () => {
+    expect(isCompleteCode(cleanCode('12345'))).toBe(false);
+    expect(cleanCode(' 1234 5678\n')).toBe('12345678');
   });
 });
 

@@ -15,7 +15,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     questions: [
       {
         question: 'Why is there no password?',
-        answer: 'Kinroot emails you a 6-digit code each time you sign in, so there is no password to remember.',
+        answer: 'Kinroot emails you a code each time you sign in, so there is no password to remember.',
       },
       {
         question: 'My code hasn’t arrived',

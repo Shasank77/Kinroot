@@ -137,7 +137,6 @@ export function useCanInvite() {
   });
 }
 
-/** Invites made out to the signed-in person's email address. */
 /** Whether someone removed the signed-in person from a household, so the set-up page can say why it opened. */
 export function useWasRemoved() {
   const repo = useRepo();
@@ -145,6 +144,7 @@ export function useWasRemoved() {
   return useQuery({ queryKey: ['was-removed', session?.user.id], queryFn: () => repo.wasRemoved(), enabled: !!session });
 }
 
+/** Invites made out to the signed-in person's email address. */
 export function useMyInvites() {
   const repo = useRepo();
   const { session, sampleMode } = useAuth();
@@ -326,6 +326,17 @@ export function useJobs() {
   });
 }
 
+/** Archived jobs too, because work already done there keeps its name and pay. */
+export function useAllJobs() {
+  const repo = useRepo();
+  const me = useMyHousehold().data?.me;
+  return useQuery({
+    queryKey: ['jobs', me?.id, 'with-archived'],
+    queryFn: () => repo.listJobs(me!.id, { includeArchived: true }),
+    enabled: !!me && me.kind === 'adult',
+  });
+}
+
 export function useWorkEntries(from: Date, to: Date) {
   const repo = useRepo();
   const me = useMyHousehold().data?.me;
@@ -387,7 +398,7 @@ export function usePublicHolidays(from: Date, to: Date) {
 
 /** Estimated pay for each entry, once jobs, rates and holidays are loaded. */
 export function useIncome(entries: WorkEntry[] | undefined, from: Date, to: Date) {
-  return usePayFor(useJobs().data, entries, from, to).pays;
+  return usePayFor(useAllJobs().data, entries, from, to).pays;
 }
 
 function usePayFor(jobs: Job[] | undefined, entries: WorkEntry[] | undefined, from: Date, to: Date) {
@@ -421,13 +432,7 @@ export function useMoney() {
 
 /** Pay for [from, to), archived jobs included, so money already earned still counts. */
 export function useTaxYearPay(from: Date, to: Date) {
-  const repo = useRepo();
-  const me = useMyHousehold().data?.me;
-  const jobs = useQuery({
-    queryKey: ['jobs', me?.id, 'with-archived'],
-    queryFn: () => repo.listJobs(me!.id, { includeArchived: true }),
-    enabled: !!me && me.kind === 'adult',
-  });
+  const jobs = useAllJobs();
   const work = useWorkEntries(from, to);
   const { pays, error } = usePayFor(jobs.data, work.data, from, to);
   return {

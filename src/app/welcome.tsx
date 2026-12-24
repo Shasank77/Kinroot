@@ -55,7 +55,7 @@ export default function WelcomeScreen() {
       {sent ? (
         <Card style={{ gap: theme.spacing.md }}>
           <CardTitle>Got your code?</CardTitle>
-          <AppText muted>We emailed a 6-digit code to {sent.email}.</AppText>
+          <AppText muted>We emailed a code to {sent.email}.</AppText>
           <Button label="Enter the code" onPress={() => router.push(`/${sent.page}`)} />
         </Card>
       ) : null}

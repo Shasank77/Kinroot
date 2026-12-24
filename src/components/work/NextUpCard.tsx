@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { AppText, Card, CardTitle, ErrorText } from '@/components/ui';
-import { errorText, useJobs, useMyHousehold, useTimeline, useWorkEntries } from '@/data/hooks';
+import { errorText, useAllJobs, useMyHousehold, useTimeline, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { formatTimeLeft, formatWhen, nextUp, type NextUpItem } from '@/domain/nextUp';
 import { addDays, startOfDay } from '@/domain/recurrence';
@@ -20,7 +20,7 @@ export function NextUpCard() {
   const from = startOfDay(now);
   const to = addDays(from, DAYS_AHEAD);
   const me = useMyHousehold().data?.me;
-  const jobs = useJobs();
+  const jobs = useAllJobs();
   const work = useWorkEntries(from, to);
   const timeline = useTimeline(from, to);
   const error = work.error ?? jobs.error ?? timeline.error;

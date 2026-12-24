@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { ActivityIndicator, Pressable, type PressableProps } from 'react-native';
 
 import { useTheme } from '@/theme';
@@ -10,8 +11,12 @@ interface ButtonProps extends Omit<PressableProps, 'children'> {
   loading?: boolean;
 }
 
-export function Button({ label, variant = 'primary', loading, disabled, style, ...rest }: ButtonProps) {
+/** Long enough for a save to start and turn the button off. */
+const DOUBLE_TAP_MS = 500;
+
+export function Button({ label, variant = 'primary', loading, disabled, style, onPress, ...rest }: ButtonProps) {
   const theme = useTheme();
+  const lastPress = useRef(-Infinity);
   const background =
     variant === 'primary' ? theme.colours.primaryFill : variant === 'danger' ? theme.colours.dangerFill : theme.colours.surfaceMuted;
   const text = variant === 'secondary' ? theme.colours.text : theme.colours.primaryText;
@@ -21,6 +26,13 @@ export function Button({ label, variant = 'primary', loading, disabled, style, .
       accessibilityRole="button"
       aria-busy={!!loading}
       disabled={inactive}
+      onPress={(event) => {
+        // On a slow phone a double tap can arrive before a saving button turns off, and would save twice.
+        const now = performance.now();
+        if (loading !== undefined && now - lastPress.current < DOUBLE_TAP_MS) return;
+        lastPress.current = now;
+        onPress?.(event);
+      }}
       style={(state) => [
         {
           minHeight: 48,

@@ -45,7 +45,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
         mode="single"
         onChange={([memberId]) => setDraft((d) => ({ ...d, memberId: memberId ?? '' }))}
       />
-      <TextField label="Name" value={draft.name} onChangeText={(name) => setDraft((d) => ({ ...d, name }))} placeholder="Morning" />
+      <TextField label="Name" value={draft.name} onChangeText={(name) => setDraft((d) => ({ ...d, name }))} maxLength={80} placeholder="Morning" />
       <View style={{ gap: theme.spacing.xs }}>
         <AppText variant="caption">Days</AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
@@ -82,7 +82,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
               <TimeField label="Time" optional value={item.atTime} onChange={(atTime) => setItem(index, { atTime })} />
             </View>
             <View style={{ flex: 1 }}>
-              <TextField label={`Step ${index + 1}`} value={item.title} onChangeText={(title) => setItem(index, { title })} placeholder="Brush teeth" />
+              <TextField label={`Step ${index + 1}`} value={item.title} onChangeText={(title) => setItem(index, { title })} maxLength={120} placeholder="Brush teeth" />
             </View>
           </View>
           <MemberChips

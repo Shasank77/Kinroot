@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { WorkForm } from '@/components/work/WorkForm';
 import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
-import { errorText, useDeleteWork, useJobs, useUpdateWork, useWorkEntries } from '@/data/hooks';
+import { errorText, useAllJobs, useDeleteWork, useJobs, useUpdateWork, useWorkEntries } from '@/data/hooks';
 import { parseDate } from '@/domain/eventInput';
 import { addDays } from '@/domain/recurrence';
 import { workDraftToInput, workToDraft } from '@/domain/workInput';
@@ -15,16 +15,17 @@ export default function EditWorkScreen() {
   const { id, date } = useLocalSearchParams<{ id: string; date?: string }>();
   const day = (date && parseDate(date)) || new Date();
   const jobs = useJobs();
+  const allJobs = useAllJobs();
   // The entry is looked up around the day it was opened from.
   const entries = useWorkEntries(addDays(day, -1), addDays(day, 2));
   const update = useUpdateWork();
   const remove = useDeleteWork();
   const entry = entries.data?.find((e) => e.id === id);
 
-  if (!entry || !jobs.data) {
+  if (!entry || !jobs.data || !allJobs.data) {
     return (
       <Screen>
-        <AppText muted>{entries.isLoading || jobs.isLoading ? 'Loading…' : 'This work entry no longer exists.'}</AppText>
+        <AppText muted>{entries.isLoading || jobs.isLoading || allJobs.isLoading ? 'Loading…' : 'This work entry no longer exists.'}</AppText>
       </Screen>
     );
   }
@@ -34,7 +35,8 @@ export default function EditWorkScreen() {
       <WorkForm
         entryId={entry.id}
         initial={workToDraft(entry)}
-        jobs={jobs.data}
+        // Its own job stays a choice after it's archived.
+        jobs={allJobs.data.filter((j) => j.id === entry.jobId || jobs.data.some((active) => active.id === j.id))}
         submitLabel="Save"
         busy={update.isPending}
         serverError={errorText(update.error)}

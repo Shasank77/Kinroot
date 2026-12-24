@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 /**
  * Live sync: when anyone in the household changes one of these tables,
  * Supabase Realtime tells this phone and the matching screens reload.
+ * A new table also needs `replica identity full`, or deletions don't arrive.
  * Row-level security still decides what each person receives.
  */
 const TABLES: { table: string; keys: string[] }[] = [
@@ -28,6 +29,8 @@ const TABLES: { table: string; keys: string[] }[] = [
   { table: 'work_entries', keys: ['busy', 'work'] },
 ];
 
+const LIVE_KEYS = new Set(TABLES.flatMap(({ keys }) => keys));
+
 /** Supabase hands back the same channel for a repeated name, and adding to one in use fails. */
 let channelCount = 0;
 
@@ -44,7 +47,17 @@ export function useLiveHousehold(householdId: string | undefined) {
         () => keys.forEach((key) => client.invalidateQueries({ queryKey: [key] })),
       );
     }
-    channel.subscribe();
+    // Changes made while the connection was down never arrive, so load again each time it comes back.
+    // The first time, only what was saved on this device from before can be out of date.
+    let staleBefore = Date.now();
+    channel.subscribe((status) => {
+      if (status !== 'SUBSCRIBED') return;
+      const before = staleBefore;
+      staleBefore = Infinity;
+      client.invalidateQueries({
+        predicate: ({ queryKey, state }) => LIVE_KEYS.has(String(queryKey[0])) && state.dataUpdatedAt < before,
+      });
+    });
     return () => {
       sb.removeChannel(channel);
     };

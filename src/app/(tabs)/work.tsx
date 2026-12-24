@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen, TierBadge } from '@/components/ui';
 import { NextUpCard } from '@/components/work/NextUpCard';
 import { TaxEstimate } from '@/components/work/TaxEstimateCard';
-import { errorText, useAddWork, useIncome, useJobs, useMoney, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
+import { errorText, useAddWork, useAllJobs, useIncome, useJobs, useMoney, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { totalIncome } from '@/domain/pay';
 import { canAddJob, planIncludes } from '@/domain/plans';
@@ -36,6 +36,7 @@ export default function WorkScreen() {
   const me = useMyHousehold().data?.me;
   const plan = useMyPlan().data ?? 'free';
   const jobs = useJobs();
+  const allJobs = useAllJobs().data ?? jobs.data ?? [];
   const today = useToday();
   // Null follows this week, so the page moves on when a new week starts.
   const [pickedWeek, setPickedWeek] = useState<Date | null>(null);
@@ -44,9 +45,9 @@ export default function WorkScreen() {
   const weekEnd = addDays(week, 7);
 
   // Load from the earliest pay period start so the summaries have what they need.
-  const periods = (jobs.data ?? []).map((job) => ({ job, period: payPeriodFor(today, job.payCycle, job.payCycleAnchor) }));
-  const loadFrom = new Date(Math.min(addDays(week, -7).getTime(), ...periods.map((p) => p.period.start.getTime())));
-  const loadTo = new Date(Math.max(weekEnd.getTime(), ...periods.map((p) => p.period.end.getTime())));
+  const allPeriods = allJobs.map((job) => ({ job, period: payPeriodFor(today, job.payCycle, job.payCycleAnchor) }));
+  const loadFrom = new Date(Math.min(addDays(week, -7).getTime(), ...allPeriods.map((p) => p.period.start.getTime())));
+  const loadTo = new Date(Math.max(weekEnd.getTime(), ...allPeriods.map((p) => p.period.end.getTime())));
   const work = useWorkEntries(loadFrom, loadTo);
   const add = useAddWork();
   const showIncome = planIncludes(plan, 'plus');
@@ -66,9 +67,15 @@ export default function WorkScreen() {
   }
 
   const entries = work.data ?? [];
-  const jobById = new Map((jobs.data ?? []).map((j) => [j.id, j]));
+  const jobById = new Map(allJobs.map((j) => [j.id, j]));
   const thisWeek = entries.filter((e) => new Date(e.startsAt) >= week && new Date(e.startsAt) < weekEnd);
-  const lastWeek = entries.filter((e) => new Date(e.startsAt) >= addDays(week, -7) && new Date(e.startsAt) < week);
+  const active = new Set((jobs.data ?? []).map((j) => j.id));
+  // An archived job stays listed while this pay period has work for it.
+  const periods = allPeriods.filter(
+    ({ job, period }) => active.has(job.id) || summariseHours(entries.filter((e) => e.jobId === job.id), period.start, period.end).entries > 0,
+  );
+  // Archived jobs take no new work, so they aren't copied.
+  const lastWeek = entries.filter((e) => active.has(e.jobId) && new Date(e.startsAt) >= addDays(week, -7) && new Date(e.startsAt) < week);
   const todaySummary = summariseHours(entries, today, addDays(today, 1));
   const weekSummary = summariseHours(entries, week, weekEnd);
   const jobCount = jobs.data?.length ?? 0;

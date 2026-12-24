@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { AppText, Button, Card, CardTitle, TextField } from '@/components/ui';
 import { errorText } from '@/data/hooks';
-import type { CodePage } from '@/domain/signIn';
+import { cleanCode, isCompleteCode, type CodePage } from '@/domain/signIn';
 import { isValidEmail, useAuth } from '@/lib/auth';
 import { clearSentCode, readSentCode, saveSentCode } from '@/lib/sentCode';
 import { useTheme } from '@/theme';
@@ -23,7 +23,7 @@ interface EmailCodeFormProps {
   beforeSend?: (email: string) => Promise<void>;
 }
 
-/** Asks for an email, sends a 6-digit code to it, then checks the code. The root layout moves on once signed in. */
+/** Asks for an email, sends a code to it, then checks the code. The root layout moves on once signed in. */
 export function EmailCodeForm({
   heading,
   page,
@@ -69,15 +69,14 @@ export function EmailCodeForm({
     return (
       <Card style={{ gap: theme.spacing.md }}>
         <CardTitle>Check your email</CardTitle>
-        <AppText muted>We sent a 6-digit code to {sentTo}.</AppText>
+        <AppText muted>We sent a code to {sentTo}.</AppText>
         <TextField
           label="Code"
           value={code}
-          onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, 6))}
+          onChangeText={(text) => setCode(cleanCode(text))}
           keyboardType="number-pad"
           autoComplete="one-time-code"
           textContentType="oneTimeCode"
-          placeholder="123456"
           autoFocus
           error={error}
           hint={resent ? 'We sent a new code.' : undefined}
@@ -85,7 +84,7 @@ export function EmailCodeForm({
         <Button
           label={finishLabel}
           loading={busy === 'verify'}
-          disabled={code.length !== 6 || busy !== null}
+          disabled={!isCompleteCode(code) || busy !== null}
           onPress={() => 
             run('verify', async () => {
               await verifyCode(sentTo, code);
@@ -152,7 +151,7 @@ export function EmailCodeForm({
         }
       />
       <AppText variant="caption" muted>
-        No password needed. We email you a 6-digit code each time you sign in.
+        No password needed. We email you a code each time you sign in.
       </AppText>
     </Card>
   );
