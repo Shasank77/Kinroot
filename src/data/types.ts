@@ -76,6 +76,9 @@ export interface NewHousehold {
   name: string;
   displayName: string;
   timeZone: string;
+  /** A code from COUNTRIES, or OTHER_COUNTRY. */
+  country: string;
+  /** Australia only, for public holidays. */
   state: string | null;
 }
 

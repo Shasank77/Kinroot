@@ -7,7 +7,7 @@ export function AboutCard() {
   const theme = useTheme();
   return (
     <Card style={{ gap: theme.spacing.sm }}>
-      <AppText variant="subtitle">Privacy and help</AppText>
+      <AppText variant="subtitle">Privacy and contact</AppText>
       <Button label="Privacy policy" variant="secondary" accessibilityRole="link" onPress={() => openPage(PRIVACY_POLICY_URL)} />
       <Button
         label="How deleting an account works"

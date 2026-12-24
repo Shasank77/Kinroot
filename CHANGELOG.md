@@ -35,6 +35,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
 
 ### Changed
+- Setting up a household asks which country you live in, and asks for a state only in Australia. It starts with a guess from the phone's time zone, which also picks the state (24 Dec 2026).
 - Saving, adding or deleting something shows a short message, such as "Task given to Priya" (24 Dec 2026).
 - The shopping list stays ready for the next item after you add one, and offers to raise the number when the item is already there (24 Dec 2026).
 - Dates and times are chosen from a picker, in your phone's or browser's own format, instead of typed as YYYY-MM-DD and 24-hour times. Needs a new phone build (24 Dec 2026).
@@ -44,6 +45,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Help page, opened from Me and the welcome page: answers to common questions, a contact email, and a button to take the quick tour (24 Dec 2026).
+- Quick tour after someone sets up or joins a household: a card on each tab says what it is for. People can skip it, and take it again from Help (24 Dec 2026).
+- "Get started" list on Today: add your family, your job and next shift, your first event, and turn on the morning brief. Each step can be skipped, and the list goes away once nothing is left (24 Dec 2026).
 - Health tab for adults, private to each person: free gaps for a 20 to 45 minute workout around shifts, sleep and family plans, added in one tap; this week's workouts with "2 of 3 done"; a High, Steady or Low energy tap, where Low suggests a 15 minute walk or stretch; water, stretch and sleep habits; and, on Plus, a sleep window that moves around shifts and can mute task alerts and hold the morning brief until you wake. You turn it on yourself and can delete everything in it (24 Dec 2026).
 - Steps and sleep on the Health tab (Pro): today's steps, last sleep and active minutes from Apple Health or Android Health Connect. Kinroot only reads them, after you connect it, and they stay on the phone. Needs a new phone build (24 Dec 2026).
 - Family challenges on the Health tab: everyone's active minutes add up to one shared goal, with no ranking, weight or calories. Starting one is part of Pro and needs Edit for activities; everyone in the household can join, and teens see the Health tab for it. Adults can choose to have their own minutes added by their phone (24 Dec 2026).

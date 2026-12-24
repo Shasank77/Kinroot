@@ -75,6 +75,8 @@ function RootNavigation() {
           <Stack.Screen name="sign-up" options={{ title: 'Create an account' }} />
           <Stack.Screen name="join" options={{ title: 'Join with an invitation code' }} />
         </Stack.Protected>
+        {/* Open to everyone, because some questions are about signing in. */}
+        <Stack.Screen name="help" options={{ title: 'Help' }} />
         <Stack.Protected guard={inside} redirectTo={{ name: 'welcome' }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />

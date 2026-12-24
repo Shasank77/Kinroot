@@ -35,7 +35,7 @@ describe('sample household', () => {
   it('creates a household for a new person and lets someone join with a code', async () => {
     const repo = createSampleRepo({ empty: true });
     expect(await repo.myHousehold()).toBeNull();
-    const id = await repo.createHousehold({ name: 'Home', displayName: 'Ana', timeZone: 'Australia/Sydney', state: 'NSW' });
+    const id = await repo.createHousehold({ name: 'Home', displayName: 'Ana', timeZone: 'Australia/Sydney', country: 'AU', state: 'NSW' });
     const code = await repo.createInvite(id, 'adult');
     await expect(repo.joinHousehold('WRONG123', 'Ben')).rejects.toThrow(/not valid/);
     await repo.joinHousehold(code, 'Ben');
@@ -83,7 +83,7 @@ describe('sample work', () => {
 
   it('keeps to the job limit of the plan', async () => {
     const free = createSampleRepo({ plan: 'free', empty: true });
-    const hid = await free.createHousehold({ name: 'Home', displayName: 'Ana', timeZone: 'Australia/Sydney', state: null });
+    const hid = await free.createHousehold({ name: 'Home', displayName: 'Ana', timeZone: 'Australia/Sydney', country: 'AU', state: null });
     const me = (await free.myHousehold())!.me;
     await free.createJob(hid, me.id, jobInput);
     await expect(free.createJob(hid, me.id, jobInput)).rejects.toThrow(/no more jobs/);
@@ -206,7 +206,7 @@ describe('sample access', () => {
 
   it('keeps the access chosen in an invite', async () => {
     const repo = createSampleRepo({ empty: true });
-    await repo.createHousehold({ name: 'Home', displayName: 'Sam', timeZone: 'Australia/Sydney', state: 'NSW' });
+    await repo.createHousehold({ name: 'Home', displayName: 'Sam', timeZone: 'Australia/Sydney', country: 'AU', state: 'NSW' });
     const code = await repo.createInvite('h1', 'teen', undefined, { access: 'own', email: 'leo@example.com' });
     await repo.joinHousehold(code, 'Leo');
     expect((await repo.listMembers('h1')).find((m) => m.name === 'Leo')?.access).toBe('own');

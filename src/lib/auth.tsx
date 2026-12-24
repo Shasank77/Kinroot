@@ -11,6 +11,7 @@ import { clearPhoneHealthChoices } from './phoneHealth';
 import { clearReminderNotifications } from './notifications';
 import { unregisterForPush } from './push';
 import { supabase } from './supabase';
+import { endTour } from './tour';
 
 interface AuthState {
   /** False until the saved session has been read. */
@@ -68,7 +69,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sampleMode: supabase === null,
       exploring,
       explore: () => setExploring(supabase === null),
-      stopExploring: () => setExploring(false),
+      stopExploring: () => {
+        endTour();
+        setExploring(false);
+      },
       async sendCode(email, { createAccount }) {
         if (!supabase) throw new FriendlyError(NOT_CONNECTED);
         const { error } = await supabase.auth.signInWithOtp({
@@ -83,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw new FriendlyError('That code did not work. Check it, or ask for a new one.');
       },
       async signOut() {
+        endTour();
         await clearPendingSetup().catch(() => undefined);
         await clearPhoneSettings().catch(() => undefined);
         await clearPhoneHealthChoices().catch(() => undefined);

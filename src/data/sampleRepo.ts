@@ -102,7 +102,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         name: input.name.trim(),
         timeZone: input.timeZone,
         state: input.state,
-        country: 'AU',
+        country: input.country,
         primaryUserId: 'sample-user',
       };
       members = [

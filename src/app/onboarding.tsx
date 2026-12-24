@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -7,9 +7,12 @@ import { AppText, Button, Card, ChoiceChips, ErrorText, Screen, TextField } from
 import { errorText, useAcceptEmailInvite, useCreateHousehold, useJoinHousehold, useMyHousehold, useMyInvites } from '@/data/hooks';
 import { ACCESS_LEVELS } from '@/domain/access';
 import { AU_STATES, isValidInviteCode, validateName } from '@/domain/memberInput';
+import { COUNTRIES, OTHER_COUNTRY } from '@/domain/moneySettings';
+import { guessCountry, guessState } from '@/domain/setup';
 import type { PendingSetup } from '@/domain/signIn';
 import { useAuth } from '@/lib/auth';
 import { clearPendingSetup, usePendingSetup } from '@/lib/pendingSetup';
+import { startTour } from '@/lib/tour';
 import { useTheme } from '@/theme';
 
 type Mode = 'create' | 'join';
@@ -42,7 +45,9 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
   const [mode, setMode] = useState<Mode>(pending?.inviteCode ? 'join' : 'create');
   const [displayName, setDisplayName] = useState(pending?.displayName ?? '');
   const [householdName, setHouseholdName] = useState('');
-  const [state, setState] = useState<string>('NSW');
+  const [device] = useState(deviceSettings);
+  const [country, setCountry] = useState(() => guessCountry(device.timeZone, device.locale));
+  const [state, setState] = useState<string>(() => guessState(device.timeZone));
   const [code, setCode] = useState(pending?.inviteCode ?? '');
 
   if (!sampleMode && !session) return <Redirect href="/welcome" />;
@@ -52,7 +57,10 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
   if (!myHousehold.isSuccess) return <LoadFailed onRetry={() => myHousehold.refetch()} />;
 
   // Leaving this page can come before mutate's own callbacks, so tidy up on the promise.
-  const done = () => clearPendingSetup().catch(() => undefined);
+  const done = () => {
+    startTour();
+    return clearPendingSetup().catch(() => undefined);
+  };
 
   const nameError = displayName ? validateName(displayName) : undefined;
   const busy = create.isPending || join.isPending || accept.isPending;
@@ -111,20 +119,32 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
               placeholder="The Smith home"
             />
             <ChoiceChips
-              label="State (for public holidays)"
-              value={state}
-              onChange={setState}
-              options={AU_STATES.map((s) => ({ value: s, label: s }))}
+              label="Where do you live?"
+              value={country}
+              onChange={setCountry}
+              options={[...COUNTRIES.map((c) => ({ value: c.code, label: c.label })), { value: OTHER_COUNTRY, label: 'Somewhere else' }]}
             />
+            {country === 'AU' ? (
+              <ChoiceChips
+                label="State or territory (for public holidays)"
+                value={state}
+                onChange={setState}
+                options={AU_STATES.map((s) => ({ value: s, label: s }))}
+              />
+            ) : (
+              <AppText variant="caption" muted>
+                Kinroot only knows Australian public holidays for now, so it won’t add holiday pay rates for you.
+                {country === OTHER_COUNTRY ? ' You can choose your currency later under Me.' : ''}
+              </AppText>
+            )}
             <Button
               label="Create household"
               loading={busy}
               disabled={!canCreate}
               onPress={() =>
                 create
-                  .mutateAsync({ name: householdName, displayName, timeZone: deviceTimeZone(), state })
-                  .then(done)
-                  .then(() => router.replace('/family'), () => undefined)
+                  .mutateAsync({ name: householdName, displayName, timeZone: device.timeZone, country, state: country === 'AU' ? state : null })
+                  .then(done, () => undefined)
               }
             />
           </>
@@ -159,10 +179,11 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
   );
 }
 
-function deviceTimeZone(): string {
+function deviceSettings(): { timeZone: string; locale: string } {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Australia/Sydney';
+    const { timeZone, locale } = Intl.DateTimeFormat().resolvedOptions();
+    return { timeZone: timeZone || 'Australia/Sydney', locale };
   } catch {
-    return 'Australia/Sydney';
+    return { timeZone: 'Australia/Sydney', locale: 'en-AU' };
   }
 }

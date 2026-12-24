@@ -1,0 +1,135 @@
+/** The questions on the Help page. Only describe what the app does today. */
+export interface HelpQuestion {
+  question: string;
+  answer: string;
+}
+
+export interface HelpTopic {
+  title: string;
+  questions: HelpQuestion[];
+}
+
+export const HELP_TOPICS: HelpTopic[] = [
+  {
+    title: 'Signing in',
+    questions: [
+      {
+        question: 'Why is there no password?',
+        answer: 'Kinroot emails you a 6-digit code each time you sign in, so there is no password to remember.',
+      },
+      {
+        question: 'My code hasn’t arrived',
+        answer:
+          'Check your junk or spam folder, and check that the email address on the screen is right. Then tap Send a new code. If it says too many codes were asked for, wait a minute first.',
+      },
+      {
+        question: 'How do I join my family’s household?',
+        answer:
+          'Ask for an invitation code. On the first page, tap I have an invitation code, then enter the code, your name and your email. A code works for 7 days.',
+      },
+    ],
+  },
+  {
+    title: 'Your household',
+    questions: [
+      {
+        question: 'How do I add kids or pets?',
+        answer: 'Open Me, then Manage users, and tap Add someone you look after. They don’t need an email address or a sign-in.',
+      },
+      {
+        question: 'How do I invite an adult or teen?',
+        answer:
+          'Open Me, then Manage users, and tap Invite an adult or teen. Share the code with them yourself, because Kinroot doesn’t email it. Inviting people is part of the Family plan. The Plans page shows what is free at the moment.',
+      },
+      {
+        question: 'How do I choose what each person can see?',
+        answer:
+          'The primary account holder can open Me, then Manage users, and tap a person. Each area, such as the calendar or tasks, has its own setting.',
+      },
+      {
+        question: 'Why can’t I see or change something?',
+        answer: 'The primary account holder of your household decides that. Ask them to change it in Manage users.',
+      },
+    ],
+  },
+  {
+    title: 'Plans, tasks and shopping',
+    questions: [
+      {
+        question: 'What is the difference between an event, an activity, a routine and a task?',
+        answer:
+          'An event is something on the calendar, such as a dentist visit. An activity is for one person and can have a helper, such as swimming lessons. A routine is a list of steps to tick, such as getting ready for bed. A task is a job you give to one or more people.',
+      },
+      {
+        question: 'How do I give someone a task?',
+        answer: 'Open Family and add a task, then choose who it is for. It shows on their Today page until someone ticks it off.',
+      },
+      {
+        question: 'Can I see my Google or Apple calendar?',
+        answer:
+          'Yes, in the phone app. Open Me and tap Show my phone calendars. Those events stay on your phone, and only you see them.',
+      },
+      {
+        question: 'How do I add to the shopping list?',
+        answer: 'Open Family and tap Shopping list. Start with a number to set how many, such as 6 bananas.',
+      },
+    ],
+  },
+  {
+    title: 'Work and income',
+    questions: [
+      {
+        question: 'How do I add a shift?',
+        answer: 'Open Work and add your job or client first. Then tap Add work and choose the day and times.',
+      },
+      {
+        question: 'Can my family see what I earn?',
+        answer:
+          'No. Your jobs and pay are private to you. People you share the household with can see when you are working, if their settings allow it.',
+      },
+      {
+        question: 'How do I change my country or currency?',
+        answer:
+          'Open Me and find Location and currency. The tax estimate covers Australia and the United States. Other countries show income before tax.',
+      },
+    ],
+  },
+  {
+    title: 'Brief and reminders',
+    questions: [
+      {
+        question: 'How do I change the time of my morning brief?',
+        answer: 'Open Me, find Morning brief, pick a time and save. You can also add an evening look at tomorrow.',
+      },
+      {
+        question: 'I’m getting too many reminders',
+        answer:
+          'Open any plan to turn off its reminder, or change how long before it comes. To stop them all, open Me and turn off All activity reminders.',
+      },
+      {
+        question: 'Why am I not getting notifications?',
+        answer:
+          'They come to the phone app, not the web. Check that Kinroot may send notifications in your phone’s settings, then check Morning brief and Activity reminders under Me.',
+      },
+    ],
+  },
+  {
+    title: 'Your account',
+    questions: [
+      {
+        question: 'Can anyone see my health details?',
+        answer: 'No. Only you can see My Health. You can delete it all from the Health tab at any time.',
+      },
+      {
+        question: 'Does Kinroot work offline?',
+        answer:
+          'You can see what was last saved on your phone. Changes you make are sent when you are back online, as long as you keep Kinroot open.',
+      },
+      {
+        question: 'How do I delete my account?',
+        answer:
+          'Open Me and scroll down to Delete account. Kinroot tells you what will be deleted and asks you to confirm first.',
+      },
+    ],
+  },
+];
