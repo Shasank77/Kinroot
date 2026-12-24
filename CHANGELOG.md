@@ -12,6 +12,13 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 
 ### Fixed
 - Messages from the server's own checks now show as written, such as "You have already used a promo code" or "Inviting people to your household is part of the Family plan", instead of "Check the details and try again" or "Check your connection" (24 Dec 2026).
+- Moving the start of an event or activity moves its end too, so an evening event no longer ends the next morning. The form says when a plan ends the next day (24 Dec 2026).
+- Leaving a form with unsaved changes asks first (24 Dec 2026).
+- Screen readers hear error messages when they appear, and on the web the Space key chooses options and ticks boxes (24 Dec 2026).
+- Dark mode is readable: chosen options, primary buttons and red buttons have enough contrast, and initials turn dark on light colours in both modes (24 Dec 2026).
+- On the web, screen readers hear which option is chosen and which item is ticked (24 Dec 2026).
+- The tab bar labels are no longer cut off at the bottom (24 Dec 2026).
+- The set-up page suggests a neutral household name and points to Me > Manage users for invitation codes (24 Dec 2026).
 - The app opens again after you've logged work: pay rates and public holidays were saved for offline use in a form it couldn't read back (24 Dec 2026).
 - If Kinroot can't check your sign-in, it says so with a Try again button. It used to show the set-up page, where a second household could be made by mistake (24 Dec 2026).
 - A routine's steps and a job's pay rates save in one go, so a dropped connection part way no longer loses the old ones (24 Dec 2026).
@@ -29,6 +36,11 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
 
 ### Changed
+- Saving, adding or deleting something shows a short message, such as "Task given to Priya" (24 Dec 2026).
+- The shopping list stays ready for the next item after you add one, and offers to raise the number when the item is already there (24 Dec 2026).
+- Dates and times are chosen from a picker, in your phone's or browser's own format, instead of typed as YYYY-MM-DD and 24-hour times. Needs a new phone build (24 Dec 2026).
+- Today is shorter: the brief shows its first four lines with a Show all button, the dates and the Day and Week switch share one row, and the people filter stays on one row (24 Dec 2026).
+- The welcome page shows a picture of Today and what Kinroot does, and Create an account is the main button (24 Dec 2026).
 - The primary account holder can give someone no work times, which hides their Work tab, and Family hides for someone who can see none of the calendar, activities, routines or shopping list (their tasks show on Today). The Family plan card shows the price per person (24 Dec 2026).
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 

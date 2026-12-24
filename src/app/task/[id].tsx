@@ -1,11 +1,12 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import { TaskForm } from '@/components/family/TaskForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteTask, useMembers, useMyHousehold, useSaveTask, useTasks } from '@/data/hooks';
 import { canEditTask, canEditTasks, describeDue, draftToTask, taskToDraft } from '@/domain/tasks';
 import { confirm } from '@/lib/confirm';
+import { finishForm } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 export default function EditTaskScreen() {
@@ -66,20 +67,20 @@ export default function EditTaskScreen() {
         onSubmit={(next, reminder) =>
           save.mutate(
             { id: task.id, input: { ...draftToTask(next, new Date()), reminder: reminder.shared } },
-            { onSuccess: () => router.back() },
+            { onSuccess: () => finishForm(`${draft.title.trim()} saved`) },
           )
         }
       />
       {myReminder}
       <Card style={{ gap: theme.spacing.sm }}>
-        {remove.error ? <AppText variant="caption" colour={theme.colours.danger}>{errorText(remove.error)}</AppText> : null}
+        {remove.error ? <ErrorText>{errorText(remove.error)}</ErrorText> : null}
         <Button
           label="Delete task"
           variant="danger"
           loading={remove.isPending}
           onPress={async () => {
             if (await confirm(`Delete ${task.title}?`, 'It goes from everyone’s list and brief.', 'Delete')) {
-              remove.mutate(task.id, { onSuccess: () => router.back() });
+              remove.mutate(task.id, { onSuccess: () => finishForm(`${task.title} deleted`) });
             }
           }}
         />

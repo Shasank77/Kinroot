@@ -41,7 +41,7 @@ export function RoutineCard({ routine, members, checks, canTick, onToggle, onEdi
             key={item.id}
             disabled={!mayTick}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: on, disabled: !mayTick }}
+            aria-checked={on}
             accessibilityLabel={`${item.title}${item.atTime ? ` at ${formatTime(item.atTime)}` : ''}`}
             onPress={() => onToggle(item.id, !on)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>

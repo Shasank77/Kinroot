@@ -68,6 +68,24 @@ export function parseQuickAdd(text: string): { name: string; quantity: string | 
   return { name: trimmed, quantity: null };
 }
 
+/**
+ * The item still to buy with the same name, and the number it would have with this one added.
+ * Null when there is none, or when a quantity such as "1 pack" can't be added up.
+ */
+export function findOnList(items: ShoppingItem[], added: { name: string; quantity: string | null }): { item: ShoppingItem; total: string } | null {
+  const name = added.name.trim().toLowerCase();
+  const item = items.find((i) => !i.checkedAt && i.name.trim().toLowerCase() === name);
+  if (!item) return null;
+  const total = count(item.quantity) + count(added.quantity);
+  return Number.isNaN(total) ? null : { item, total: String(total) };
+}
+
+/** No quantity means one. */
+function count(quantity: string | null): number {
+  if (!quantity) return 1;
+  return /^\d+$/.test(quantity) ? Number(quantity) : NaN;
+}
+
 export interface AisleGroup {
   aisle: string;
   items: ShoppingItem[];

@@ -1,10 +1,9 @@
-import { router } from 'expo-router';
-
 import { MemberForm } from '@/components/members/MemberForm';
 import { Screen } from '@/components/ui';
 import { errorText, useAddDependent, useMembers } from '@/data/hooks';
 import type { DependentKind } from '@/data/types';
 import { nextFreeColour } from '@/domain/memberInput';
+import { finishForm } from '@/lib/leaveForm';
 
 export default function NewMemberScreen() {
   const members = useMembers().data ?? [];
@@ -25,7 +24,7 @@ export default function NewMemberScreen() {
               colour: draft.colour,
               birthday: draft.birthday || null,
             },
-            { onSuccess: () => router.back() },
+            { onSuccess: () => finishForm(`${draft.name} added`) },
           )
         }
       />

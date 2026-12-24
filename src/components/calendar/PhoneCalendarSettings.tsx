@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card } from '@/components/ui';
+import { AppText, Button, Card, ErrorText } from '@/components/ui';
 import { errorText, usePhoneCalendars, usePhoneSettings, useSavePhoneSettings } from '@/data/hooks';
 import { askCalendarAccess, calendarAccess, phoneCalendarsSupported, type CalendarAccess } from '@/lib/phoneCalendar';
 import { useTheme } from '@/theme';
@@ -66,7 +66,7 @@ export function PhoneCalendarSettings() {
               <Pressable
                 key={calendar.id}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked }}
+                aria-checked={checked}
                 accessibilityLabel={`${calendar.title}${calendar.account ? `, ${calendar.account}` : ''}`}
                 onPress={() => toggle(calendar.id)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>
@@ -94,7 +94,7 @@ export function PhoneCalendarSettings() {
           <Button label="Stop showing phone calendars" variant="secondary" onPress={() => save.mutate({ enabled: false, calendarIds: chosen })} />
         </>
       )}
-      {save.error ? <AppText colour={theme.colours.danger}>{errorText(save.error)}</AppText> : null}
+      {save.error ? <ErrorText variant="body">{errorText(save.error)}</ErrorText> : null}
     </Card>
   );
 }

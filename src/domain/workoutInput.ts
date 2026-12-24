@@ -35,8 +35,8 @@ export function validateWorkoutDraft(draft: WorkoutDraft): WorkoutDraftErrors {
   const title = draft.title.trim();
   if (!title) errors.title = 'Say what you’ll do, for example Walk.';
   else if (title.length > 80) errors.title = 'Keep it under 80 characters.';
-  if (!parseDate(draft.date)) errors.date = 'Use the format YYYY-MM-DD, for example 2026-12-24.';
-  if (!parseTime(draft.startTime)) errors.startTime = 'Enter a time like 6:30 am.';
+  if (!parseDate(draft.date)) errors.date = 'Pick a date.';
+  if (!parseTime(draft.startTime)) errors.startTime = 'Pick a time.';
   const minutes = Number(draft.minutes);
   if (!Number.isInteger(minutes) || minutes < 5 || minutes > 480) errors.minutes = 'Enter 5 to 480 minutes.';
   return errors;

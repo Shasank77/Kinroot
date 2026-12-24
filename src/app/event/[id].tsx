@@ -1,14 +1,15 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { can } from '@/domain/access';
 
 import { EventForm } from '@/components/calendar/EventForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteEvent, useEvent, useMembers, useMyHousehold, useSaveEvent } from '@/data/hooks';
 import { draftToEvent, eventToDraft } from '@/domain/eventInput';
 import { describeRule, parseRule } from '@/domain/recurrence';
 import { formatClock, isMine } from '@/domain/timeline';
 import { confirm } from '@/lib/confirm';
+import { finishForm } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 export default function EditEventScreen() {
@@ -75,14 +76,14 @@ export default function EditEventScreen() {
         submitLabel="Save"
         busy={update.isPending}
         serverError={errorText(update.error)}
-        onSubmit={(draft, reminder) => update.mutate({ id: value.id, input: { ...draftToEvent(draft), reminder: reminder.shared } }, { onSuccess: () => router.back() })}
+        onSubmit={(draft, reminder) => update.mutate({ id: value.id, input: { ...draftToEvent(draft), reminder: reminder.shared } }, { onSuccess: () => finishForm(`${draft.title.trim()} saved`) })}
       />
       {myReminder}
       <Card style={{ gap: theme.spacing.sm }}>
         {remove.error ? (
-          <AppText variant="caption" colour={theme.colours.danger}>
+          <ErrorText>
             {errorText(remove.error)}
-          </AppText>
+          </ErrorText>
         ) : null}
         <Button
           label="Delete event"
@@ -91,7 +92,7 @@ export default function EditEventScreen() {
           onPress={async () => {
             const what = value.repeatRule ? 'This deletes every time it repeats.' : 'This cannot be undone.';
             if (await confirm(`Delete ${value.title}?`, what, 'Delete')) {
-              remove.mutate(value.id, { onSuccess: () => router.back() });
+              remove.mutate(value.id, { onSuccess: () => finishForm(`${value.title} deleted`) });
             }
           }}
         />

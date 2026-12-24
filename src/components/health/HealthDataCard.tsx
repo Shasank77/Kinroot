@@ -1,12 +1,10 @@
-import { AppText, Button, Card } from '@/components/ui';
+import { AppText, Button, Card, ErrorText } from '@/components/ui';
 import { useDeleteHealthData } from '@/data/health';
 import { errorText } from '@/data/hooks';
 import { confirm } from '@/lib/confirm';
-import { useTheme } from '@/theme';
 
 /** What My Health is not, and the way out of it. */
 export function HealthDataCard() {
-  const theme = useTheme();
   const remove = useDeleteHealthData();
   return (
     <Card>
@@ -14,7 +12,7 @@ export function HealthDataCard() {
         Only you can see what’s on this page, apart from the family challenge. Kinroot offers general ideas, not medical advice. If you have a health condition or are
         worried about your sleep, talk to your doctor.
       </AppText>
-      {remove.error ? <AppText colour={theme.colours.danger}>{errorText(remove.error)}</AppText> : null}
+      {remove.error ? <ErrorText variant="body">{errorText(remove.error)}</ErrorText> : null}
       <Button
         label="Turn off and delete my health data"
         variant="secondary"

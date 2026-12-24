@@ -122,7 +122,7 @@ export function validateChallengeDraft(draft: ChallengeDraft): ChallengeDraftErr
   else if (title.length > 60) errors.title = 'Keep it under 60 characters.';
   const goal = Number(draft.goal);
   if (!Number.isInteger(goal) || goal < 10 || goal > 100_000) errors.goal = 'Enter 10 to 100,000 minutes.';
-  if (!parseDate(draft.startsOn)) errors.startsOn = 'Use the format YYYY-MM-DD, for example 2026-12-24.';
+  if (!parseDate(draft.startsOn)) errors.startsOn = 'Pick a date.';
   return errors;
 }
 

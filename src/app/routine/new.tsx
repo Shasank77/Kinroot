@@ -1,9 +1,10 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import { RoutineForm } from '@/components/family/RoutineForm';
 import { Screen } from '@/components/ui';
 import { errorText, useMembers, useSaveRoutine } from '@/data/hooks';
 import { toRoutineInput } from '@/domain/family';
+import { finishForm } from '@/lib/leaveForm';
 
 export default function NewRoutineScreen() {
   const { memberId } = useLocalSearchParams<{ memberId?: string }>();
@@ -23,7 +24,7 @@ export default function NewRoutineScreen() {
         busy={save.isPending}
         serverError={errorText(save.error)}
         onSubmit={(draft) =>
-          save.mutate({ input: toRoutineInput(draft.memberId, draft.name, draft.days, draft.items) }, { onSuccess: () => router.back() })
+          save.mutate({ input: toRoutineInput(draft.memberId, draft.name, draft.days, draft.items) }, { onSuccess: () => finishForm(`${draft.name.trim()} added`) })
         }
       />
     </Screen>

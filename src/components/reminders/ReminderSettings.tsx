@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, ChoiceChips } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText } from '@/components/ui';
 import { errorText, useUpdateMember } from '@/data/hooks';
 import { useNotifyPermission, usePlannedReminders } from '@/data/reminders';
 import type { Member } from '@/data/types';
@@ -75,7 +75,7 @@ export function ReminderSettings({ me }: { me: Member }) {
           {note}
         </AppText>
       ) : null}
-      {update.error ? <AppText colour={theme.colours.danger}>{errorText(update.error)}</AppText> : null}
+      {update.error ? <ErrorText variant="body">{errorText(update.error)}</ErrorText> : null}
       <Button label="Save reminder settings" onPress={save} loading={update.isPending} />
       {saved ? (
         <AppText variant="caption" colour={theme.colours.primary}>

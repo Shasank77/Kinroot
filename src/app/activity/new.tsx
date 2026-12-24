@@ -1,9 +1,10 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import { ActivityForm } from '@/components/family/ActivityForm';
 import { Screen } from '@/components/ui';
 import { errorText, useMembers, useSaveActivity } from '@/data/hooks';
 import { activityDraftToInput, newActivityDraft } from '@/domain/activityInput';
+import { finishForm } from '@/lib/leaveForm';
 
 export default function NewActivityScreen() {
   const { memberId } = useLocalSearchParams<{ memberId?: string }>();
@@ -18,7 +19,7 @@ export default function NewActivityScreen() {
         submitLabel="Add activity"
         busy={save.isPending}
         serverError={errorText(save.error)}
-        onSubmit={(draft, reminder) => save.mutate({ input: { ...activityDraftToInput(draft), reminder: reminder.shared }, myReminder: reminder.mine }, { onSuccess: () => router.back() })}
+        onSubmit={(draft, reminder) => save.mutate({ input: { ...activityDraftToInput(draft), reminder: reminder.shared }, myReminder: reminder.mine }, { onSuccess: () => finishForm(`${draft.title.trim()} added`) })}
       />
     </Screen>
   );

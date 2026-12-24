@@ -1,13 +1,14 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { can } from '@/domain/access';
 
 import { ActivityForm } from '@/components/family/ActivityForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useActivities, useDeleteActivity, useMembers, useMyHousehold, useSaveActivity } from '@/data/hooks';
 import { activityDraftToInput, activityToDraft } from '@/domain/activityInput';
 import { describeRule, parseRule } from '@/domain/recurrence';
 import { confirm } from '@/lib/confirm';
+import { finishForm } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 export default function EditActivityScreen() {
@@ -70,18 +71,18 @@ export default function EditActivityScreen() {
         submitLabel="Save"
         busy={save.isPending}
         serverError={errorText(save.error)}
-        onSubmit={(draft, reminder) => save.mutate({ id: activity.id, input: { ...activityDraftToInput(draft), reminder: reminder.shared } }, { onSuccess: () => router.back() })}
+        onSubmit={(draft, reminder) => save.mutate({ id: activity.id, input: { ...activityDraftToInput(draft), reminder: reminder.shared } }, { onSuccess: () => finishForm(`${draft.title.trim()} saved`) })}
       />
       {myReminder}
       <Card style={{ gap: theme.spacing.sm }}>
-        {remove.error ? <AppText variant="caption" colour={theme.colours.danger}>{errorText(remove.error)}</AppText> : null}
+        {remove.error ? <ErrorText>{errorText(remove.error)}</ErrorText> : null}
         <Button
           label="Delete activity"
           variant="danger"
           loading={remove.isPending}
           onPress={async () => {
             if (await confirm(`Delete ${activity.title}?`, 'This removes every time it repeats.', 'Delete')) {
-              remove.mutate(activity.id, { onSuccess: () => router.back() });
+              remove.mutate(activity.id, { onSuccess: () => finishForm(`${activity.title} deleted`) });
             }
           }}
         />

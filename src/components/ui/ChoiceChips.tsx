@@ -6,24 +6,26 @@ import { AppText } from './AppText';
 
 interface ChoiceChipsProps<T extends string> {
   label: string;
+  /** Leaves the label out of sight, for places where the choice speaks for itself. */
+  hideLabel?: boolean;
   options: { value: T; label: string }[];
   value: T | null;
   onChange(value: T): void;
 }
 
-export function ChoiceChips<T extends string>({ label, options, value, onChange }: ChoiceChipsProps<T>) {
+export function ChoiceChips<T extends string>({ label, hideLabel, options, value, onChange }: ChoiceChipsProps<T>) {
   const theme = useTheme();
   return (
     <View style={{ gap: theme.spacing.xs }}>
-      <AppText variant="caption">{label}</AppText>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+      {hideLabel ? null : <AppText variant="caption">{label}</AppText>}
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {options.map((option) => {
           const selected = option.value === value;
           return (
             <Pressable
               key={option.value}
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
+              aria-checked={selected}
               onPress={() => onChange(option.value)}
               style={{
                 minHeight: 44,

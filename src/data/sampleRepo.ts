@@ -515,6 +515,9 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         i.id === id ? { ...i, checkedAt: checked ? new Date().toISOString() : null, checkedBy: checked ? by : null } : i,
       );
     },
+    async setShoppingItemQuantity(id, quantity) {
+      shopping = shopping.map((i) => (i.id === id ? { ...i, quantity } : i));
+    },
     async deleteShoppingItem(id) {
       shopping = shopping.filter((i) => i.id !== id);
     },

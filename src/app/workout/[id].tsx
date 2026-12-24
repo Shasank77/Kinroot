@@ -1,15 +1,14 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { WorkoutForm } from '@/components/health/WorkoutForm';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { useDeleteWorkout, useSaveWorkout, useWorkout } from '@/data/health';
 import { errorText } from '@/data/hooks';
 import { draftToWorkout, workoutToDraft } from '@/domain/workoutInput';
 import { confirm } from '@/lib/confirm';
-import { useTheme } from '@/theme';
+import { finishForm } from '@/lib/leaveForm';
 
 export default function EditWorkoutScreen() {
-  const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const workout = useWorkout(id);
   const save = useSaveWorkout();
@@ -33,18 +32,18 @@ export default function EditWorkoutScreen() {
         busy={save.isPending}
         serverError={errorText(save.error)}
         onSubmit={(draft) =>
-          save.mutate({ id: value.id, input: draftToWorkout(draft, value.doneAt, new Date()) }, { onSuccess: () => router.back() })
+          save.mutate({ id: value.id, input: draftToWorkout(draft, value.doneAt, new Date()) }, { onSuccess: () => finishForm(`${draft.title.trim()} saved`) })
         }
       />
       <Card>
-        {remove.error ? <AppText colour={theme.colours.danger}>{errorText(remove.error)}</AppText> : null}
+        {remove.error ? <ErrorText variant="body">{errorText(remove.error)}</ErrorText> : null}
         <Button
           label="Delete workout"
           variant="danger"
           loading={remove.isPending}
           onPress={async () => {
             if (await confirm(`Delete ${value.title}?`, 'This cannot be undone.', 'Delete')) {
-              remove.mutate(value.id, { onSuccess: () => router.back() });
+              remove.mutate(value.id, { onSuccess: () => finishForm(`${value.title} deleted`) });
             }
           }}
         />

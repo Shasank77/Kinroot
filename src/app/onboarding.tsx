@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { LoadFailed } from '@/components/LoadFailed';
-import { AppText, Button, Card, ChoiceChips, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
 import { errorText, useAcceptEmailInvite, useCreateHousehold, useJoinHousehold, useMyHousehold, useMyInvites } from '@/data/hooks';
 import { ACCESS_LEVELS } from '@/domain/access';
 import { AU_STATES, isValidInviteCode, validateName } from '@/domain/memberInput';
@@ -108,7 +108,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
               label="Household name"
               value={householdName}
               onChangeText={setHouseholdName}
-              placeholder="The Ghimire home"
+              placeholder="The Smith home"
             />
             <ChoiceChips
               label="State (for public holidays)"
@@ -136,7 +136,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
               onChangeText={setCode}
               autoCapitalize="characters"
               placeholder="8 letters or numbers"
-              hint="Ask an adult in the household to send you one from Family > Invite."
+              hint="Ask an adult in the household for one. They can make it in Me > Manage users."
             />
             <Button
               label="Join household"
@@ -147,9 +147,9 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
           </>
         )}
         {error ? (
-          <AppText variant="caption" colour={theme.colours.danger}>
+          <ErrorText>
             {error}
-          </AppText>
+          </ErrorText>
         ) : null}
       </Card>
       {!sampleMode ? (

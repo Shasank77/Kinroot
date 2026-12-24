@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, ChoiceChips, TextField } from '@/components/ui';
+import { AppText, Button, ChoiceChips, ErrorText, TextField } from '@/components/ui';
 import { errorText, useMoney, useSaveMoneySettings, useTaxYearPay } from '@/data/hooks';
 import { countryCurrency, currencySymbol } from '@/domain/moneySettings';
 import {
@@ -77,7 +77,7 @@ function Figures({ country, currency, details, weekEnd, weekPay }: FiguresProps)
   const loaded = useTaxYearPay(year.start, weekEnd);
   const money = (amount: number) => formatMoney(Math.round(amount), currency);
 
-  if (loaded.error) return <AppText colour={theme.colours.danger}>{errorText(loaded.error)}</AppText>;
+  if (loaded.error) return <ErrorText variant="body">{errorText(loaded.error)}</ErrorText>;
   if (!loaded.data) return <AppText muted>Working out your tax…</AppText>;
 
   const forecast = forecastPay(loaded.data.pays, loaded.data.entries, loaded.data.jobs, year, weekEnd, now);
@@ -186,7 +186,7 @@ function TaxDetailsForm({ country, details, onDone }: { country: TaxCountry; det
       <AppText variant="caption" muted>
         These details stay on this device.
       </AppText>
-      {save.error ? <AppText colour={theme.colours.danger}>{errorText(save.error)}</AppText> : null}
+      {save.error ? <ErrorText variant="body">{errorText(save.error)}</ErrorText> : null}
       <Button
         label="Save tax details"
         loading={save.isPending}

@@ -1,6 +1,7 @@
 import { Redirect, Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadFailed } from '@/components/LoadFailed';
 import { useBriefNotifications } from '@/data/brief';
@@ -25,9 +26,13 @@ const TABS: { name: TabName; title: string; icon: IconName }[] = [
   { name: 'me', title: 'Me', icon: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' } },
 ];
 
+/** Height of the bottom tab bar, above any home bar area. */
+const TAB_BAR_HEIGHT = 58;
+
 export default function TabLayout() {
   const theme = useTheme();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { ready, session, sampleMode } = useAuth();
   const myHousehold = useMyHousehold();
   useLiveHousehold(myHousehold.data?.household.id);
@@ -66,8 +71,13 @@ export default function TabLayout() {
         tabBarVariant: wide ? 'material' : 'uikit',
         tabBarActiveTintColor: theme.colours.primary,
         tabBarInactiveTintColor: theme.colours.tabInactive,
-        tabBarStyle: { backgroundColor: theme.colours.surface, borderColor: theme.colours.border },
-        tabBarLabelStyle: { fontFamily: theme.type.caption.fontFamily },
+        tabBarStyle: {
+          backgroundColor: theme.colours.surface,
+          borderColor: theme.colours.border,
+          // The default bar is too short for the label's font, and cuts the bottom off letters like y.
+          ...(wide ? null : { height: TAB_BAR_HEIGHT + insets.bottom }),
+        },
+        tabBarLabelStyle: { fontFamily: theme.type.caption.fontFamily, ...(wide ? null : { fontSize: 11, lineHeight: 16 }) },
       }}>
       {TABS.map((tab) => (
         <Tabs.Screen

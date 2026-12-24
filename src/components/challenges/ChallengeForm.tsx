@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, ChoiceChips, TextField } from '@/components/ui';
+import { Button, Card, ChoiceChips, DateField, ErrorText, TextField } from '@/components/ui';
 import {
   CHALLENGE_IDEAS,
   CHALLENGE_LENGTHS,
@@ -10,6 +10,7 @@ import {
   type ChallengeDraftErrors,
   type ChallengeInput,
 } from '@/domain/challenges';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 interface ChallengeFormProps {
@@ -23,6 +24,7 @@ interface ChallengeFormProps {
 export function ChallengeForm({ initial, submitLabel, busy, serverError, onSubmit }: ChallengeFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState(initial);
+  useUnsavedGuard(draft);
   const [errors, setErrors] = useState<ChallengeDraftErrors>({});
   const update = (patch: Partial<ChallengeDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -36,12 +38,10 @@ export function ChallengeForm({ initial, submitLabel, busy, serverError, onSubmi
       />
       <TextField label="Name" value={draft.title} onChangeText={(title) => update({ title })} error={errors.title} />
       <ChoiceChips label="How long" value={draft.days} onChange={(days) => update({ days })} options={CHALLENGE_LENGTHS} />
-      <TextField
+      <DateField
         label="Starts"
         value={draft.startsOn}
-        onChangeText={(startsOn) => update({ startsOn })}
-        placeholder="YYYY-MM-DD"
-        keyboardType="numbers-and-punctuation"
+        onChange={(startsOn) => update({ startsOn })}
         error={errors.startsOn}
       />
       <TextField
@@ -52,9 +52,9 @@ export function ChallengeForm({ initial, submitLabel, busy, serverError, onSubmi
         error={errors.goal}
       />
       {serverError ? (
-        <AppText variant="caption" colour={theme.colours.danger}>
+        <ErrorText>
           {serverError}
-        </AppText>
+        </ErrorText>
       ) : null}
       <Button
         label={submitLabel}

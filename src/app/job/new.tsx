@@ -1,10 +1,9 @@
-import { router } from 'expo-router';
-
 import { JobForm } from '@/components/work/JobForm';
 import { Screen } from '@/components/ui';
 import { errorText, useJobs, useMoney, useSaveJob } from '@/data/hooks';
 import { nextFreeColour } from '@/domain/memberInput';
 import { EMPTY_RATES, jobDraftToInput, newJobDraft, ratesToRules } from '@/domain/workInput';
+import { finishForm } from '@/lib/leaveForm';
 
 export default function NewJobScreen() {
   const jobs = useJobs().data ?? [];
@@ -21,7 +20,7 @@ export default function NewJobScreen() {
         busy={save.isPending}
         serverError={errorText(save.error)}
         onSubmit={(draft, rates) =>
-          save.mutate({ input: jobDraftToInput(draft), rules: ratesToRules(rates) }, { onSuccess: () => router.back() })
+          save.mutate({ input: jobDraftToInput(draft), rules: ratesToRules(rates) }, { onSuccess: () => finishForm(`${draft.name.trim()} added`) })
         }
       />
     </Screen>

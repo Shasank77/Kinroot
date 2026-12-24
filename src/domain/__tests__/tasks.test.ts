@@ -9,6 +9,7 @@ import {
   noSignInNote,
   sortTasks,
   tasksForBrief,
+  taskNotice,
   taskToDraft,
   validateTaskDraft,
   type FamilyTask,
@@ -97,8 +98,8 @@ describe('the task form', () => {
   it('needs a title and at least one person', () => {
     expect(Object.keys(validateTaskDraft(newTaskDraft()))).toEqual(['title', 'memberIds']);
     expect(validateTaskDraft({ ...newTaskDraft(['a']), title: 'x', due: 'date', date: 'soon', time: '99' })).toEqual({
-      date: 'Use a date like 2026-12-25.',
-      time: 'Use a time like 5:00 pm.',
+      date: 'Pick a date.',
+      time: 'Pick a time.',
     });
   });
 
@@ -107,5 +108,12 @@ describe('the task form', () => {
     expect(input).toEqual({ title: 'Cake', notes: null, dueOn: '2026-12-24', dueTime: '17:00', memberIds: ['a', 'b'] });
     expect(taskToDraft(task({ ...input }), now)).toMatchObject({ due: 'tomorrow', time: '5:00 pm' });
     expect(draftToTask({ ...newTaskDraft(['a']), title: 'x', due: 'any', time: '5 pm' }, now)).toMatchObject({ dueOn: null, dueTime: null });
+  });
+
+  it('says who a new task went to', () => {
+    const people = [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Priya' }, { id: 'c', name: 'Leo' }];
+    expect(taskNotice({ title: 'Cake', memberIds: ['b', 'c'] }, people, 'a')).toBe('Task given to Priya and Leo');
+    expect(taskNotice({ title: 'Cake', memberIds: ['a', 'b'] }, people, 'a')).toBe('Task given to you and Priya');
+    expect(taskNotice({ title: 'Cake ', memberIds: ['a'] }, people, 'a')).toBe('Cake added');
   });
 });

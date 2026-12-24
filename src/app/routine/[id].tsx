@@ -1,10 +1,11 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { RoutineForm } from '@/components/family/RoutineForm';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteRoutine, useMembers, useRoutines, useSaveRoutine } from '@/data/hooks';
 import { toRoutineInput } from '@/domain/family';
 import { confirm } from '@/lib/confirm';
+import { finishForm } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
 
 export default function EditRoutineScreen() {
@@ -44,19 +45,19 @@ export default function EditRoutineScreen() {
         onSubmit={(draft) =>
           save.mutate(
             { id: routine.id, input: toRoutineInput(draft.memberId, draft.name, draft.days, draft.items) },
-            { onSuccess: () => router.back() },
+            { onSuccess: () => finishForm(`${draft.name.trim()} saved`) },
           )
         }
       />
       <Card style={{ gap: theme.spacing.sm }}>
-        {remove.error ? <AppText variant="caption" colour={theme.colours.danger}>{errorText(remove.error)}</AppText> : null}
+        {remove.error ? <ErrorText>{errorText(remove.error)}</ErrorText> : null}
         <Button
           label="Delete routine"
           variant="danger"
           loading={remove.isPending}
           onPress={async () => {
             if (await confirm(`Delete ${routine.name}?`, 'Its steps and ticks are removed too.', 'Delete')) {
-              remove.mutate(routine.id, { onSuccess: () => router.back() });
+              remove.mutate(routine.id, { onSuccess: () => finishForm(`${routine.name} deleted`) });
             }
           }}
         />

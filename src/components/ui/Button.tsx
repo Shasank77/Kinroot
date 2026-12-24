@@ -13,13 +13,13 @@ interface ButtonProps extends Omit<PressableProps, 'children'> {
 export function Button({ label, variant = 'primary', loading, disabled, style, ...rest }: ButtonProps) {
   const theme = useTheme();
   const background =
-    variant === 'primary' ? theme.colours.primary : variant === 'danger' ? theme.colours.danger : theme.colours.surfaceMuted;
+    variant === 'primary' ? theme.colours.primaryFill : variant === 'danger' ? theme.colours.dangerFill : theme.colours.surfaceMuted;
   const text = variant === 'secondary' ? theme.colours.text : theme.colours.primaryText;
   const inactive = disabled || loading;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!inactive, busy: !!loading }}
+      aria-busy={!!loading}
       disabled={inactive}
       style={(state) => [
         {

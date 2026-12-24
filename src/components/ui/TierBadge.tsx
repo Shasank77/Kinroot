@@ -16,7 +16,7 @@ export function TierBadge({ tier }: { tier: Exclude<FeatureTier, 'free'> }) {
         paddingHorizontal: theme.spacing.sm,
         paddingVertical: 2,
         borderRadius: theme.radii.pill,
-        backgroundColor: isPro ? theme.colours.primary : theme.colours.accentSoft,
+        backgroundColor: isPro ? theme.colours.primaryFill : theme.colours.accentSoft,
       }}>
       <AppText variant="caption" colour={isPro ? theme.colours.primaryText : theme.colours.text}>
         {isPro ? 'Pro' : 'Plus'}
