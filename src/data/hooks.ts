@@ -137,7 +137,6 @@ export function useCanInvite() {
   });
 }
 
-/** Invites made out to the signed-in person's email address. */
 /** Whether someone removed the signed-in person from a household, so the set-up page can say why it opened. */
 export function useWasRemoved() {
   const repo = useRepo();
@@ -145,6 +144,7 @@ export function useWasRemoved() {
   return useQuery({ queryKey: ['was-removed', session?.user.id], queryFn: () => repo.wasRemoved(), enabled: !!session });
 }
 
+/** Invites made out to the signed-in person's email address. */
 export function useMyInvites() {
   const repo = useRepo();
   const { session, sampleMode } = useAuth();
