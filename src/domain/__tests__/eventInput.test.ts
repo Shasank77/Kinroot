@@ -31,6 +31,15 @@ describe('event form', () => {
     expect(draft).toMatchObject({ date: '2026-12-24', startTime: '16:30', endTime: '17:30', repeat: 'weekly', memberIds: ['leo'] });
   });
 
+  it('lets an event run past midnight', () => {
+    const overnight = { ...base, startTime: '20:00', endTime: '02:00' };
+    expect(validateEventDraft(overnight)).toEqual({});
+    const event = draftToEvent(overnight);
+    expect(new Date(event.endsAt!)).toEqual(new Date(2026, 11, 25, 2, 0));
+    expect(eventToDraft({ ...event, id: 'e1', householdId: 'h1' })).toMatchObject({ date: '2026-12-24', startTime: '20:00', endTime: '02:00' });
+    expect(validateEventDraft({ ...base, startTime: '20:00', endTime: '20:00' }).endTime).toBeDefined();
+  });
+
   it('stores all-day events from midnight with no end', () => {
     const event = draftToEvent({ ...base, allDay: true });
     expect(new Date(event.startsAt).getHours()).toBe(0);

@@ -31,6 +31,7 @@ export default function EditWorkScreen() {
   return (
     <Screen>
       <WorkForm
+        entryId={entry.id}
         initial={workToDraft(entry)}
         jobs={jobs.data}
         submitLabel="Save"

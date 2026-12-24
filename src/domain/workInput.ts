@@ -99,6 +99,11 @@ export function validateWorkDraft(draft: WorkDraft): WorkDraftErrors {
   const breakMinutes = Number(draft.breakMinutes || 0);
   if (!Number.isInteger(breakMinutes) || breakMinutes < 0 || breakMinutes > 720) {
     errors.breakMinutes = 'Enter the break in whole minutes.';
+  } else if (breakMinutes > 0 && !errors.date && !errors.startTime && !errors.endTime) {
+    const { startsAt, endsAt } = workDraftToInput(draft);
+    if (breakMinutes * 60_000 >= new Date(endsAt).getTime() - new Date(startsAt).getTime()) {
+      errors.breakMinutes = 'The break needs to be shorter than the time worked.';
+    }
   }
   if (draft.fixedAmount.trim()) {
     const amount = parseMoney(draft.fixedAmount);

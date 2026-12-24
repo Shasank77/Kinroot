@@ -55,6 +55,20 @@ export function entryHours(entry: Pick<WorkEntry, 'startsAt' | 'endsAt' | 'break
   return Math.max(0, ms / 3_600_000 - entry.breakMinutes / 60);
 }
 
+/**
+ * Something already logged at the same job for the same time, which would
+ * count those hours and that pay twice. Jobs priced per job are left out,
+ * because two can be done side by side.
+ */
+export function overlappingEntry(input: WorkEntryInput, job: Job | undefined, entries: WorkEntry[], ownId?: string): WorkEntry | undefined {
+  if (job?.payType === 'fixed_per_job') return undefined;
+  const start = new Date(input.startsAt);
+  const end = new Date(input.endsAt);
+  return entries.find(
+    (e) => e.id !== ownId && e.jobId === input.jobId && new Date(e.startsAt) < end && new Date(e.endsAt) > start,
+  );
+}
+
 export interface PayPeriod {
   start: Date;
   end: Date; // exclusive

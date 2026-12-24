@@ -22,6 +22,7 @@ import {
   summariseHours,
 } from '@/domain/work';
 import { formatMoney } from '@/domain/workInput';
+import { useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 /** Monday of the week that holds the day. */
@@ -35,9 +36,12 @@ export default function WorkScreen() {
   const me = useMyHousehold().data?.me;
   const plan = useMyPlan().data ?? 'free';
   const jobs = useJobs();
-  const [week, setWeek] = useState(() => weekStart(new Date()));
+  const today = useToday();
+  // Null follows this week, so the page moves on when a new week starts.
+  const [pickedWeek, setPickedWeek] = useState<Date | null>(null);
+  const week = pickedWeek ?? weekStart(today);
+  const goToWeek = (day: Date) => setPickedWeek(day.getTime() === weekStart(today).getTime() ? null : day);
   const weekEnd = addDays(week, 7);
-  const today = startOfDay(new Date());
 
   // Load from the earliest pay period start so the summaries have what they need.
   const periods = (jobs.data ?? []).map((job) => ({ job, period: payPeriodFor(today, job.payCycle, job.payCycleAnchor) }));
@@ -77,7 +81,7 @@ export default function WorkScreen() {
 
       <Card>
         <AppText variant="subtitle">Hours</AppText>
-        <View style={{ flexDirection: 'row', gap: theme.spacing.xl }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
           <Stat label="Today" value={formatHours(todaySummary.totalHours)} />
           <Stat label={week.getTime() === weekStart(today).getTime() ? 'This week' : 'That week'} value={formatHours(weekSummary.totalHours)} />
         </View>
@@ -90,13 +94,13 @@ export default function WorkScreen() {
       </Card>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Earlier week" onPress={() => setWeek(addDays(week, -7))} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Earlier week" onPress={() => goToWeek(addDays(week, -7))} style={{ minHeight: 44, justifyContent: 'center' }}>
           <AppText colour={theme.colours.primary}>‹ Earlier</AppText>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setWeek(weekStart(new Date()))}>
+        <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setPickedWeek(null)}>
           <AppText variant="subtitle">Week of {formatDayLabel(week)}</AppText>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Later week" onPress={() => setWeek(addDays(week, 7))} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Later week" onPress={() => goToWeek(addDays(week, 7))} style={{ minHeight: 44, justifyContent: 'center' }}>
           <AppText colour={theme.colours.primary}>Later ›</AppText>
         </Pressable>
       </View>
@@ -194,7 +198,7 @@ export default function WorkScreen() {
           <AppText muted>Working it out…</AppText>
         ) : (
           <>
-            <View style={{ flexDirection: 'row', gap: theme.spacing.xl }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
               <Stat label="Gross today" value={formatMoney(totalIncome(pays, entries, today, addDays(today, 1)).total, currency)} />
               <Stat label={isThisWeek ? 'Gross this week' : 'Gross that week'} value={formatMoney(weekPay, currency)} />
             </View>

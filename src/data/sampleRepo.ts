@@ -187,6 +187,12 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       const member = find(id);
       if (member.userId === 'sample-user') throw new FriendlyError('You cannot remove yourself here.');
       members = members.filter((m) => m.id !== id);
+      const without = (ids: string[]) => ids.filter((x) => x !== id);
+      const helper = <T extends { helperMemberId: string | null }>(x: T): T => (x.helperMemberId === id ? { ...x, helperMemberId: null } : x);
+      tasks = tasks.map((t) => ({ ...t, memberIds: without(t.memberIds) })).filter((t) => t.memberIds.length > 0);
+      events = events.map((e) => ({ ...e, memberIds: without(e.memberIds) }));
+      activities = activities.filter((a) => a.memberId !== id).map(helper);
+      routines = routines.filter((r) => r.memberId !== id).map((r) => ({ ...r, items: r.items.map(helper) }));
     },
     async createInvite(householdId, kind, memberId, options = {}) {
       const code = `SAMPLE${String(nextId++).slice(-2)}`;

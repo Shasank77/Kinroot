@@ -96,6 +96,7 @@ export function EventForm({ isNew, initial, savedReminder, members, submitLabel,
               placeholder="17:30"
               keyboardType="numbers-and-punctuation"
               error={errors.endTime}
+              hint="Earlier than the start means the next day."
             />
           </View>
         </View>

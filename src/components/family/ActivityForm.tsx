@@ -33,14 +33,13 @@ export function ActivityForm({ isNew, initial, savedReminder, members, submitLab
     repeats: draft.repeat !== 'none',
     mine: (meId) => draft.memberId === meId || draft.helperMemberId === meId,
   });
-  const dependents = members.filter((m) => m.kind !== 'adult');
   const helpers = members.filter((m) => (m.kind === 'adult' || m.kind === 'teen') && m.id !== draft.memberId);
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
       <MemberChips
         label="Who is it for?"
-        members={dependents}
+        members={members}
         selected={draft.memberId ? [draft.memberId] : []}
         mode="single"
         onChange={([memberId]) => update({ memberId: memberId ?? '', helperMemberId: draft.helperMemberId === memberId ? null : draft.helperMemberId })}
@@ -61,7 +60,7 @@ export function ActivityForm({ isNew, initial, savedReminder, members, submitLab
           <TextField label="Starts" value={draft.startTime} onChangeText={(startTime) => update({ startTime })} keyboardType="numbers-and-punctuation" error={errors.startTime} />
         </View>
         <View style={{ flex: 1 }}>
-          <TextField label="Ends (optional)" value={draft.endTime} onChangeText={(endTime) => update({ endTime })} keyboardType="numbers-and-punctuation" error={errors.endTime} />
+          <TextField label="Ends (optional)" value={draft.endTime} onChangeText={(endTime) => update({ endTime })} keyboardType="numbers-and-punctuation" error={errors.endTime} hint="Earlier than the start means the next day." />
         </View>
       </View>
       <ChoiceChips<RepeatChoice>

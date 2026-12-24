@@ -11,9 +11,10 @@ import { AppText, Button, Card, ChoiceChips, MemberChips, Screen } from '@/compo
 import { useBrief } from '@/data/brief';
 import { errorText, useMembers, useMyHousehold, useMyPlan, useTimeline } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
-import { addDays, startOfDay } from '@/domain/recurrence';
+import { addDays } from '@/domain/recurrence';
 import { PLANS } from '@/domain/plans';
 import { filterByMember, formatDayLabel, groupByDay } from '@/domain/timeline';
+import { useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 type View_ = 'day' | 'week';
@@ -21,7 +22,11 @@ type View_ = 'day' | 'week';
 export default function TodayScreen() {
   const theme = useTheme();
   const [view, setView] = useState<View_>('day');
-  const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
+  const today = useToday();
+  // Null follows today, so the page moves on when the day changes.
+  const [picked, setPicked] = useState<Date | null>(null);
+  const anchor = picked ?? today;
+  const goTo = (day: Date) => setPicked(day.getTime() === today.getTime() ? null : day);
   const [person, setPerson] = useState<string[]>([]);
   const myHousehold = useMyHousehold().data;
   const me = myHousehold?.me;
@@ -40,7 +45,7 @@ export default function TodayScreen() {
   const items = filterByMember(timeline.items ?? [], person[0] ?? null);
   const grouped = groupByDay(items, from, days);
 
-  const isToday = view === 'day' && anchor.getTime() === startOfDay(new Date()).getTime();
+  const isToday = view === 'day' && anchor.getTime() === today.getTime();
   const title = view === 'day' ? formatDayLabel(anchor) : `Week of ${formatDayLabel(from)}`;
   const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
 
@@ -59,11 +64,11 @@ export default function TodayScreen() {
       />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <NavButton label="Back" onPress={() => setAnchor(addDays(anchor, -days))} />
-        <Pressable accessibilityRole="button" accessibilityHint="Go to today" onPress={() => setAnchor(startOfDay(new Date()))}>
+        <NavButton label="Back" onPress={() => goTo(addDays(anchor, -days))} />
+        <Pressable accessibilityRole="button" accessibilityHint="Go to today" onPress={() => setPicked(null)}>
           <AppText variant="subtitle">{title}</AppText>
         </Pressable>
-        <NavButton label="Next" onPress={() => setAnchor(addDays(anchor, days))} />
+        <NavButton label="Next" onPress={() => goTo(addDays(anchor, days))} />
       </View>
 
       {brief || !timeline.error ? (

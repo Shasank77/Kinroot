@@ -5,12 +5,13 @@ import { routinesForDay } from '@/domain/family';
 import { muteDuringSleep } from '@/domain/health';
 import { totalIncome } from '@/domain/pay';
 import { PLANS } from '@/domain/plans';
-import { addDays, startOfDay } from '@/domain/recurrence';
+import { addDays } from '@/domain/recurrence';
 import { tasksForBrief } from '@/domain/tasks';
 import { groupByDay } from '@/domain/timeline';
 import { payPeriodFor } from '@/domain/work';
 import { currencySymbol } from '@/domain/moneySettings';
 import { scheduleBriefNotifications } from '@/lib/notifications';
+import { useToday } from '@/lib/useNow';
 
 import { useQuietWindows } from './health';
 import {
@@ -45,7 +46,7 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
   const members = useMembers().data;
   const isAdult = me?.kind === 'adult';
 
-  const today = startOfDay(new Date());
+  const today = useToday();
   const to = addDays(from, days);
 
   const timeline = useTimeline(from, to);
@@ -121,15 +122,16 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
 
 /** The brief for today and each of the next days, as read on the day. */
 export function useDayBriefs(): DayBrief[] | undefined {
-  return useBriefInputs(startOfDay(new Date()), BRIEF_DAYS, true)?.map(({ date, input }) => ({ date, brief: buildBrief(input) }));
+  return useBriefInputs(useToday(), BRIEF_DAYS, true)?.map(({ date, input }) => ({ date, brief: buildBrief(input) }));
 }
 
 /** The brief for the day or week showing on Today. `from` is the day, or the week's Monday. */
 export function useBrief(view: 'day' | 'week', from: Date): Brief | undefined {
+  const today = useToday();
   const inputs = useBriefInputs(from, view === 'week' ? 7 : 1);
   if (!inputs) return undefined;
   if (view === 'week') return buildWeekBrief(inputs);
-  const isToday = from.getTime() === startOfDay(new Date()).getTime();
+  const isToday = from.getTime() === today.getTime();
   return buildBrief({ ...inputs[0].input, readOnTheDay: isToday });
 }
 

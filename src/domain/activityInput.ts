@@ -1,5 +1,5 @@
-/** The activity form: a dependent's regular activity and who helps. */
-import { parseDate, repeatToRule, ruleToRepeat, toDateText, type RepeatChoice } from './eventInput';
+/** The activity form: someone's regular activity and who helps. */
+import { END_TIME_ERROR, endAt, endFits, parseDate, repeatToRule, ruleToRepeat, toDateText, type RepeatChoice } from './eventInput';
 import type { Activity, ActivityInput } from './family';
 
 export interface ActivityDraft {
@@ -39,8 +39,8 @@ export function validateActivityDraft(draft: ActivityDraft): ActivityDraftErrors
   if (!parseDate(draft.date)) errors.date = 'Use the format YYYY-MM-DD.';
   if (!TIME.test(draft.startTime)) errors.startTime = 'Use a 24-hour time, for example 15:30.';
   if (draft.endTime && !TIME.test(draft.endTime)) errors.endTime = 'Use a 24-hour time, for example 16:30.';
-  else if (draft.endTime && TIME.test(draft.startTime) && draft.endTime <= draft.startTime.padStart(5, '0')) {
-    errors.endTime = 'The end time needs to be after the start.';
+  else if (draft.endTime && TIME.test(draft.startTime) && !endFits(draft.startTime, draft.endTime)) {
+    errors.endTime = END_TIME_ERROR;
   }
   return errors;
 }
@@ -56,7 +56,7 @@ export function activityDraftToInput(draft: ActivityDraft): ActivityInput {
     title: draft.title.trim(),
     place: draft.place.trim() || null,
     startsAt: at(draft.startTime).toISOString(),
-    endsAt: draft.endTime ? at(draft.endTime).toISOString() : null,
+    endsAt: draft.endTime ? endAt(day, draft.startTime, draft.endTime).toISOString() : null,
     repeatRule: repeatToRule(draft.repeat, day),
     helperMemberId: draft.helperMemberId,
     notes: draft.notes.trim() || null,

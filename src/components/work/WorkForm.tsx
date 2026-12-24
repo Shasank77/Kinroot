@@ -2,13 +2,19 @@ import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
 import { AppText, Button, Card, ChoiceChips, TextField } from '@/components/ui';
-import { useMoney } from '@/data/hooks';
+import { useMoney, useWorkEntries } from '@/data/hooks';
 import { currencySymbol } from '@/domain/moneySettings';
-import { ENTRY_KIND_LABELS, type Job, type WorkEntryKind } from '@/domain/work';
-import { validateWorkDraft, type WorkDraft, type WorkDraftErrors } from '@/domain/workInput';
+import { parseDate } from '@/domain/eventInput';
+import { addDays } from '@/domain/recurrence';
+import { formatClock } from '@/domain/timeline';
+import { ENTRY_KIND_LABELS, overlappingEntry, type Job, type WorkEntryKind } from '@/domain/work';
+import { validateWorkDraft, workDraftToInput, type WorkDraft, type WorkDraftErrors } from '@/domain/workInput';
+import { useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 interface WorkFormProps {
+  /** The entry being changed, so it isn't compared with itself. */
+  entryId?: string;
   initial: WorkDraft;
   jobs: Job[];
   submitLabel: string;
@@ -17,13 +23,17 @@ interface WorkFormProps {
   onSubmit(draft: WorkDraft): void;
 }
 
-export function WorkForm({ initial, jobs, submitLabel, busy, serverError, onSubmit }: WorkFormProps) {
+export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverError, onSubmit }: WorkFormProps) {
   const theme = useTheme();
   const { currency } = useMoney();
   const [draft, setDraft] = useState<WorkDraft>(initial);
   const [errors, setErrors] = useState<WorkDraftErrors>({});
   const update = (patch: Partial<WorkDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const job = jobs.find((j) => j.id === draft.jobId);
+  const today = useToday();
+  const day = parseDate(draft.date) ?? today;
+  const nearby = useWorkEntries(addDays(day, -1), addDays(day, 2));
+  const [overlap, setOverlap] = useState<string>();
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
@@ -108,6 +118,11 @@ export function WorkForm({ initial, jobs, submitLabel, busy, serverError, onSubm
           trackColor={{ true: theme.colours.primary, false: theme.colours.border }}
         />
       </View>
+      {overlap ? (
+        <AppText variant="caption" colour={theme.colours.danger}>
+          {overlap}
+        </AppText>
+      ) : null}
       {serverError ? (
         <AppText variant="caption" colour={theme.colours.danger}>
           {serverError}
@@ -115,11 +130,19 @@ export function WorkForm({ initial, jobs, submitLabel, busy, serverError, onSubm
       ) : null}
       <Button
         label={submitLabel}
-        loading={busy}
+        loading={busy || nearby.isLoading}
         onPress={() => {
           const found = validateWorkDraft(draft);
           setErrors(found);
-          if (Object.keys(found).length === 0) onSubmit(draft);
+          setOverlap(undefined);
+          if (Object.keys(found).length > 0) return;
+          const clash = overlappingEntry(workDraftToInput(draft), job, nearby.data ?? [], entryId);
+          if (clash) {
+            const times = `${formatClock(new Date(clash.startsAt))} to ${formatClock(new Date(clash.endsAt))}`;
+            setOverlap(`You already have ${times} logged for ${job?.name ?? 'this job'}. Change these times or that entry.`);
+            return;
+          }
+          onSubmit(draft);
         }}
       />
     </Card>

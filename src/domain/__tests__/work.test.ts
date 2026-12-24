@@ -1,4 +1,4 @@
-import { copyEntriesForward, entryHours, formatHours, payPeriodFor, summariseHours, type WorkEntry } from '../work';
+import { copyEntriesForward, entryHours, formatHours, overlappingEntry, payPeriodFor, summariseHours, type Job, type WorkEntry } from '../work';
 
 const d = (y: number, m: number, day: number, h = 0, min = 0) => new Date(y, m - 1, day, h, min);
 
@@ -71,5 +71,23 @@ describe('copy last week', () => {
     const [copy] = copyEntriesForward([entry({ status: 'done' })]);
     expect(new Date(copy.startsAt)).toEqual(d(2026, 12, 31, 12));
     expect(copy.status).toBe('planned');
+  });
+});
+
+describe('overlapping work', () => {
+  const at = (h: number) => new Date(2026, 11, 24, h).toISOString();
+  const shift = (startsAt: string, endsAt: string, jobId = 'j1') => entry({ id: 'e1', jobId, startsAt, endsAt });
+  const job = (payType: Job['payType']) => ({ id: 'j1', payType }) as Job;
+  const logged = [shift(at(9), at(17))];
+
+  it('finds work logged twice at the same job', () => {
+    expect(overlappingEntry(shift(at(16), at(20)), job('hourly'), logged, 'new')?.id).toBe('e1');
+    expect(overlappingEntry(shift(at(17), at(20)), job('hourly'), logged, 'new')).toBeUndefined();
+  });
+
+  it('allows the entry itself, another job, and jobs priced per job', () => {
+    expect(overlappingEntry(shift(at(10), at(17)), job('hourly'), logged, 'e1')).toBeUndefined();
+    expect(overlappingEntry(shift(at(10), at(17), 'j2'), job('hourly'), logged, 'new')).toBeUndefined();
+    expect(overlappingEntry(shift(at(10), at(17)), job('fixed_per_job'), logged, 'new')).toBeUndefined();
   });
 });

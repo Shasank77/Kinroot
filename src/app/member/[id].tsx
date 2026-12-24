@@ -98,7 +98,7 @@ export default function EditMemberScreen() {
             variant="danger"
             loading={remove.isPending}
             onPress={async () => {
-              const ok = await confirm(`Remove ${member.name}?`, 'They will no longer show in the household.', 'Remove');
+              const ok = await confirm(`Remove ${member.name}?`, 'They will no longer show in the household. Tasks given only to them are deleted.', 'Remove');
               if (ok) remove.mutate(member.id, { onSuccess: () => router.back() });
             }}
           />

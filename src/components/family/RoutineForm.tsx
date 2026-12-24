@@ -28,7 +28,6 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
   const theme = useTheme();
   const [draft, setDraft] = useState<RoutineDraft>(initial);
   const [error, setError] = useState<string>();
-  const dependents = members.filter((m) => m.kind !== 'adult');
   const helpers = members.filter((m) => m.kind === 'adult' || m.kind === 'teen');
   const setItem = (index: number, patch: Partial<RoutineDraftItem>) =>
     setDraft((d) => ({ ...d, items: d.items.map((item, i) => (i === index ? { ...item, ...patch } : item)) }));
@@ -37,7 +36,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
     <Card style={{ gap: theme.spacing.md }}>
       <MemberChips
         label="Whose routine?"
-        members={dependents}
+        members={members}
         selected={draft.memberId ? [draft.memberId] : []}
         mode="single"
         onChange={([memberId]) => setDraft((d) => ({ ...d, memberId: memberId ?? '' }))}
