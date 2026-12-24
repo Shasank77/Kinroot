@@ -95,7 +95,7 @@ export function TaskForm({ isNew, initial, version, target, savedReminder, membe
           {draft.due === 'any' ? 'Pick a day and time to set a reminder.' : 'Add a time to set a reminder.'} The task shows in the brief either way.
         </AppText>
       )}
-      <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} maxLength={1000} placeholder="Order is under Sam" />
+      <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} maxLength={1000} placeholder="Anything they need to know" />
       {serverError ? <ErrorText>{serverError}</ErrorText> : null}
       <Button
         label={submitLabel}

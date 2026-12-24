@@ -13,6 +13,9 @@ interface TimeRangeFieldsProps {
   onChange(patch: { startTime?: string; endTime?: string }): void;
 }
 
+/** Wide enough for 12:30 pm and the clock button. On the narrowest phones the end goes below the start. */
+export const TIME_COLUMN = { flexGrow: 1, flexBasis: 132 } as const;
+
 /** Start and end times side by side. Moving the start moves the end too, so the plan stays as long as it was. */
 export function TimeRangeFields({ startTime, endTime, errors, onChange }: TimeRangeFieldsProps) {
   const theme = useTheme();
@@ -25,11 +28,11 @@ export function TimeRangeFields({ startTime, endTime, errors, onChange }: TimeRa
   };
 
   return (
-    <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-      <View style={{ flex: 1 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
+      <View style={TIME_COLUMN}>
         <TimeField label="Starts" value={startTime} onChange={changeStart} error={errors.startTime} />
       </View>
-      <View style={{ flex: 1 }}>
+      <View style={TIME_COLUMN}>
         <TimeField
           label="Ends (optional)"
           optional

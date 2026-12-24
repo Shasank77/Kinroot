@@ -38,7 +38,7 @@ describe('upcoming birthdays and yearly events', () => {
       today,
     );
     expect(items.map((i) => [i.title, i.daysAway, i.remindNow, i.age])).toEqual([
-      ["Mia's birthday", 5, true, 3],
+      ["Mia’s birthday", 5, true, 3],
       ['Wedding anniversary', 18, false, undefined],
     ]);
   });

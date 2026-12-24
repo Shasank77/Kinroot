@@ -15,7 +15,7 @@ import { errorText, useMembers, useMyHousehold, useMyPlan, usePeople, useTimelin
 import { toDateText } from '@/domain/eventInput';
 import { addDays } from '@/domain/recurrence';
 import { PLANS } from '@/domain/plans';
-import { filterByMember, formatDayLabel, formatDayRange, groupByDay } from '@/domain/timeline';
+import { filterByMember, formatDayLabel, formatLongDate, formatDayRange, groupByDay } from '@/domain/timeline';
 import { useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
@@ -53,7 +53,7 @@ export default function TodayScreen() {
   const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
 
   return (
-    <Screen title="Today">
+    <Screen title="Today" subtitle={formatLongDate(today)}>
       <NoticesCard />
       <GetStartedCard />
       {familyHidden ? <TasksCard /> : null}

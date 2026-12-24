@@ -28,7 +28,7 @@ export default function JoinScreen() {
           autoCapitalize="characters"
           autoCorrect={false}
           placeholder="8 letters or numbers"
-          hint="It came from the person who invited you. If you're already in a household, signing in here won't move you to another one."
+          hint="It came from the person who invited you. If you’re already in a household, signing in here won’t move you to another one."
         />
         <TextField
           label="Your name"

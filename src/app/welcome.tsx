@@ -35,7 +35,7 @@ export default function WelcomeScreen() {
   return (
     <Screen
       title="Kinroot"
-      subtitle="Your household's day in one place"
+      subtitle="Your household’s day in one place"
       sampleNote={false}
       maxWidth={480}
       header={

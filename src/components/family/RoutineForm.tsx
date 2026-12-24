@@ -75,7 +75,7 @@ export function RoutineForm({ initial, version, members, submitLabel, busy, serv
       {draft.items.map((item, index) => (
         <View key={index} style={{ gap: theme.spacing.sm, paddingBottom: theme.spacing.sm, borderBottomWidth: 1, borderColor: theme.colours.border }}>
           <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-            <View style={{ width: 96 }}>
+            <View style={{ width: 132 }}>
               <TimeField label="Time" optional value={item.atTime} onChange={(atTime) => setItem(index, { atTime })} />
             </View>
             <View style={{ flex: 1 }}>

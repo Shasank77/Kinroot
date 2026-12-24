@@ -24,7 +24,7 @@ export function leaveQueuedForm() {
   const form = openForms.at(-1);
   if (!form) return;
   form(goBack);
-  showNotice("You're offline. This will save when you're back online, as long as Kinroot stays open.");
+  showNotice("You’re offline. This will save when you’re back online, as long as Kinroot stays open.");
 }
 
 /**

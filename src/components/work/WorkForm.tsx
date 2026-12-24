@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
+import { TIME_COLUMN } from '@/components/calendar/TimeRangeFields';
 import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
 import { useMoney, useWorkEntries } from '@/data/hooks';
 import { currencySymbol } from '@/domain/moneySettings';
-import { parseDate } from '@/domain/eventInput';
+import { endsNextDay, parseDate } from '@/domain/eventInput';
 import { addDays } from '@/domain/recurrence';
 import { formatClock } from '@/domain/timeline';
 import { earningsVary, ENTRY_KIND_LABELS, isAppWork, overlappingEntry, usualEntryKind, type Job, type WorkEntryKind } from '@/domain/work';
-import { validateWorkDraft, workDraftToInput, type WorkDraft, type WorkDraftErrors } from '@/domain/workInput';
+import { amountText, validateWorkDraft, workDraftToInput, type WorkDraft, type WorkDraftErrors } from '@/domain/workInput';
 import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useToday } from '@/lib/useNow';
 import { useRevealError } from '@/lib/revealError';
@@ -54,7 +55,7 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
           update({
             jobId,
             kind: usualEntryKind(next),
-            fixedAmount: next?.payType === 'fixed_per_job' && next.baseRate ? String(next.baseRate) : '',
+            fixedAmount: next?.payType === 'fixed_per_job' && next.baseRate ? amountText(next.baseRate) : '',
           });
         }}
         options={jobs.map((j) => ({ value: j.id, label: j.name }))}
@@ -78,8 +79,8 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
         onChange={(date) => update({ date })}
         error={errors.date}
       />
-      <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-        <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
+        <View style={TIME_COLUMN}>
           <TimeField
             label="Starts"
             value={draft.startTime}
@@ -87,13 +88,13 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
             error={errors.startTime}
           />
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={TIME_COLUMN}>
           <TimeField
             label="Ends"
             value={draft.endTime}
             onChange={(endTime) => update({ endTime })}
             error={errors.endTime}
-            hint="Earlier than the start means the next day."
+            hint={endsNextDay(draft.startTime, draft.endTime) ? 'Ends the next day.' : undefined}
           />
         </View>
       </View>

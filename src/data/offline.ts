@@ -58,8 +58,8 @@ export function offlineMessage(online: boolean, waiting: number): string | null 
   const changes = waiting === 1 ? '1 change' : `${waiting} changes`;
   if (!online) {
     return waiting > 0
-      ? `You're offline. ${changes} will send when you're back online, as long as Kinroot stays open.`
-      : `You're offline. You're seeing what was last saved on this phone.`;
+      ? `You’re offline. ${changes} will send when you’re back online, as long as Kinroot stays open.`
+      : `You’re offline. You’re seeing what was last saved on this phone.`;
   }
   return waiting > 0 ? `Sending ${changes}…` : null;
 }

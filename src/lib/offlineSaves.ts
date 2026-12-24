@@ -25,7 +25,7 @@ export function watchOfflineSaves(client: QueryClient): () => void {
       left.delete(mutation.mutationId);
     } else if (action.type === 'error' && left.delete(mutation.mutationId)) {
       const reason = action.error instanceof Error ? action.error.message : 'Something went wrong.';
-      tell("A change you made offline wasn't saved", `${reason} Please make the change again.`);
+      tell("A change you made offline wasn’t saved", `${reason} Please make the change again.`);
     }
   });
 

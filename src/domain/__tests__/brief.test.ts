@@ -93,7 +93,7 @@ describe('morning brief', () => {
     ]);
     expect(brief.sections[0].lines).toEqual(['12:00 pm to 4:00 pm: Corner Cafe']);
     expect(brief.sections[1].lines[0]).toBe('4:00 pm: Mia: Swimming (Sam helps)');
-    expect(brief.sections[2].lines).toEqual(['4:00 pm: Mia: Swimming', '6:00 pm: Biscuit, evening walk']);
+    expect(brief.sections[2].lines).toEqual(['4:00 pm: Mia: Swimming', '6:00 pm: Biscuit: Evening walk']);
     expect(brief.sections[3].lines).toEqual(["In 5 days: Mia's birthday (3)"]);
     expect(brief.sections[4].lines[0]).toBe('About A$413 this pay period, before tax.');
   });
@@ -186,7 +186,7 @@ describe('week brief', () => {
     expect(brief.sections).toEqual([
       { heading: 'Your work', lines: ['Wed, 12:00 pm to 4:00 pm: Corner Cafe'] },
       { heading: 'Household plans', lines: ['Wed, 4:00 pm: Mia: Swimming (Sam helps)', 'Wed, 6:30 pm: Dinner with Nan'] },
-      { heading: 'You are helping with', lines: ['Wed, 4:00 pm: Mia: Swimming', 'Wed, 6:00 pm: Biscuit, evening walk'] },
+      { heading: 'You are helping with', lines: ['Wed, 4:00 pm: Mia: Swimming', 'Wed, 6:00 pm: Biscuit: Evening walk'] },
       { heading: 'Income so far', lines: ['About A$413 this pay period, before tax.'] },
       { heading: 'Shopping', lines: ['7 items on the list.'] },
     ]);
@@ -199,7 +199,7 @@ describe('week brief', () => {
     );
     expect(brief.headline).toBe('4 work entries, helping with 1');
     expect(brief.sections[0].lines).toEqual(['Mon, Tue, Wed, Fri, 12:00 pm to 4:00 pm: Corner Cafe']);
-    expect(brief.sections[1].lines).toEqual(['Every day, 6:00 pm: Biscuit, evening walk']);
+    expect(brief.sections[1].lines).toEqual(['Every day, 6:00 pm: Biscuit: Evening walk']);
     const run = buildWeekBrief(week({ 0: { myWork: [shift(21)] }, 1: { myWork: [shift(22)] }, 2: { myWork: [shift(23)] } }));
     expect(run.sections[0].lines).toEqual(['Mon to Wed, 12:00 pm to 4:00 pm: Corner Cafe']);
   });

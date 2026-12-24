@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Share } from 'react-native';
+import { Platform } from 'react-native';
 
 import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
 import { errorText, useCanInvite, useCreateInvite, useMyHousehold } from '@/data/hooks';
@@ -15,6 +15,7 @@ import {
   type MemberAccess,
 } from '@/domain/access';
 import { inviteMessage } from '@/domain/inviteMessage';
+import { COPIES_INSTEAD, shareText } from '@/lib/shareText';
 import { useTheme } from '@/theme';
 
 export default function InviteScreen() {
@@ -111,7 +112,7 @@ export default function InviteScreen() {
           autoComplete="email"
           keyboardType="email-address"
           placeholder="name@example.com"
-          hint="When they sign in with this address, the invite is waiting for them. Kinroot doesn't email them; you share it."
+          hint="When they sign in with this address, the invite is waiting for them. Kinroot doesn’t email them; you share it."
           error={emailError}
         />
         {code ? (
@@ -126,7 +127,7 @@ export default function InviteScreen() {
               They’ll get this message:
             </AppText>
             <AppText selectable>{message}</AppText>
-            <Button label="Share invite" onPress={() => Share.share({ message }).catch(() => undefined)} />
+            <Button label={COPIES_INSTEAD ? 'Copy invite' : 'Share invite'} onPress={() => shareText(message)} />
           </>
         ) : (
           <Button

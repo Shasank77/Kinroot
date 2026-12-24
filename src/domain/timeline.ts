@@ -162,7 +162,7 @@ export function buildTimeline(
       items.push({
         key: `birthday:${member.id}:${when.getFullYear()}`,
         kind: 'birthday',
-        title: age > 0 ? `${member.name}'s birthday (${age})` : `${member.name}'s birthday`,
+        title: age > 0 ? `${member.name}’s birthday (${age})` : `${member.name}’s birthday`,
         start: when,
         end: null,
         allDay: true,

@@ -33,7 +33,7 @@ interface AuthState {
   signOutEverywhere(): Promise<void>;
 }
 
-const NOT_CONNECTED = "This copy of Kinroot isn't connected to accounts yet, so signing in won't work.";
+const NOT_CONNECTED = "This copy of Kinroot isn’t connected to accounts yet, so signing in won’t work.";
 
 const AuthContext = createContext<AuthState | null>(null);
 

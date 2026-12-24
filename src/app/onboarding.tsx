@@ -71,7 +71,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
   const canJoin = !validateName(displayName) && isValidInviteCode(code);
 
   return (
-    <Screen title="Welcome to Kinroot" subtitle="Set up your household, or join one you've been invited to">
+    <Screen title="Welcome to Kinroot" subtitle="Set up your household, or join one you’ve been invited to">
       {howILeft ? (
         <Card style={{ gap: theme.spacing.sm }}>
           <CardTitle>{howILeft === 'left' ? 'You left your household' : 'You’re no longer in your household'}</CardTitle>

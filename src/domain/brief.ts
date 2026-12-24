@@ -142,7 +142,7 @@ function dayEntries(input: BriefInput): DayEntries {
         helping.push({
           id: `step:${step.id}`,
           time: step.atTime ? formatTime(step.atTime) : null,
-          text: `${name(routine.memberId)}, ${step.title.toLowerCase()}`,
+          text: `${name(routine.memberId)}: ${step.title}`,
           allDay: false,
         });
       }

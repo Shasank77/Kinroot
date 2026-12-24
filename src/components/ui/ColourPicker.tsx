@@ -4,19 +4,22 @@ import { memberColours, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 
+/** Read out by screen readers, in the order of memberColours. */
+const COLOUR_NAMES = ['Teal', 'Amber', 'Coral', 'Violet', 'Sky blue', 'Green'];
+
 export function ColourPicker({ value, onChange }: { value: string; onChange(colour: string): void }) {
   const theme = useTheme();
   return (
     <View style={{ gap: theme.spacing.xs }}>
       <AppText variant="caption">Colour</AppText>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Colour" style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Colour" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         {memberColours.map((colour, index) => {
           const selected = colour.toUpperCase() === value.toUpperCase();
           return (
             <Pressable
               key={colour}
               accessibilityRole="radio"
-              accessibilityLabel={`Colour ${index + 1}`}
+              accessibilityLabel={COLOUR_NAMES[index]}
               aria-checked={selected}
               onPress={() => onChange(colour)}
               style={{
