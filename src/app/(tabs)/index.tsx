@@ -103,7 +103,7 @@ export default function TodayScreen() {
       ) : null}
 
       {members.length > 1 ? (
-        <MemberChips label="Whose plans" members={members} selected={person} mode="single" oneRow onChange={setPerson} />
+        <MemberChips label="Whose plans" members={members} selected={person} mode="single" everyone oneRow onChange={setPerson} />
       ) : null}
 
       {familyError && !timeline.error ? <ErrorText variant="body">{errorText(familyError)}</ErrorText> : null}
