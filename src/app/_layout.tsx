@@ -11,6 +11,7 @@ import { NoticeBar } from '@/components/ui';
 import { RepoProvider } from '@/data/RepoProvider';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { useSpaceKey } from '@/lib/spaceKey';
+import { useLeaveWithoutHousehold } from '@/lib/useLeaveWithoutHousehold';
 import { useTheme } from '@/theme';
 
 export { ErrorBoundary } from 'expo-router';
@@ -55,6 +56,7 @@ export default function RootLayout() {
 function RootNavigation() {
   const theme = useTheme();
   useSpaceKey();
+  useLeaveWithoutHousehold();
   const { session, exploring } = useAuth();
   const inside = !!session || exploring;
   const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;

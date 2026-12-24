@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
+import { TIME_COLUMN } from '@/components/calendar/TimeRangeFields';
 import { AppText, Button, Card, CardTitle, ChoiceChips, ColourPicker, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
 import { currencySymbol } from '@/domain/moneySettings';
 import { earningsVary, isAppWork, JOB_CHOICE_LABELS, jobChoice, payTypeLabel, type JobChoice, type PayType } from '@/domain/work';
@@ -143,8 +144,8 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
           {rates.afternoonOn ? (
             <>
               {rateField('afternoon', 'Afternoon shift (1.15 is 15% extra)', '1.15')}
-              <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-                <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
+                <View style={TIME_COLUMN}>
                   <TimeField
                     label="Finishes after"
                     value={rates.afternoonAfter}
@@ -152,7 +153,7 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
                     error={rateErrors.afternoonAfter}
                   />
                 </View>
-                <View style={{ flex: 1 }}>
+                <View style={TIME_COLUMN}>
                   <TimeField
                     label="And no later than"
                     value={rates.afternoonBy}
@@ -170,11 +171,11 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
             <View style={{ flex: 1 }}>{rateField('night', 'Night', '1.15')}</View>
             <View style={{ flex: 1 }}>{rateField('overtime', 'Overtime', '1.5')}</View>
           </View>
-          <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-            <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
+            <View style={TIME_COLUMN}>
               <TimeField label="Night starts" value={rates.nightStart} onChange={(nightStart) => updateRates({ nightStart })} error={rateErrors.nightStart} />
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={TIME_COLUMN}>
               <TimeField label="Night ends" value={rates.nightEnd} onChange={(nightEnd) => updateRates({ nightEnd })} error={rateErrors.nightEnd} />
             </View>
           </View>

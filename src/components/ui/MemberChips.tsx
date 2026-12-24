@@ -46,9 +46,10 @@ export function MemberChips({ label, members, selected, mode = 'multiple', every
         aria-checked={on}
         accessibilityLabel={member.name}
         onPress={() => toggle(member.id)}
-        style={[chip(on), { paddingLeft: 4 }]}>
+        // A long name wraps inside its chip instead of running off the page.
+        style={[chip(on), { paddingLeft: 4 }, oneRow ? null : { maxWidth: '100%' }]}>
         <Avatar name={member.name} colour={member.colour} size={32} />
-        <AppText>{member.name}</AppText>
+        <AppText style={{ flexShrink: 1 }}>{member.name}</AppText>
       </Pressable>
     );
   });

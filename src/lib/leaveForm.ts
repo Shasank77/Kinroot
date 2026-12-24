@@ -13,10 +13,15 @@ const goBack: Leave = () => (router.canGoBack() ? router.back() : router.replace
 
 /** Closes a form after it was saved or its item deleted, and says what happened. */
 export function finishForm(message: string) {
-  const form = openForms.at(-1);
-  if (form) form(goBack);
-  else goBack();
+  leaveOpenForm(goBack);
   showNotice(message);
+}
+
+/** Leaves the page without asking about an open form, for when the form can no longer be saved. */
+export function leaveOpenForm(leave: Leave) {
+  const form = openForms.at(-1);
+  if (form) form(leave);
+  else leave();
 }
 
 /** Closes the open form when its change has to wait for a connection. Does nothing when no form is open. */
