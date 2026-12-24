@@ -29,6 +29,8 @@ export function ChoiceChips<T extends string>({ label, hideLabel, options, value
               onPress={() => onChange(option.value)}
               style={{
                 minHeight: 44,
+                // A long name wraps inside its chip instead of running off the page.
+                maxWidth: '100%',
                 justifyContent: 'center',
                 paddingHorizontal: theme.spacing.md,
                 borderRadius: theme.radii.pill,
