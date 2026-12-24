@@ -30,6 +30,8 @@ export interface BriefInput {
   jobs: Job[];
   /** Plus: estimated income so far this pay period, across jobs. */
   incomeThisPeriod?: number;
+  /** Plus: estimated income from work still to come this pay period. */
+  incomePlanned?: number;
   /** Currency symbol for the income, A$ unless given. */
   incomeSymbol?: string;
   upcoming: UpcomingItem[];
@@ -204,13 +206,15 @@ function countParts(work: number, tasks: number, phone: number, plans: number): 
 }
 
 /** Income so far and the shopping list, which are only known for now. */
-function extraSections(input: Pick<BriefInput, 'tier' | 'incomeThisPeriod' | 'incomeSymbol' | 'shoppingToBuy'>): BriefSection[] {
+function extraSections(input: Pick<BriefInput, 'tier' | 'incomeThisPeriod' | 'incomePlanned' | 'incomeSymbol' | 'shoppingToBuy'>): BriefSection[] {
   if (input.tier === 'free') return [];
   const sections: BriefSection[] = [];
   if (input.incomeThisPeriod !== undefined) {
+    const money = (amount: number) => `${input.incomeSymbol ?? 'A$'}${amount.toFixed(0)}`;
+    const planned = Math.round(input.incomePlanned ?? 0) > 0 ? ` (${money(input.incomePlanned!)} more planned)` : '';
     sections.push({
       heading: 'Income so far',
-      lines: [`About ${input.incomeSymbol ?? 'A$'}${input.incomeThisPeriod.toFixed(0)} this pay period, before tax.`],
+      lines: [`About ${money(input.incomeThisPeriod)}${planned} this pay period, before tax.`],
     });
   }
   if (input.shoppingToBuy > 0) {

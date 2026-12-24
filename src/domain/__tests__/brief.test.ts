@@ -98,6 +98,13 @@ describe('morning brief', () => {
     expect(brief.sections[4].lines[0]).toBe('About A$413 this pay period, before tax.');
   });
 
+  it('says what is still planned beside income so far, when there is any', () => {
+    const line = (soFar: number, planned: number) =>
+      buildBrief({ ...input, incomeThisPeriod: soFar, incomePlanned: planned }).sections.find((s) => s.heading === 'Income so far')?.lines;
+    expect(line(0, 288)).toEqual(['About A$0 (A$288 more planned) this pay period, before tax.']);
+    expect(line(288, 0)).toEqual(['About A$288 this pay period, before tax.']);
+  });
+
   it('keeps the Free brief to the essentials', () => {
     const brief = buildBrief({ ...input, tier: 'free' });
     expect(brief.headline).toBe('1 work entry, 2 plans');

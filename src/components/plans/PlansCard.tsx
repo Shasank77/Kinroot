@@ -26,7 +26,7 @@ export function PlansCard() {
       )}
       {status.ready && status.offerUntil ? (
         <AppText variant="caption" muted>
-          Everything is free until {longDate(status.offerUntil)}.
+          {`Everything is free until ${longDate(status.offerUntil)}.`}
         </AppText>
       ) : null}
       <Button label="Compare plans" variant="secondary" onPress={() => router.push('/plans')} />

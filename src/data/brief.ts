@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { buildBrief, buildWeekBrief, planBriefNotifications, type Brief, type BriefInput, type DayBrief } from '@/domain/brief';
 import { routinesForDay } from '@/domain/family';
 import { muteDuringSleep } from '@/domain/health';
-import { totalIncome } from '@/domain/pay';
+import { periodIncome } from '@/domain/pay';
 import { PLANS } from '@/domain/plans';
 import { addDays } from '@/domain/recurrence';
 import { tasksForBrief } from '@/domain/tasks';
@@ -59,38 +59,32 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
   const activeJobs = useJobs().data;
   const jobList = isAdult ? jobs.data : [];
 
-  // Work from the earliest pay period start, so income so far adds up.
+  // Work for whole pay periods, so income so far and planned add up to the total on Work.
   const { currency } = useMoney();
   const periods = (jobList ?? []).map((job) => ({ job, period: payPeriodFor(today, job.payCycle, job.payCycleAnchor) }));
   const workFrom = new Date(Math.min(from.getTime(), ...periods.map((p) => p.period.start.getTime())));
-  const work = useWorkEntries(workFrom, to);
+  const workTo = new Date(Math.max(to.getTime(), ...periods.map((p) => p.period.end.getTime())));
+  const work = useWorkEntries(workFrom, workTo);
   const workList = isAdult ? work.data : [];
 
   const tier = PLANS[plan].tier;
-  const pays = useIncome(isAdult && tier !== 'free' ? work.data : undefined, workFrom, to);
+  const pays = useIncome(isAdult && tier !== 'free' ? work.data : undefined, workFrom, workTo);
   const upcomingList = useUpcoming();
   const shopping = useShoppingList();
 
   if (!me || !people || !timeline.items || !routines || !taskList || !jobList || !workList || !upcomingList) return undefined;
 
   const now = new Date();
-  let income: number | undefined;
-  // A shift counts once it's over, not from the moment it starts.
-  const finished = workList.filter((w) => new Date(w.endsAt) <= now);
+  let income: { soFar: number; planned: number } | undefined;
   if (tier !== 'free' && isAdult && pays && activeJobs) {
-    income = periods.reduce(
-      (sum, { job, period }) =>
-        sum +
-        totalIncome(
-          pays.filter((p) => p.jobId === job.id),
-          finished,
-          period.start,
-          new Date(Math.min(now.getTime(), period.end.getTime())),
-        ).total,
-      0,
-    );
+    income = { soFar: 0, planned: 0 };
+    for (const { job, period } of periods) {
+      const part = periodIncome(pays.filter((p) => p.jobId === job.id), workList, period, now);
+      income.soFar += part.soFar;
+      income.planned += part.planned;
+    }
     // Someone whose jobs are all archived, with nothing earned, has no income line.
-    if (activeJobs.length === 0 && income === 0) income = undefined;
+    if (activeJobs.length === 0 && income.soFar === 0 && income.planned === 0) income = undefined;
   }
 
   const names = new Map(people.map((p) => [p.id, p.name]));
@@ -116,7 +110,8 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
         }),
         jobs: jobList,
         // Income and the shopping list are only known for today.
-        incomeThisPeriod: daysFromToday === 0 ? income : undefined,
+        incomeThisPeriod: daysFromToday === 0 ? income?.soFar : undefined,
+        incomePlanned: daysFromToday === 0 ? income?.planned : undefined,
         incomeSymbol: currencySymbol(currency),
         upcoming: upcomingList
           .map((u) => ({ ...u, daysAway: u.daysAway - daysFromToday }))

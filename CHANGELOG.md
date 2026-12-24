@@ -70,6 +70,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- The brief's "Income so far" also says how much more is planned from shifts still to come this pay period, so a shift you just added shows up. The two add up to the total on Work (25 Dec 2026).
+- What you can see and do shows each area's level as a badge with its own icon, so Edit and View are easy to tell apart (25 Dec 2026).
+- Small text is a little larger everywhere, and lighter in dark mode, so descriptions are easier to read (25 Dec 2026).
 - Small polish: Today shows the date, "Highlight in Coming up" is only asked for birthdays and yearly events, the work form says when a shift ends the next day, amounts keep their cents, and wording and apostrophes match across the app. Deleting an account from the set-up page is a plain button (24 Dec 2026).
 - The first page no longer shows a sample morning brief. The brief shows on Today, after signing in (24 Dec 2026).
 - When two people edit the same plan, the second is told what changed and asked before replacing it. It used to replace it without a word (24 Dec 2026).

@@ -52,6 +52,8 @@ export interface ThemeColours {
   outline: string;
   text: string;
   textMuted: string;
+  /** Examples in empty fields. Fainter than textMuted, so they don't look typed in. */
+  placeholder: string;
   /** Brand colour for text, icons and outlines. */
   primary: string;
   /** Brand colour behind primaryText, such as buttons. */
@@ -77,6 +79,7 @@ export const colours: Record<ColourScheme, ThemeColours> = {
     outline: '#7C8BA1',
     text: palette.slate900,
     textMuted: palette.slate500,
+    placeholder: palette.slate500,
     primary: palette.teal700,
     primaryFill: palette.teal700,
     primaryText: palette.white,
@@ -95,7 +98,8 @@ export const colours: Record<ColourScheme, ThemeColours> = {
     border: palette.slate700,
     outline: palette.slate500,
     text: palette.slate50,
-    textMuted: palette.slate400,
+    textMuted: '#B4C0D0',
+    placeholder: palette.slate400,
     primary: palette.teal300,
     primaryFill: palette.teal700,
     primaryText: palette.white,
@@ -148,7 +152,7 @@ export const typeScale = {
   title: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26 },
   subtitle: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 22 },
   body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22 },
-  caption: { fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 16 },
+  caption: { fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18 },
 } as const;
 
 export type TypeVariant = keyof typeof typeScale;

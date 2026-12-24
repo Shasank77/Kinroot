@@ -6,6 +6,7 @@ describe.each(['light', 'dark'] as const)('%s colours are readable', (scheme) =>
     ['text on a card', c.text, c.surface],
     ['muted text on a card', c.textMuted, c.surface],
     ['muted text on the page', c.textMuted, c.background],
+    ['an example in a field', c.placeholder, c.surface],
     ['brand text on a card', c.primary, c.surface],
     ['a chosen option', c.primary, c.primarySoft],
     ['a main button', c.primaryText, c.primaryFill],

@@ -35,7 +35,7 @@ export function TextField({ label, error, hint, style, ref, ...rest }: TextField
         accessibilityLabel={label}
         accessibilityHint={note}
         {...describedBy(note ? noteId : undefined, !!error)}
-        placeholderTextColor={theme.colours.textMuted}
+        placeholderTextColor={theme.colours.placeholder}
         style={[
           theme.type.body,
           {
