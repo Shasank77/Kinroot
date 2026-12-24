@@ -764,7 +764,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (jobIds.length === 0) return result;
       const { data, error } = await client
         .from('rate_rules')
-        .select('job_id, kind, multiplier, fixed_rate, night_start, night_end, overtime_after_hours')
+        .select('job_id, kind, multiplier, fixed_rate, night_start, night_end, overtime_after_hours, shift_ends_after, shift_ends_by')
         .in('job_id', jobIds);
       if (error) throw friendly(error);
       for (const row of data as RateRow[]) result.get(row.job_id)?.push(toRateRule(row));
@@ -782,6 +782,8 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
           night_start: r.nightStart ?? null,
           night_end: r.nightEnd ?? null,
           overtime_after_hours: r.overtimeAfterHours ?? null,
+          shift_ends_after: r.shiftEndsAfter ?? null,
+          shift_ends_by: r.shiftEndsBy ?? null,
         })),
       });
       if (error) throw friendly(error);
@@ -1326,6 +1328,8 @@ interface RateRow {
   night_start: string | null;
   night_end: string | null;
   overtime_after_hours: number | string | null;
+  shift_ends_after: string | null;
+  shift_ends_by: string | null;
 }
 
 export function toRateRule(row: RateRow): RateRule {
@@ -1337,6 +1341,8 @@ export function toRateRule(row: RateRow): RateRule {
     nightStart: row.night_start?.slice(0, 5) ?? null,
     nightEnd: row.night_end?.slice(0, 5) ?? null,
     overtimeAfterHours: num(row.overtime_after_hours),
+    shiftEndsAfter: row.shift_ends_after?.slice(0, 5) ?? null,
+    shiftEndsBy: row.shift_ends_by?.slice(0, 5) ?? null,
   };
 }
 

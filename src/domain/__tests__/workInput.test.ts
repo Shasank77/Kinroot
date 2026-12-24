@@ -133,6 +133,17 @@ describe('extra rates', () => {
     ]);
     expect(rulesToRates(rules)).toMatchObject({ saturday: '1.25', sunday: '1.5', night: '1.15', overtimeAfter: '7.6', publicHoliday: '' });
   });
+
+  it('adds afternoon loading only when it is switched on, starting at 15%', () => {
+    expect(ratesToRules(EMPTY_RATES)).toEqual([]);
+    const on = { ...EMPTY_RATES, afternoonOn: true };
+    const rules = ratesToRules(on);
+    expect(rules).toEqual([{ kind: 'afternoon', multiplier: 1.15, fixedRate: null, shiftEndsAfter: '18:00', shiftEndsBy: '00:00' }]);
+    expect(rulesToRates(rules)).toEqual(on);
+    expect(validateRates({ ...on, afternoon: '' }).afternoon).toBeDefined();
+    expect(validateRates({ ...on, afternoonBy: '18:00' }).afternoonBy).toBeDefined();
+    expect(validateRates({ ...EMPTY_RATES, afternoon: '' })).toEqual({});
+  });
 });
 
 it('starts an amount field with its cents, or none when it is whole', () => {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Switch, View } from 'react-native';
 
 import { AppText, Button, Card, CardTitle, ChoiceChips, ColourPicker, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
 import { currencySymbol } from '@/domain/moneySettings';
@@ -59,7 +59,7 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
   const updateRates = (patch: Partial<RatesDraft>) => setRates((r) => ({ ...r, ...patch }));
   const choice = jobChoice(draft);
   const varies = earningsVary(draft);
-  const rateField = (key: keyof RatesDraft, label: string, placeholder = '1.5') => (
+  const rateField = (key: Exclude<keyof RatesDraft, 'afternoonOn'>, label: string, placeholder = '1.5') => (
     <TextField
       label={label}
       value={rates[key]}
@@ -126,6 +126,46 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
             <View style={{ flex: 1 }}>{rateField('sunday', 'Sunday', '1.5')}</View>
           </View>
           {rateField('publicHoliday', 'Public holiday', '2.25')}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md }}>
+            <View style={{ flex: 1 }}>
+              <AppText>Afternoon shift loading</AppText>
+              <AppText variant="caption" muted>
+                Extra pay for the whole shift, Monday to Friday, when it finishes in the evening. Starts at 15%.
+              </AppText>
+            </View>
+            <Switch
+              value={rates.afternoonOn}
+              onValueChange={(afternoonOn) => updateRates({ afternoonOn })}
+              trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
+              accessibilityLabel="Afternoon shift loading"
+            />
+          </View>
+          {rates.afternoonOn ? (
+            <>
+              {rateField('afternoon', 'Afternoon shift (1.15 is 15% extra)', '1.15')}
+              <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
+                <View style={{ flex: 1 }}>
+                  <TimeField
+                    label="Finishes after"
+                    value={rates.afternoonAfter}
+                    onChange={(afternoonAfter) => updateRates({ afternoonAfter })}
+                    error={rateErrors.afternoonAfter}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <TimeField
+                    label="And no later than"
+                    value={rates.afternoonBy}
+                    onChange={(afternoonBy) => updateRates({ afternoonBy })}
+                    error={rateErrors.afternoonBy}
+                  />
+                </View>
+              </View>
+              <AppText variant="caption" muted>
+                Awards differ on the percentage and the times, so check yours.
+              </AppText>
+            </>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
             <View style={{ flex: 1 }}>{rateField('night', 'Night', '1.15')}</View>
             <View style={{ flex: 1 }}>{rateField('overtime', 'Overtime', '1.5')}</View>

@@ -6,6 +6,8 @@
  * penalty that applies, not several stacked):
  *   - Each minute is paid at the base rate times the highest multiplier
  *     that applies to it: public holiday, Saturday, Sunday, weekend or night.
+ *   - Afternoon loading covers the whole of a weekday shift, judged by when
+ *     the shift finishes. It competes with the other rates like any of them.
  *   - Overtime applies to hours past the daily limit, if its multiplier is higher.
  *   - A rule with a fixed rate pays that hourly rate instead of a multiplier.
  *   - Unpaid breaks reduce the paid time evenly across the entry.
@@ -14,7 +16,7 @@
 import { toDateText } from './eventInput';
 import { entryHours, type Job, type WorkEntry } from './work';
 
-export type RateRuleKind = 'saturday' | 'sunday' | 'weekend' | 'night' | 'public_holiday' | 'overtime';
+export type RateRuleKind = 'saturday' | 'sunday' | 'weekend' | 'afternoon' | 'night' | 'public_holiday' | 'overtime';
 
 export interface RateRule {
   kind: RateRuleKind;
@@ -23,6 +25,8 @@ export interface RateRule {
   nightStart?: string | null; // HH:MM
   nightEnd?: string | null; // HH:MM, may be past midnight
   overtimeAfterHours?: number | null;
+  shiftEndsAfter?: string | null; // HH:MM, for afternoon
+  shiftEndsBy?: string | null; // HH:MM, may be midnight or later
 }
 
 /** Public holiday dates (YYYY-MM-DD) that apply to the household's state. */
@@ -46,7 +50,22 @@ function inNight(minute: number, rule: RateRule): boolean {
   return start <= end ? minute >= start && minute < end : minute >= start || minute < end;
 }
 
-/** The hourly rate for one moment of work. */
+/** Whether a shift earns the afternoon loading: it starts Monday to Friday and finishes inside the rule's times. */
+function isAfternoonShift(start: Date, end: Date, rule: RateRule): boolean {
+  if (!rule.shiftEndsAfter || !rule.shiftEndsBy) return false;
+  const weekday = start.getDay();
+  if (weekday === 0 || weekday === 6) return false;
+  const after = minutesOfDay(rule.shiftEndsAfter);
+  const by = minutesOfDay(rule.shiftEndsBy);
+  // Clock minutes since the midnight before the shift started, so finishing at midnight is 24:00.
+  const days = Math.round(
+    (Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 86_400_000,
+  );
+  const finish = days * 24 * 60 + end.getHours() * 60 + end.getMinutes();
+  return finish > after && finish <= (by > after ? by : by + 24 * 60);
+}
+
+/** The hourly rate for one moment of work, before any afternoon loading or overtime. */
 export function rateAt(moment: Date, job: Job, rules: RateRule[], holidays: HolidaySet): number {
   let best = job.baseRate;
   const day = moment.getDay();
@@ -98,6 +117,8 @@ export function estimateEntries(entries: WorkEntry[], jobs: Job[], rulesByJob: M
     const overtimeRate = overtime ? hourlyRateFor(overtime, job.baseRate) : 0;
     const start = new Date(entry.startsAt).getTime();
     const end = new Date(entry.endsAt).getTime();
+    const afternoon = rules.find((r) => r.kind === 'afternoon' && isAfternoonShift(new Date(start), new Date(end), r));
+    const afternoonRate = afternoon ? hourlyRateFor(afternoon, job.baseRate) : 0;
     const totalMinutes = Math.max(0, (end - start) / MINUTE);
     const paidShare = totalMinutes > 0 ? (hours * 60) / totalMinutes : 0;
     const dayKey = `${job.id}:${toDateText(new Date(start))}`;
@@ -106,7 +127,7 @@ export function estimateEntries(entries: WorkEntry[], jobs: Job[], rulesByJob: M
 
     for (let t = start; t < end; t += MINUTE) {
       const moment = new Date(t);
-      const rate = rateAt(moment, job, rules, holidays);
+      const rate = Math.max(afternoonRate, rateAt(moment, job, rules, holidays));
       const paidHours = (Math.min(MINUTE, end - t) / 3_600_000) * paidShare;
       // With an unpaid break the limit can fall inside a minute, so split that minute.
       const beforeLimit = Math.min(paidHours, Math.max(0, limit - paidSoFar));

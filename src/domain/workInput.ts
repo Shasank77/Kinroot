@@ -204,6 +204,11 @@ export interface RatesDraft {
   saturday: string;
   sunday: string;
   publicHoliday: string;
+  /** Afternoon shift loading is a switch, because it starts at 15%. */
+  afternoonOn: boolean;
+  afternoon: string;
+  afternoonAfter: string;
+  afternoonBy: string;
   night: string;
   nightStart: string;
   nightEnd: string;
@@ -217,6 +222,10 @@ export const EMPTY_RATES: RatesDraft = {
   saturday: '',
   sunday: '',
   publicHoliday: '',
+  afternoonOn: false,
+  afternoon: '1.15',
+  afternoonAfter: '18:00',
+  afternoonBy: '00:00',
   night: '',
   nightStart: '22:00',
   nightEnd: '06:00',
@@ -235,6 +244,12 @@ export function validateRates(draft: RatesDraft): RatesDraftErrors {
   const errors: RatesDraftErrors = {};
   for (const key of ['saturday', 'sunday', 'publicHoliday', 'night', 'overtime'] as const) {
     if (draft[key].trim() && parseMultiplier(draft[key]) === null) errors[key] = 'Enter a multiplier, for example 1.5.';
+  }
+  if (draft.afternoonOn) {
+    if (parseMultiplier(draft.afternoon) === null) errors.afternoon = 'Enter a multiplier, for example 1.15.';
+    if (!TIME.test(draft.afternoonAfter)) errors.afternoonAfter = 'Pick a time.';
+    if (!TIME.test(draft.afternoonBy)) errors.afternoonBy = 'Pick a time.';
+    else if (draft.afternoonBy === draft.afternoonAfter) errors.afternoonBy = 'Pick a different time.';
   }
   if (draft.night.trim()) {
     if (!TIME.test(draft.nightStart)) errors.nightStart = 'Pick a time.';
@@ -256,6 +271,7 @@ export function ratesToRules(draft: RatesDraft): RateRule[] {
   add('saturday', draft.saturday);
   add('sunday', draft.sunday);
   add('public_holiday', draft.publicHoliday);
+  if (draft.afternoonOn) add('afternoon', draft.afternoon, { shiftEndsAfter: draft.afternoonAfter, shiftEndsBy: draft.afternoonBy });
   add('night', draft.night, { nightStart: draft.nightStart, nightEnd: draft.nightEnd });
   add('overtime', draft.overtime, { overtimeAfterHours: Number(draft.overtimeAfter) });
   return rules;
@@ -268,6 +284,12 @@ export function rulesToRates(rules: RateRule[]): RatesDraft {
     if (rule.kind === 'saturday' || rule.kind === 'weekend') draft.saturday = value;
     if (rule.kind === 'sunday' || rule.kind === 'weekend') draft.sunday = value;
     if (rule.kind === 'public_holiday') draft.publicHoliday = value;
+    if (rule.kind === 'afternoon') {
+      draft.afternoonOn = true;
+      draft.afternoon = value;
+      draft.afternoonAfter = rule.shiftEndsAfter?.slice(0, 5) ?? draft.afternoonAfter;
+      draft.afternoonBy = rule.shiftEndsBy?.slice(0, 5) ?? draft.afternoonBy;
+    }
     if (rule.kind === 'night') {
       draft.night = value;
       draft.nightStart = rule.nightStart?.slice(0, 5) ?? draft.nightStart;
