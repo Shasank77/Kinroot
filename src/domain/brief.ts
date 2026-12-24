@@ -184,7 +184,7 @@ function dayEntries(input: BriefInput): DayEntries {
     workouts: full ? input.items.filter((i) => i.kind === 'workout').map((i) => entry(i)) : [],
     family: [
       ...input.items
-        .filter((i) => i.kind === 'event' || i.kind === 'activity')
+        .filter((i) => i.kind === 'event' || i.kind === 'activity' || i.kind === 'off')
         .map((i) => entry(i, full && i.kind === 'activity' && i.helperId ? `${i.title} (${name(i.helperId)} helps)` : i.title)),
       ...(input.othersTasks ?? []).map((task) => ({
         id: `task:${task.id}`,

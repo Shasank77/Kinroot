@@ -36,9 +36,21 @@ export interface WorkEntry {
   fixedAmount: number | null;
   status: 'planned' | 'done';
   notes: string | null;
+  /** The regular shift it came from. */
+  regularShiftId?: string | null;
+  /** Not worked, because of time off or a public holiday. Paid leave still counts as pay. */
+  off?: 'paid' | 'unpaid' | null;
+  /** The time off it is off for; empty for a public holiday. */
+  timeOffId?: string | null;
 }
 
-export type WorkEntryInput = Omit<WorkEntry, 'id' | 'memberId'>;
+/** The rest is kept by the server. */
+export type WorkEntryInput = Omit<WorkEntry, 'id' | 'memberId' | 'regularShiftId' | 'off' | 'timeOffId'>;
+
+/** Leaves out shifts the person is off for. */
+export function workedOnly(entries: WorkEntry[]): WorkEntry[] {
+  return entries.filter((e) => !e.off);
+}
 
 export const PAY_TYPE_LABELS: Record<PayType, string> = {
   hourly: 'Hourly',
@@ -111,7 +123,7 @@ export function overlappingEntry(input: WorkEntryInput, job: Job | undefined, en
   const start = new Date(input.startsAt);
   const end = new Date(input.endsAt);
   return entries.find(
-    (e) => e.id !== ownId && e.jobId === input.jobId && new Date(e.startsAt) < end && new Date(e.endsAt) > start,
+    (e) => e.id !== ownId && !e.off && e.jobId === input.jobId && new Date(e.startsAt) < end && new Date(e.endsAt) > start,
   );
 }
 
@@ -147,12 +159,12 @@ export interface HoursSummary {
   byJob: { jobId: string; hours: number; entries: number }[];
 }
 
-/** Hours per job for entries that start within [from, to). */
+/** Hours per job for entries that start within [from, to). Days off have none. */
 export function summariseHours(entries: WorkEntry[], from: Date, to: Date): HoursSummary {
   const byJob = new Map<string, { jobId: string; hours: number; entries: number }>();
   let totalHours = 0;
   let count = 0;
-  for (const entry of entries) {
+  for (const entry of workedOnly(entries)) {
     const start = new Date(entry.startsAt);
     if (start < from || start >= to) continue;
     const hours = entryHours(entry);
@@ -166,11 +178,16 @@ export function summariseHours(entries: WorkEntry[], from: Date, to: Date): Hour
   return { totalHours, entries: count, byJob: [...byJob.values()].sort((a, b) => b.hours - a.hours) };
 }
 
+/** Entries that "copy last week" moves on. Regular shifts are there already, and days off were for that week. */
+export function copyableEntries(entries: WorkEntry[]): WorkEntry[] {
+  return workedOnly(entries).filter((e) => !e.regularShiftId);
+}
+
 /** Entries from one week moved to the next, for "copy last week". */
 export function copyEntriesForward(entries: WorkEntry[], jobs: Job[], days = 7): WorkEntryInput[] {
   // Last week's earnings from app work say nothing about this week's.
   const varies = new Set(jobs.filter(earningsVary).map((j) => j.id));
-  return entries.map((e) => ({
+  return copyableEntries(entries).map((e) => ({
     jobId: e.jobId,
     kind: e.kind,
     startsAt: shift(e.startsAt, days),

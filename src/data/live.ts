@@ -22,11 +22,13 @@ const TABLES: { table: string; keys: string[] }[] = [
   // Permissions live on the member, so what this person may see can change with it.
   {
     table: 'members',
-    keys: ['members', 'my-household', 'events', 'event', 'activities', 'routines', 'checks', 'tasks', 'shopping', 'busy', 'invites', 'people'],
+    keys: ['members', 'my-household', 'events', 'event', 'activities', 'routines', 'checks', 'tasks', 'shopping', 'busy', 'time-off', 'invites', 'people'],
   },
   { table: 'challenges', keys: ['challenges'] },
   { table: 'challenge_minutes', keys: ['challenges'] },
   { table: 'work_entries', keys: ['busy', 'work'] },
+  { table: 'regular_shifts', keys: ['regular-shifts', 'busy', 'work'] },
+  { table: 'time_off', keys: ['time-off', 'busy', 'work'] },
 ];
 
 const LIVE_KEYS = new Set(TABLES.flatMap(({ keys }) => keys));
@@ -39,12 +41,23 @@ export function useLiveHousehold(householdId: string | undefined) {
   useEffect(() => {
     if (!supabase || !householdId) return;
     const sb = supabase;
+    // One change can touch hundreds of rows, such as a year of regular shifts, so reload once for all of them.
+    const changed = new Set<string>();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () => {
+      timer = undefined;
+      changed.forEach((key) => client.invalidateQueries({ queryKey: [key] }));
+      changed.clear();
+    };
     const channel = sb.channel(`household:${householdId}:${++channelCount}`);
     for (const { table, keys } of TABLES) {
       channel.on(
         'postgres_changes',
         { event: '*', schema: 'public', table, filter: `household_id=eq.${householdId}` },
-        () => keys.forEach((key) => client.invalidateQueries({ queryKey: [key] })),
+        () => {
+          keys.forEach((key) => changed.add(key));
+          timer ??= setTimeout(reload, 300);
+        },
       );
     }
     // Changes made while the connection was down never arrive, so load again each time it comes back.
@@ -59,6 +72,7 @@ export function useLiveHousehold(householdId: string | undefined) {
       });
     });
     return () => {
+      clearTimeout(timer);
       sb.removeChannel(channel);
     };
   }, [client, householdId]);

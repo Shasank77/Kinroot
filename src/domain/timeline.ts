@@ -41,7 +41,7 @@ export interface TimelineMember {
 
 export interface TimelineItem {
   key: string;
-  kind: 'event' | 'work' | 'birthday' | 'activity' | 'phone' | 'workout' | 'task' | 'routine';
+  kind: 'event' | 'work' | 'birthday' | 'activity' | 'phone' | 'workout' | 'task' | 'routine' | 'off';
   title: string;
   start: Date;
   end: Date | null;
@@ -53,6 +53,8 @@ export interface TimelineItem {
   /** The person's own workout, never shown to anyone else. */
   workoutId?: string;
   taskId?: string;
+  /** Someone's day off or holiday. */
+  timeOffId?: string;
   /** A task someone has finished. */
   done?: boolean;
   /** A task that was due before today. */

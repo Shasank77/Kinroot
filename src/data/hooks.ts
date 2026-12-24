@@ -11,10 +11,12 @@ import { changedMessage } from '@/domain/editing';
 import type { ActivityInput, Routine, RoutineInput } from '@/domain/family';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { workoutsToItems } from '@/domain/health';
+import type { RegularShiftInput } from '@/domain/regularShifts';
 import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
 import type { ShoppingItem } from '@/domain/shopping';
 import { phoneEventsToItems, type PhoneCalendarSettings } from '@/domain/phoneCalendar';
 import type { FamilyTask, TaskInput } from '@/domain/tasks';
+import { timeOffToItems, type TimeOffInput } from '@/domain/timeOff';
 import { buildTimeline, sortTimeline } from '@/domain/timeline';
 import { listPhoneCalendars, listPhoneEvents, loadPhoneSettings, phoneCalendarsSupported, savePhoneSettings } from '@/lib/phoneCalendar';
 import { upcoming } from '@/domain/upcoming';
@@ -22,6 +24,7 @@ import { estimateEntries, type RateRule } from '@/domain/pay';
 import { DEFAULT_MONEY_SETTINGS, resolveMoney, type MoneySettings } from '@/domain/moneySettings';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 import { loadMoneySettings, saveMoneySettings } from '@/lib/moneySettings';
+import { useToday } from '@/lib/useNow';
 
 import { ChangedError, FriendlyError, type InviteOptions, type Member, type MemberPatch, type NewDependent, type NewHousehold, type PersonName } from './types';
 
@@ -244,6 +247,12 @@ export function useTimeline(from: Date, to: Date) {
     queryFn: () => repo.busyBlocks(household!.id, from, to),
     enabled: !!household,
   });
+  // Everything else still shows if it can't be loaded.
+  const off = useQuery({
+    queryKey: ['time-off', 'household', household?.id, from.getTime(), to.getTime()],
+    queryFn: () => repo.householdTimeOff(household!.id, from, to),
+    enabled: !!household,
+  });
   const activities = useActivities();
   const people = usePeople();
   const me = useMyHousehold().data?.me;
@@ -263,6 +272,7 @@ export function useTimeline(from: Date, to: Date) {
             activities: activities.data,
             members: people.map((p) => ({ ...p, birthday: members.data.find((m) => m.id === p.id)?.birthday ?? null })),
           }),
+          ...timeOffToItems(off.data ?? [], people, from, to),
           // Events from this phone's own calendars, for the person signed in on it.
           ...(me && phone.events && phone.calendars
             ? phoneEventsToItems(phone.events, phone.calendars, me.id, me.colour)
@@ -275,7 +285,7 @@ export function useTimeline(from: Date, to: Date) {
     events: events.data,
     isLoading: events.isLoading || busy.isLoading || members.isLoading || activities.isLoading,
     error: events.error ?? busy.error ?? members.error ?? activities.error,
-    refetch: () => Promise.all([events.refetch(), busy.refetch()]),
+    refetch: () => Promise.all([events.refetch(), busy.refetch(), off.refetch()]),
   };
 }
 
@@ -423,7 +433,7 @@ export function useWorkEntries(from: Date, to: Date) {
 function useInvalidateWork() {
   const client = useQueryClient();
   return () =>
-    Promise.all(['jobs', 'work', 'busy'].map((key) => client.invalidateQueries({ queryKey: [key] })));
+    Promise.all(['jobs', 'work', 'busy', 'regular-shifts', 'time-off'].map((key) => client.invalidateQueries({ queryKey: [key] })));
 }
 
 export function useSaveJob() {
@@ -545,6 +555,86 @@ export function useDeleteWork() {
   const repo = useRepo();
   const invalidate = useInvalidateWork();
   return useMutation({ meta: FROM_FORM, mutationFn: (id: string) => repo.deleteWorkEntry(id), onSuccess: invalidate });
+}
+
+export function useWorkAnyway() {
+  const repo = useRepo();
+  const invalidate = useInvalidateWork();
+  return useMutation({ meta: FROM_FORM, mutationFn: (id: string) => repo.workAnyway(id), onSuccess: invalidate });
+}
+
+export function useRegularShifts() {
+  const repo = useRepo();
+  const me = useMyHousehold().data?.me;
+  return useQuery({
+    queryKey: ['regular-shifts', me?.id],
+    queryFn: () => repo.listRegularShifts(me!.id),
+    enabled: me?.kind === 'adult',
+  });
+}
+
+export function useSaveRegularShift() {
+  const repo = useRepo();
+  const mine = useMyHousehold().data;
+  const invalidate = useInvalidateWork();
+  return useMutation({
+    meta: FROM_FORM,
+    mutationFn: ({ id, input }: { id?: string; input: RegularShiftInput }) =>
+      repo.saveRegularShift(mine!.household.id, mine!.me.id, id ?? null, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteRegularShift() {
+  const repo = useRepo();
+  const invalidate = useInvalidateWork();
+  return useMutation({ meta: FROM_FORM, mutationFn: (id: string) => repo.deleteRegularShift(id), onSuccess: invalidate });
+}
+
+/** Keeps the household's regular shifts about a year ahead, once a day. Mounted once, in the tabs layout. */
+export function useTopUpShifts(): void {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  const invalidate = useInvalidateWork();
+  const today = useToday();
+  useQuery({
+    queryKey: ['top-up-shifts', household?.id, toDateText(today)],
+    queryFn: async () => {
+      const added = await repo.topUpShifts();
+      if (added > 0) await invalidate();
+      return added;
+    },
+    enabled: !!household,
+    staleTime: Infinity,
+  });
+}
+
+/** The person's own time off from a day on. */
+export function useTimeOff(from: Date) {
+  const repo = useRepo();
+  const me = useMyHousehold().data?.me;
+  return useQuery({
+    queryKey: ['time-off', 'mine', me?.id, from.getTime()],
+    queryFn: () => repo.listTimeOff(me!.id, from),
+    enabled: me?.kind === 'adult',
+  });
+}
+
+export function useSaveTimeOff() {
+  const repo = useRepo();
+  const mine = useMyHousehold().data;
+  const invalidate = useInvalidateWork();
+  return useMutation({
+    meta: FROM_FORM,
+    mutationFn: ({ id, input }: { id?: string; input: TimeOffInput }) => repo.saveTimeOff(mine!.household.id, mine!.me.id, id ?? null, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteTimeOff() {
+  const repo = useRepo();
+  const invalidate = useInvalidateWork();
+  return useMutation({ meta: FROM_FORM, mutationFn: (id: string) => repo.deleteTimeOff(id), onSuccess: invalidate });
 }
 
 export function useActivities() {

@@ -7,9 +7,11 @@ import type { EnergyLevel, Habit, HealthDay, HealthSettings, Interval, Workout, 
 import type { MemberKind } from '@/domain/members';
 import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
+import type { RegularShift, RegularShiftInput } from '@/domain/regularShifts';
 import type { ActivityReminder, ReminderSetting, ReminderTarget } from '@/domain/reminders';
 import type { ShoppingItem, ShoppingList } from '@/domain/shopping';
 import type { FamilyTask, Notice, TaskInput } from '@/domain/tasks';
+import type { FamilyTimeOff, TimeOff, TimeOffInput } from '@/domain/timeOff';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
@@ -176,7 +178,25 @@ export interface HouseholdRepo {
   listWorkEntries(memberId: string, from: Date, to: Date): Promise<WorkEntry[]>;
   createWorkEntries(householdId: string, memberId: string, inputs: WorkEntryInput[]): Promise<WorkEntry[]>;
   updateWorkEntry(id: string, input: WorkEntryInput): Promise<WorkEntry>;
+  /** For a regular shift, only that day's goes, and it doesn't come back. */
   deleteWorkEntry(id: string): Promise<void>;
+  /** Puts back a shift the person was off for. */
+  workAnyway(id: string): Promise<void>;
+  /** Shifts that are the same every week. Their work entries are made for about a year ahead. */
+  listRegularShifts(memberId: string): Promise<RegularShift[]>;
+  /** Changes count from today. Past shifts, and coming ones changed by hand, stay as they are. */
+  saveRegularShift(householdId: string, memberId: string, id: string | null, input: RegularShiftInput): Promise<void>;
+  /** Takes the coming shifts away and keeps the past ones. */
+  deleteRegularShift(id: string): Promise<void>;
+  /** Makes shifts for the days that have come into range since last time. Gives how many. */
+  topUpShifts(): Promise<number>;
+  /** The person's own days off and holidays, from a day on. Planned shifts on them are off. */
+  listTimeOff(memberId: string, from: Date): Promise<TimeOff[]>;
+  saveTimeOff(householdId: string, memberId: string, id: string | null, input: TimeOffInput): Promise<void>;
+  /** Their shifts come back. */
+  deleteTimeOff(id: string): Promise<void>;
+  /** Who in the household is off in [from, to), for people who may see it. */
+  householdTimeOff(householdId: string, from: Date, to: Date): Promise<FamilyTimeOff[]>;
   listRateRules(jobIds: string[]): Promise<Map<string, RateRule[]>>;
   /** Replaces all of a job's extra rates. */
   saveRateRules(jobId: string, rules: RateRule[]): Promise<void>;

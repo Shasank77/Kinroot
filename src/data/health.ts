@@ -20,6 +20,7 @@ import { NO_PHONE_HEALTH, type PhoneHealthChoices } from '@/domain/phoneHealth';
 import { planIncludes } from '@/domain/plans';
 import { addDays } from '@/domain/recurrence';
 import type { TimelineItem } from '@/domain/timeline';
+import { workedOnly } from '@/domain/work';
 import { clearPhoneHealthChoices, loadPhoneHealthChoices, phoneHealth, savePhoneHealthChoices } from '@/lib/phoneHealth';
 import { FROM_FORM } from '@/lib/offlineSaves';
 import { useToday } from '@/lib/useNow';
@@ -170,7 +171,7 @@ export function useSleepWindows(settings: HealthSettings | null | undefined): Sl
     return sleepWindows(
       new Date(fromTime),
       NIGHTS,
-      work.map((w) => ({ start: new Date(w.startsAt), end: new Date(w.endsAt) })),
+      workedOnly(work).map((w) => ({ start: new Date(w.startsAt), end: new Date(w.endsAt) })),
       settings,
     );
   }, [settings, work, fromTime]);

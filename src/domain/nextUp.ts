@@ -47,7 +47,7 @@ export function nextUp(
   const byStart = (a: NextUpItem, b: NextUpItem) => a.start.getTime() - b.start.getTime();
 
   const work = data.work
-    .filter((w) => w.status === 'planned')
+    .filter((w) => w.status === 'planned' && !w.off)
     .map((w): NextUpItem => {
       const job = jobs.get(w.jobId);
       return {
