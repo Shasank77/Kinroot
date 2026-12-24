@@ -1512,6 +1512,19 @@ do $$ begin
   assert (select primary_user_id from public.households) = 'a7100000-0000-4000-8000-000000000003', 'Ivo takes over';
   assert (select can_people from public.members where name = 'Ivo') = 'edit', 'with full access';
 end $$;
+-- Ivo manages people now, but can't bring Hana back without her accepting an invite.
+do $$ begin
+  begin
+    update public.members set archived_at = null where name = 'Hana';
+    raise exception 'expected bringing back someone who left to be refused';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.members set left_by_choice = false where name = 'Hana';
+    raise exception 'expected changing whether someone left to be refused';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
 insert into public.household_invites (household_id, access) values (:'hs2', 'family') returning code as backcode \gset
 select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000002', false);
 select public.join_household(:'backcode', 'Hana');
