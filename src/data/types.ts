@@ -102,6 +102,13 @@ export interface Subscription {
   endsAt: string | null;
 }
 
+/** Enough to show who a plan is for. */
+export interface PersonName {
+  id: string;
+  name: string;
+  colour: string;
+}
+
 export interface MyHousehold {
   household: Household;
   me: Member;
@@ -125,8 +132,12 @@ export interface HouseholdRepo {
   canInvite(householdId: string): Promise<boolean>;
   /** Invites made out to the signed-in person's email address. */
   myInvites(): Promise<EmailInvite[]>;
-  /** Whether someone removed the signed-in person from a household they were in. */
-  wasRemoved(): Promise<boolean>;
+  /** How someone without a household left their last one: by choice, or removed by someone else. Null if they never had one. */
+  howILeft(): Promise<'left' | 'removed' | null>;
+  /** Adults only. With no other adult in it, the household is deleted. Their own jobs, pay and health data are kept. */
+  leaveHousehold(householdId: string): Promise<void>;
+  /** Names for the plans someone sees when they can't see everyone's details. */
+  peopleOnMyPlans(householdId: string): Promise<PersonName[]>;
   acceptEmailInvite(inviteId: string, displayName: string): Promise<string>;
   /** Primary account holder only. */
   setMemberPermissions(memberId: string, permissions: Permissions): Promise<void>;
@@ -139,7 +150,11 @@ export interface HouseholdRepo {
   busyBlocks(householdId: string, from: Date, to: Date): Promise<BusyBlock[]>;
   getEvent(id: string): Promise<CalendarEvent | null>;
   createEvent(householdId: string, input: EventInput): Promise<CalendarEvent>;
-  updateEvent(id: string, input: EventInput): Promise<CalendarEvent>;
+  /**
+   * `seen` is the updatedAt this change was based on, here and in the saves
+   * below. If someone else saved since, nothing is saved and it throws ChangedError.
+   */
+  updateEvent(id: string, input: EventInput, seen?: string): Promise<CalendarEvent>;
   deleteEvent(id: string): Promise<void>;
 
   /** The plan the signed-in person has right now (Family counts as Pro). */
@@ -170,14 +185,14 @@ export interface HouseholdRepo {
 
   /** Kids' and other dependents' activities, each with the person who helps. */
   listActivities(householdId: string): Promise<Activity[]>;
-  saveActivity(householdId: string, id: string | null, input: ActivityInput): Promise<Activity>;
+  saveActivity(householdId: string, id: string | null, input: ActivityInput, seen?: string): Promise<Activity>;
   deleteActivity(id: string): Promise<void>;
   /** What this person chose for their own reminders. Private to them. */
   listReminders(memberId: string): Promise<ActivityReminder[]>;
   setReminder(householdId: string, memberId: string, target: ReminderTarget, setting: ReminderSetting): Promise<void>;
   listRoutines(householdId: string): Promise<Routine[]>;
-  /** Creates or replaces a routine and all its steps. */
-  saveRoutine(householdId: string, id: string | null, input: RoutineInput): Promise<Routine>;
+  /** Creates or changes a routine. Steps with an id keep their ticks. */
+  saveRoutine(householdId: string, id: string | null, input: RoutineInput, seen?: string): Promise<Routine>;
   deleteRoutine(id: string): Promise<void>;
   listRoutineChecks(householdId: string, onDate: string): Promise<RoutineCheck[]>;
   setRoutineCheck(householdId: string, itemId: string, onDate: string, done: boolean, doneBy: string | null): Promise<void>;
@@ -185,7 +200,7 @@ export interface HouseholdRepo {
   /** Open tasks the person can see, and ones finished in the last week. */
   listTasks(householdId: string): Promise<FamilyTask[]>;
   /** Creates or changes a task. Newly assigned people are notified by the server. */
-  saveTask(householdId: string, id: string | null, input: TaskInput): Promise<FamilyTask>;
+  saveTask(householdId: string, id: string | null, input: TaskInput, seen?: string): Promise<FamilyTask>;
   setTaskDone(id: string, done: boolean): Promise<void>;
   deleteTask(id: string): Promise<void>;
   /** The person's unread notifications, newest first. */
@@ -233,3 +248,10 @@ export interface HouseholdRepo {
 
 /** A problem worth showing to the person, in plain words. */
 export class FriendlyError extends Error {}
+
+/** Not saved, because someone else changed it since `seen`. Holds what is saved now. */
+export class ChangedError<T extends { updatedAt?: string } = { updatedAt?: string }> extends FriendlyError {
+  constructor(readonly latest: T) {
+    super('Someone else changed this while you had it open. Open it again to see their change.');
+  }
+}

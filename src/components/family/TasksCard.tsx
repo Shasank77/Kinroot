@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { AppText, AvatarStack, Button, Card, CardTitle, CheckBox, ErrorText } from '@/components/ui';
-import { errorText, useMembers, useMyHousehold, useTasks, useToggleTask } from '@/data/hooks';
-import type { Member } from '@/data/types';
+import { errorText, useMyHousehold, usePeople, useTasks, useToggleTask } from '@/data/hooks';
+import type { PersonName } from '@/data/types';
 import { canEditTask, canEditTasks, canTickTask, describeDue, isOverdue, joinNames, sortTasks, type FamilyTask } from '@/domain/tasks';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
@@ -11,7 +11,7 @@ import { useTheme } from '@/theme';
 /** The household's tasks, with who each one is for. */
 export function TasksCard() {
   const me = useMyHousehold().data?.me;
-  const members = useMembers().data ?? [];
+  const everyone = usePeople() ?? [];
   const tasks = useTasks();
   const toggle = useToggleTask();
   const now = useNow();
@@ -31,7 +31,7 @@ export function TasksCard() {
         <TaskRow
           key={task.id}
           task={task}
-          people={members.filter((m) => task.memberIds.includes(m.id))}
+          people={everyone.filter((m) => task.memberIds.includes(m.id))}
           now={now}
           canTick={canTickTask(task, me)}
           canOpen={canEditTask(task, me) || canTickTask(task, me)}
@@ -47,7 +47,7 @@ export function TasksCard() {
 
 interface TaskRowProps {
   task: FamilyTask;
-  people: Member[];
+  people: PersonName[];
   now: Date;
   canTick: boolean;
   /** People on a task open it for their own reminder, even when they can't change it. */

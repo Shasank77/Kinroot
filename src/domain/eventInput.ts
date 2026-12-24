@@ -18,21 +18,72 @@ export interface EventDraft {
 
 export type EventDraftErrors = Partial<Record<'title' | 'date' | 'startTime' | 'endTime', string>>;
 
-export type EventInput = Omit<CalendarEvent, 'id' | 'householdId'>;
+export type EventInput = Omit<CalendarEvent, 'id' | 'householdId' | 'updatedAt'>;
+
+/** What each part of the form is called when someone else changed it. */
+export const EVENT_PARTS: Record<keyof EventDraft, string> = {
+  title: 'title',
+  type: 'kind',
+  date: 'date',
+  allDay: 'time',
+  startTime: 'time',
+  endTime: 'time',
+  repeat: 'repeat',
+  memberIds: 'people',
+  remindDaysBefore: 'highlight',
+};
 
 const TIME = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 
-export function newEventDraft(day: Date, type: EventType = 'event'): EventDraft {
+export function newEventDraft(day: Date, type: EventType = 'event', now: Date = new Date()): EventDraft {
+  const start = nextStart(day, 9, now);
+  const startTime = toTimeText(start);
   return {
     title: '',
     type,
-    date: toDateText(day),
+    // A birthday has no time, so it stays on the day that was picked.
+    date: toDateText(type === 'birthday' ? day : start),
     allDay: type === 'birthday',
-    startTime: '09:00',
-    endTime: '10:00',
+    startTime,
+    endTime: moveEnd('09:00', startTime, '10:00'),
     repeat: type === 'birthday' ? 'yearly' : 'none',
     memberIds: [],
     remindDaysBefore: type === 'birthday' ? 7 : 0,
+  };
+}
+
+/**
+ * When a new plan starts unless the person says otherwise: the usual hour, or
+ * the next full hour when that has gone by today. Late at night that is
+ * tomorrow at the usual hour.
+ */
+export function nextStart(day: Date, usualHour: number, now: Date): Date {
+  const usual = new Date(day.getFullYear(), day.getMonth(), day.getDate(), usualHour);
+  if (toDateText(day) !== toDateText(now) || usual > now) return usual;
+  return now.getHours() < 23
+    ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1)
+    : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, usualHour);
+}
+
+type KindSettings = Pick<EventDraft, 'allDay' | 'repeat' | 'remindDaysBefore'>;
+const BIRTHDAY: KindSettings = { allDay: true, repeat: 'yearly', remindDaysBefore: 7 };
+const NOT_BIRTHDAY: KindSettings = { allDay: false, repeat: 'none', remindDaysBefore: 0 };
+
+/**
+ * Changes the kind of event. A birthday is all day and comes every year;
+ * changing back undoes that, to `before` if known, but keeps anything the
+ * person set themselves.
+ */
+export function withType(draft: EventDraft, type: EventType, before: KindSettings = NOT_BIRTHDAY): EventDraft {
+  if (type === draft.type) return draft;
+  if (type === 'birthday') return { ...draft, type, ...BIRTHDAY };
+  if (draft.type !== 'birthday') return { ...draft, type };
+  return {
+    ...draft,
+    type,
+    allDay: draft.allDay === BIRTHDAY.allDay ? before.allDay : draft.allDay,
+    repeat: draft.repeat === BIRTHDAY.repeat ? before.repeat : draft.repeat,
+    remindDaysBefore: draft.remindDaysBefore === BIRTHDAY.remindDaysBefore ? before.remindDaysBefore : draft.remindDaysBefore,
   };
 }
 
@@ -77,8 +128,9 @@ export function eventToDraft(event: CalendarEvent): EventDraft {
     type: event.type,
     date: toDateText(start),
     allDay: event.allDay,
-    startTime: toTimeText(start),
-    endTime: end && !event.allDay ? toTimeText(end) : '',
+    // An all-day event has no times, so switching that off starts from the usual ones.
+    startTime: event.allDay ? '09:00' : toTimeText(start),
+    endTime: event.allDay ? '10:00' : end ? toTimeText(end) : '',
     repeat: ruleToRepeat(event.repeatRule),
     memberIds: event.memberIds,
     remindDaysBefore: event.remindDaysBefore,

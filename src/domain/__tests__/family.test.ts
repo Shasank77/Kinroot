@@ -57,3 +57,14 @@ describe('routines', () => {
     });
   });
 });
+
+it('keeps the id of steps that were saved before, so their ticks stay', () => {
+  const { items } = toRoutineInput('mia', 'Morning', [1], [
+    { id: 's1', atTime: '07:00', title: 'Shoes', helperMemberId: null },
+    { atTime: '', title: 'Hat', helperMemberId: null },
+  ]);
+  expect(items).toEqual([
+    { id: 's1', atTime: '07:00', title: 'Shoes', helperMemberId: null },
+    { atTime: null, title: 'Hat', helperMemberId: null },
+  ]);
+});

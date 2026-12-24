@@ -2,6 +2,18 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 24 Dec 2026: eleven holes and improvements
+
+**Done**
+- Leave household, sign out on this device only, and "Sign out on every device", all under Me.
+- Jobs, pay and My Health move with the person to their next household, and outlive a deleted one.
+- Own items people see whole-household events, the steps they help with, and the names on their plans.
+- A second person saving the same plan is asked before replacing the first. This replaces "the last save wins" below.
+- Routine edits keep today's ticks. One Save covers both reminders. Better starting times, and Birthday can be undone.
+- Add pages opened by a link say when someone can't use them.
+
+**Not checked**: a real phone, or the real Supabase project.
+
 ## 24 Dec 2026: help and first-time setup
 
 **Done**

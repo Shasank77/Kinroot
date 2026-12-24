@@ -202,8 +202,14 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async canInvite() {
       return true;
     },
-    async wasRemoved() {
-      return false;
+    async howILeft() {
+      return null;
+    },
+    async leaveHousehold() {
+      throw new FriendlyError('Sample mode has no household to leave.');
+    },
+    async peopleOnMyPlans() {
+      return members.map(({ id, name, colour }) => ({ id, name, colour }));
     },
 
     async myInvites() {
@@ -382,7 +388,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         name: input.name,
         daysOfWeek: input.daysOfWeek,
         active: true,
-        items: input.items.map((item) => ({ ...item, id: `i${nextId++}` })),
+        items: input.items.map((item) => ({ ...item, id: item.id ?? `i${nextId++}` })),
       };
       routines = id ? routines.map((r) => (r.id === id ? routine : r)) : [...routines, routine];
       return routine;

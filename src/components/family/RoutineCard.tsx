@@ -1,23 +1,23 @@
 import { Pressable, View } from 'react-native';
 
 import { AppText, Avatar, AvatarStack, Card, CardTitle, CheckBox } from '@/components/ui';
-import type { Member } from '@/data/types';
+import type { PersonName } from '@/data/types';
 import { sortItems, type Routine, type RoutineCheck, type RoutineItem } from '@/domain/family';
 import { formatTime } from '@/domain/time';
 import { useTheme } from '@/theme';
 
 interface RoutineCardProps {
   routine: Routine;
-  members: Map<string, Member>;
+  people: Map<string, PersonName>;
   checks: RoutineCheck[];
   canTick(item: RoutineItem): boolean;
   onToggle(itemId: string, done: boolean): void;
   onEdit?: () => void;
 }
 
-export function RoutineCard({ routine, members, checks, canTick, onToggle, onEdit }: RoutineCardProps) {
+export function RoutineCard({ routine, people, checks, canTick, onToggle, onEdit }: RoutineCardProps) {
   const theme = useTheme();
-  const who = members.get(routine.memberId);
+  const who = people.get(routine.memberId);
   const ticked = new Set(checks.map((c) => c.routineItemId));
   const done = routine.items.filter((i) => ticked.has(i.id)).length;
 
@@ -35,7 +35,7 @@ export function RoutineCard({ routine, members, checks, canTick, onToggle, onEdi
       {sortItems(routine.items).map((item) => {
         const on = ticked.has(item.id);
         const mayTick = canTick(item);
-        const helper = item.helperMemberId ? members.get(item.helperMemberId) : undefined;
+        const helper = item.helperMemberId ? people.get(item.helperMemberId) : undefined;
         return (
           <Pressable
             key={item.id}

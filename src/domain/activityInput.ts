@@ -14,6 +14,19 @@ export interface ActivityDraft {
   notes: string;
 }
 
+/** What each part of the form is called when someone else changed it. */
+export const ACTIVITY_PARTS: Record<keyof ActivityDraft, string> = {
+  memberId: 'person',
+  title: 'name',
+  place: 'place',
+  date: 'date',
+  startTime: 'time',
+  endTime: 'time',
+  repeat: 'repeat',
+  helperMemberId: 'helper',
+  notes: 'notes',
+};
+
 export type ActivityDraftErrors = Partial<Record<'memberId' | 'title' | 'date' | 'startTime' | 'endTime', string>>;
 
 const TIME = /^([01]?\d|2[0-3]):([0-5]\d)$/;

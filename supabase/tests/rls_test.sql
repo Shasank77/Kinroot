@@ -463,7 +463,7 @@ insert into public.household_invites (household_id, code, kind, member_id, acces
 set role authenticated;
 insert into public.events (household_id, title, starts_at, member_ids) values
   (:'ha', 'Rae''s recital', '2026-12-28 18:00+11', array[:'rae']::uuid[]),
-  (:'ha', 'Grown-ups dinner', '2026-12-29 19:00+11', '{}');
+  (:'ha', 'Household dinner', '2026-12-29 19:00+11', '{}');
 do $$ begin
   assert (select primary_user_id from public.households where name = 'Access home') = 'c1111111-1111-1111-1111-111111111111',
     'the person who makes the household is its primary account holder';
@@ -511,7 +511,7 @@ select set_config('request.jwt.claim.sub', 'c3333333-3333-3333-3333-333333333333
 select public.join_household('RAEOWN01', 'Rae');
 do $$ begin
   assert (select count(*) from public.members) = 1, 'own access sees only their own details';
-  assert (select title from public.events) = 'Rae''s recital', 'own access sees only events they are in';
+  assert (select count(*) from public.events) = 2, 'own access sees events they are in and ones for the whole household';
   assert (select count(*) from public.shopping_items) = 1, 'own access still sees the shopping list';
   assert (select count(*) from public.households) = 1, 'own access sees the household name';
 end $$;
@@ -522,7 +522,7 @@ update public.members set access = 'own' where name = 'Quinn';
 select set_config('request.jwt.claim.sub', 'c2222222-2222-2222-2222-222222222222', false);
 do $$ begin
   assert (select count(*) from public.members) = 1, 'after the change Quinn sees only their own details';
-  assert (select count(*) from public.events) = 0, 'and no events they are not in';
+  assert (select title from public.events) = 'Household dinner', 'and only the event for the whole household';
 end $$;
 select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
 do $$ begin
@@ -1351,6 +1351,172 @@ do $$ begin
   assert (select colour from public.members where name = 'Zed') = '#0F766E', 'the first person gets the first colour';
   assert (select colour from public.members where name = 'Teal kid') = '#0F766E', 'a colour picked for a child is kept';
   assert (select colour from public.members where name = 'Yan') = '#F97362', 'someone who joins gets a free colour';
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Leaving a household, and jobs that stay with their owner
+-- ---------------------------------------------------------------------------
+reset role;
+update public.app_settings set free_access_until = now() + interval '1 day';
+insert into auth.users (id, email) values
+  ('a7100000-0000-4000-8000-000000000001', 'gil@example.com'), ('a7100000-0000-4000-8000-000000000002', 'hana@example.com'),
+  ('a7100000-0000-4000-8000-000000000003', 'ivo@example.com');
+set role authenticated;
+
+-- Gil has a family household. Hana started her own by mistake and logged work and health there.
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000001', false);
+select public.create_household('Family', 'Gil') as hf \gset
+select set_config('test.hf', :'hf', false);
+insert into public.household_invites (household_id, access) values (:'hf', 'own') returning code as hanacode \gset
+select set_config('test.hanacode', :'hanacode', false);
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000002', false);
+select public.create_household('Oops', 'Hana') as ho \gset
+select id as hana1 from public.members where household_id = :'ho' \gset
+insert into public.members (household_id, name, kind) values (:'ho', 'Fluffy', 'pet');
+insert into public.jobs (household_id, member_id, name, base_rate) values (:'ho', :'hana1', 'Library', 30) returning id as lib \gset
+insert into public.rate_rules (job_id, kind, multiplier) values (:'lib', 'sunday', 2);
+insert into public.work_entries (household_id, member_id, job_id, starts_at, ends_at)
+values (:'ho', :'hana1', :'lib', '2026-12-20 09:00+11', '2026-12-20 12:00+11');
+insert into public.health_settings (member_id, household_id, bedtime) values (:'hana1', :'ho', '21:15');
+insert into public.workouts (member_id, household_id, title, starts_at, ends_at)
+values (:'hana1', :'ho', 'Walk', '2026-12-20 07:00+11', '2026-12-20 07:30+11');
+insert into public.energy_checks (member_id, household_id, on_date, level) values (:'hana1', :'ho', '2026-12-20', 'high');
+insert into public.habit_checks (member_id, household_id, on_date, habit) values (:'hana1', :'ho', '2026-12-20', 'water');
+
+-- Nobody leaves a household they aren't in.
+do $$ begin
+  begin
+    perform public.leave_household(current_setting('test.hf')::uuid);
+    raise exception 'expected leaving someone else''s household to be refused';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- The last adult leaves: the household goes, and only her own things are kept.
+select public.leave_household(:'ho');
+do $$ begin
+  assert (select count(*) from public.members where archived_at is null) = 0, 'Hana is in no household';
+  assert (select left_by_choice from public.members) = true, 'the app can tell she left by choice';
+  assert (select count(*) from public.account_deletion_preview()) = 0, 'the kept place is not shown as a household';
+end $$;
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.members where name = 'Fluffy'), 'the rest of the household is deleted';
+  assert (select count(*) from public.work_entries w join public.jobs j on j.id = w.job_id
+           where j.name = 'Library' and w.member_id = j.member_id) = 1, 'her work is kept';
+end $$;
+set role authenticated;
+
+-- She joins the family, and her things come along.
+select public.join_household(:'hanacode', 'Hana');
+do $$ begin
+  assert (select count(*) from public.members) = 1 and (select household_id from public.members) = current_setting('test.hf')::uuid,
+    'she is only in the family household, and the empty place is gone';
+  assert (select j.household_id = m.household_id from public.jobs j join public.members m on m.id = j.member_id), 'her job came along';
+  assert (select w.member_id = m.id from public.work_entries w, public.members m), 'her work log came along';
+  assert (select count(*) from public.rate_rules) = 1, 'her pay rates came along';
+  assert (select bedtime from public.health_settings) = '21:15', 'My Health came along';
+  assert (select count(*) from public.workouts) = 1 and (select count(*) from public.energy_checks) = 1
+     and (select count(*) from public.habit_checks) = 1, 'her workouts and checks came along';
+end $$;
+
+-- Own only: she sees plans for the whole household, not ones for others, and names of people she shares plans with.
+select id as hana from public.members where user_id = 'a7100000-0000-4000-8000-000000000002' \gset
+select set_config('test.hana', :'hana', false);
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000001', false);
+select id as gil from public.members where user_id = 'a7100000-0000-4000-8000-000000000001' \gset
+insert into public.members (household_id, name, kind) values (:'hf', 'Joy', 'kid') returning id as joy \gset
+insert into public.members (household_id, name, kind) values (:'hf', 'Max', 'kid') returning id as max \gset
+insert into public.events (household_id, title, starts_at, member_ids) values
+  (:'hf', 'Family dinner', now(), '{}'), (:'hf', 'Gil''s dentist', now(), array[:'gil']::uuid[]);
+insert into public.activities (household_id, member_id, title, starts_at, helper_member_id) values (:'hf', :'joy', 'Swimming', now(), :'hana');
+insert into public.activities (household_id, member_id, title, starts_at) values (:'hf', :'max', 'Chess', now());
+select public.save_routine(:'hf', null, :'joy', 'Morning', '{1}',
+  jsonb_build_array(jsonb_build_object('title', 'Shoes', 'helper_member_id', :'hana'), jsonb_build_object('title', 'Teeth'))) as morning \gset
+select set_config('test.morning', :'morning', false);
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000002', false);
+do $$ begin
+  assert (select array_agg(title) from public.events) = array['Family dinner'], 'own access sees whole-household events, not other people''s';
+  assert (select count(*) from public.routines) = 1 and (select array_agg(title) from public.routine_items) = array['Shoes'],
+    'a helper sees the routine with only the step they help with';
+  assert (select array_agg(name order by name) from public.people_on_my_plans(current_setting('test.hf')::uuid)) = array['Hana', 'Joy'],
+    'she gets the names on her own plans, not Max or Gil';
+  assert (select count(*) from public.members) = 1, 'and still not their details';
+end $$;
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000003', false);
+do $$ begin
+  assert (select count(*) from public.people_on_my_plans(current_setting('test.hf')::uuid)) = 0, 'a stranger gets no names';
+end $$;
+
+-- Saving a routine keeps the ticks of the steps that stay, and never saves over someone else's change.
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000001', false);
+insert into public.routine_checks (household_id, routine_item_id, on_date, done_by)
+select household_id, id, '2026-12-24', :'gil' from public.routine_items where routine_id = :'morning';
+do $$
+declare
+  rid uuid := current_setting('test.morning')::uuid;
+  hid uuid := current_setting('test.hf')::uuid;
+  joy uuid := (select id from public.members where name = 'Joy');
+  shoes uuid := (select id from public.routine_items where title = 'Shoes');
+  seen timestamptz := (select updated_at from public.routines where id = rid);
+  steps jsonb := jsonb_build_array(jsonb_build_object('title', 'Hat'), jsonb_build_object('id', shoes, 'title', 'Shoes on', 'at_time', '07:30'));
+begin
+  assert public.save_routine(hid, rid, joy, 'Morning', '{1}', steps, seen - interval '1 second') is null, 'an older copy is not saved';
+  assert (select count(*) from public.routine_items where title = 'Teeth') = 1, 'and changes nothing';
+  assert public.save_routine(hid, rid, joy, 'Morning', '{1}', steps, seen) = rid, 'the current copy is saved';
+  assert (select array_agg(title order by sort_order) from public.routine_items where routine_id = rid) = array['Hat', 'Shoes on'], 'with its steps in order';
+  assert (select array_agg(routine_item_id) from public.routine_checks) = array[shoes], 'the step that stayed is still ticked';
+end $$;
+
+-- Hana is removed and later Gil, now the last adult, leaves: her work is still kept, and so is his.
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000001', false);
+insert into public.jobs (household_id, member_id, name) values (:'hf', :'gil', 'Bakery');
+update public.members set archived_at = now() where id = :'hana';
+select public.leave_household(:'hf');
+reset role;
+do $$ begin
+  assert (select count(*) from public.jobs where name in ('Bakery', 'Library')) = 2, 'both jobs outlive the household';
+  assert not exists (select 1 from public.households where id = current_setting('test.hf')::uuid), 'which is gone';
+  assert (select m.user_id from public.jobs j join public.members m on m.id = j.member_id where j.name = 'Library')
+         = 'a7100000-0000-4000-8000-000000000002', 'and still belong to their owners';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000002', false);
+do $$ begin
+  assert (select left_by_choice from public.members) = false, 'someone who was removed is still told so';
+end $$;
+
+-- With another adult there, the household stays: the leaver's role passes on, and coming back works.
+select public.create_household('Second try', 'Hana') as hs2 \gset
+insert into public.household_invites (household_id, access) values (:'hs2', 'family') returning code as ivocode \gset
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000003', false);
+select public.join_household(:'ivocode', 'Ivo');
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000002', false);
+select public.leave_household(:'hs2');
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000003', false);
+do $$ begin
+  assert (select primary_user_id from public.households) = 'a7100000-0000-4000-8000-000000000003', 'Ivo takes over';
+  assert (select can_people from public.members where name = 'Ivo') = 'edit', 'with full access';
+end $$;
+insert into public.household_invites (household_id, access) values (:'hs2', 'family') returning code as backcode \gset
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000002', false);
+select public.join_household(:'backcode', 'Hana');
+do $$ begin
+  assert (select not left_by_choice and archived_at is null from public.members where name = 'Hana'), 'coming back clears that she left';
+  assert (select name from public.jobs) = 'Library', 'and her job is there again';
+end $$;
+
+-- Deleting an account still deletes everything of the person's, kept places included.
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000001', false);
+select public.delete_my_account();
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000002', false);
+select public.delete_my_account();
+reset role;
+do $$ begin
+  assert not exists (select 1 from public.members where user_id in ('a7100000-0000-4000-8000-000000000001', 'a7100000-0000-4000-8000-000000000002')),
+    'no places are left behind';
+  assert not exists (select 1 from public.jobs where name in ('Bakery', 'Library')), 'and no jobs';
+  assert not exists (select 1 from public.households where name = 'Family'), 'and no empty households';
 end $$;
 
 -- Every table has row-level security, and signed-out visitors have no rights.

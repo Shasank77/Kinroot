@@ -1,5 +1,5 @@
 /** What people type into the workout form, and how it becomes a workout. */
-import { parseDate, toDateText } from './eventInput';
+import { nextStart, parseDate, toDateText } from './eventInput';
 import { workoutMinutes, type Workout, type WorkoutInput } from './health';
 import { formatTime, parseTime } from './time';
 
@@ -15,8 +15,9 @@ export type WorkoutDraftErrors = Partial<Record<'title' | 'date' | 'startTime' |
 
 export const WORKOUT_IDEAS = ['Walk', 'Run', 'Strength', 'Stretch', 'Yoga', 'Swim', 'Bike'];
 
-export function newWorkoutDraft(day: Date): WorkoutDraft {
-  return { title: '', date: toDateText(day), startTime: '7:00 am', minutes: '30', done: false };
+export function newWorkoutDraft(now: Date): WorkoutDraft {
+  const start = nextStart(now, 7, now);
+  return { title: '', date: toDateText(start), startTime: formatTime(`${start.getHours()}:00`), minutes: '30', done: false };
 }
 
 export function workoutToDraft(workout: Workout): WorkoutDraft {

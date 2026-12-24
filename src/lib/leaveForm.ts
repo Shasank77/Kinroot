@@ -27,11 +27,15 @@ export function leaveQueuedForm() {
   showNotice("You're offline. This will save when you're back online, as long as Kinroot stays open.");
 }
 
-/** Asks before leaving a form when its values differ from the ones it opened with. Also covers closing the browser tab. */
-export function useUnsavedGuard(values: unknown) {
+/**
+ * Asks before leaving a form when its values differ from the ones it opened with, or from `saved` when
+ * those can change while it's open. Also covers closing the browser tab.
+ */
+export function useUnsavedGuard(values: unknown, saved?: unknown) {
   const navigation = useNavigation();
   const now = JSON.stringify(values);
-  const [opened] = useState(now);
+  const [first] = useState(now);
+  const opened = saved === undefined ? first : JSON.stringify(saved);
   const [leaving, setLeaving] = useState<{ leave: Leave } | null>(null);
   const asks = now !== opened && !leaving;
 

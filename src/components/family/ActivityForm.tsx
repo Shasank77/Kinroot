@@ -1,12 +1,14 @@
 import { useState } from 'react';
 
 import { TimeRangeFields } from '@/components/calendar/TimeRangeFields';
-import { PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
+import { NO_REMINDER_EDITS, PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
 import { Button, Card, ChoiceChips, DateField, ErrorText, MemberChips, TextField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { validateActivityDraft, type ActivityDraft, type ActivityDraftErrors } from '@/domain/activityInput';
 import type { RepeatChoice } from '@/domain/eventInput';
-import type { ReminderSetting } from '@/domain/reminders';
+import type { FormSource } from '@/domain/editing';
+import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
+import { useDraft } from '@/lib/draft';
 import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
@@ -15,28 +17,33 @@ interface ActivityFormProps {
   /** True when making a new one. */
   isNew?: boolean;
   initial: ActivityDraft;
+  /** When the plan was last changed, for one that exists. */
+  version?: string;
+  /** The plan itself, for the person's own reminder. Leave out for a new one. */
+  target?: ReminderTarget;
   members: Member[];
   /** What was chosen before, for everyone on it. */
   savedReminder?: ReminderSetting | null;
   submitLabel: string;
   busy?: boolean;
   serverError?: string;
-  onSubmit(draft: ActivityDraft, reminder: PlanReminderChoice): void;
+  onSubmit(draft: ActivityDraft, reminder: PlanReminderChoice, source: FormSource<ActivityDraft>): void;
 }
 
-export function ActivityForm({ isNew, initial, savedReminder, members, submitLabel, busy, serverError, onSubmit }: ActivityFormProps) {
+export function ActivityForm({ isNew, initial, version, target, savedReminder, members, submitLabel, busy, serverError, onSubmit }: ActivityFormProps) {
   const theme = useTheme();
-  const [draft, setDraft] = useState<ActivityDraft>(initial);
-  useUnsavedGuard(draft);
+  const { draft, setDraft, source } = useDraft<ActivityDraft>(initial, version);
   const revealError = useRevealError();
   const [errors, setErrors] = useState<ActivityDraftErrors>({});
   const update = (patch: Partial<ActivityDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const reminder = usePlanReminder({
     isNew,
+    target,
     saved: savedReminder,
     repeats: draft.repeat !== 'none',
     mine: (meId) => draft.memberId === meId || draft.helperMemberId === meId,
   });
+  useUnsavedGuard([draft, reminder.edits], [source.values, NO_REMINDER_EDITS]);
   const helpers = members.filter((m) => (m.kind === 'adult' || m.kind === 'teen') && m.id !== draft.memberId);
 
   return (
@@ -85,7 +92,7 @@ export function ActivityForm({ isNew, initial, savedReminder, members, submitLab
           const found = validateActivityDraft(draft);
           setErrors(found);
           const reminderOk = reminder.check();
-          if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take());
+          if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(), source);
           else revealError();
         }}
       />

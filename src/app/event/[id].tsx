@@ -5,11 +5,13 @@ import { EventForm } from '@/components/calendar/EventForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteEvent, useEvent, useMembers, useMyHousehold, useSaveEvent } from '@/data/hooks';
-import { draftToEvent, eventToDraft } from '@/domain/eventInput';
+import { changedParts } from '@/domain/editing';
+import { draftToEvent, EVENT_PARTS, eventToDraft } from '@/domain/eventInput';
 import { describeRule, parseRule } from '@/domain/recurrence';
 import { eventStart, formatClock, isMine } from '@/domain/timeline';
 import { confirm } from '@/lib/confirm';
 import { finishForm } from '@/lib/leaveForm';
+import { saveEdit } from '@/lib/saveEdit';
 import { useTheme } from '@/theme';
 
 export default function EditEventScreen() {
@@ -32,17 +34,6 @@ export default function EditEventScreen() {
   const value = event.data;
   const start = eventStart(value);
 
-  const myReminder = value.allDay ? null : (
-    <ReminderCard
-      target={{ eventId: value.id }}
-      plan={{
-        reminder: value.reminder,
-        repeats: !!value.repeatRule,
-        mine: (meId) => isMine({ kind: 'event', memberIds: value.memberIds }, meId),
-      }}
-    />
-  );
-
   // The database holds the same rule.
   if (!can(me, 'calendar', 'edit')) {
     return (
@@ -56,7 +47,16 @@ export default function EditEventScreen() {
           </AppText>
           <AppText muted>{describeRule(parseRule(value.repeatRule))}</AppText>
         </Card>
-        {myReminder}
+        {value.allDay ? null : (
+          <ReminderCard
+            target={{ eventId: value.id }}
+            plan={{
+              reminder: value.reminder,
+              repeats: !!value.repeatRule,
+              mine: (meId) => isMine({ kind: 'event', memberIds: value.memberIds }, meId),
+            }}
+          />
+        )}
       </Screen>
     );
   }
@@ -72,13 +72,25 @@ export default function EditEventScreen() {
       <EventForm
         savedReminder={value.reminder}
         initial={eventToDraft(value)}
+        version={value.updatedAt}
+        target={{ eventId: value.id }}
         members={members}
         submitLabel="Save"
         busy={update.isPending}
         serverError={errorText(update.error)}
-        onSubmit={(draft, reminder) => update.mutate({ id: value.id, input: { ...draftToEvent(draft), reminder: reminder.shared } }, { onSuccess: () => finishForm(`${draft.title.trim()} saved`) })}
+        onSubmit={(draft, reminder, source) =>
+          saveEdit(
+            update,
+            {
+              id: value.id,
+              input: { ...draftToEvent(draft), reminder: reminder.shared },
+              myReminder: reminder.mine,
+              from: { version: source.version, changes: (latest) => changedParts(source.values, eventToDraft(latest), EVENT_PARTS) },
+            },
+            () => finishForm(`${draft.title.trim()} saved`),
+          )
+        }
       />
-      {myReminder}
       <Card style={{ gap: theme.spacing.sm }}>
         {remove.error ? (
           <ErrorText>

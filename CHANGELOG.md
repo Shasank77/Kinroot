@@ -12,6 +12,12 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Security review before release: unused invites stop working when the person who made them is removed or their permissions change, the server alone picks invite codes (stronger ones) and their 7 days, and 10 wrong codes a day is the limit. Someone who was removed can't edit their old details, and their work times leave the timeline. Nobody else can delete a signed-in person's jobs and pay. The jobs limit also applies when an archived job is brought back. Signed-out visitors have no rights on any table. Android no longer copies the app's saved data to Google's backup, and signing out works offline (24 Dec 2026).
 
 ### Fixed
+- Editing a routine keeps today's ticks on the steps that stay (24 Dec 2026).
+- Jobs, pay and work logs stay with their owner when a household is deleted, also for someone who was removed from it (24 Dec 2026).
+- With Own items access, people see events for the whole household, the routine steps they help with, and the names of the people on their plans instead of "Someone" (24 Dec 2026).
+- Changing an event's kind from Birthday to something else takes off all day and yearly again (24 Dec 2026).
+- New events and workouts start at the next full hour when their usual time has gone by today (24 Dec 2026).
+- Pages for adding something say so when you don't have access, instead of failing when you save (24 Dec 2026).
 - Archiving a job keeps the name and pay of work already logged for it, instead of showing "Archived job" and $0 (24 Dec 2026).
 - A double tap on a slow phone no longer saves twice, "Add someone" always suggests a free colour, and names stop at the longest length that can be saved (24 Dec 2026).
 - Something deleted or unticked on one phone now disappears on the family's other phones straight away, and plans load again when the connection comes back (24 Dec 2026).
@@ -58,6 +64,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- When two people edit the same plan, the second is told what changed and asked before replacing it. It used to replace it without a word (24 Dec 2026).
+- Sign out covers only the device you're using. "Sign out on every device" is a separate button (24 Dec 2026).
+- Your own reminder is part of an event, activity or task's form, so one Save covers the page (24 Dec 2026).
 - An invitation message has the web address and the steps for an iPhone, and you see it before you share it (24 Dec 2026).
 - In an iPhone's browser, the first page says to add Kinroot to the Home Screen before signing in (24 Dec 2026).
 - The quick tour sits above the page instead of over it, so it covers nothing it describes. On the web, Escape closes it (24 Dec 2026).
@@ -73,6 +82,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Leave household, under Me, to join or start another one. Your jobs, pay and My Health come with you (24 Dec 2026).
 - Help page, opened from Me and the welcome page: answers to common questions, a contact form that opens your email app with the message filled in, and a button to take the quick tour (24 Dec 2026).
 - Quick tour after someone sets up or joins a household: a card on each tab says what it is for. People can skip it, and take it again from Help (24 Dec 2026).
 - "Get started" list on Today: add your family, your job and next shift, your first event, and turn on the morning brief. Each step can be skipped, and the list goes away once nothing is left (24 Dec 2026).

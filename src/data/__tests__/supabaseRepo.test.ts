@@ -1,6 +1,7 @@
 import { AuthRetryableFetchError, AuthSessionMissingError } from '@supabase/supabase-js';
 
 import { createSupabaseRepo, friendly, toMember, toRateRule } from '../supabaseRepo';
+import { ChangedError } from '../types';
 
 describe('supabase mapping', () => {
   it('maps a database row to a member', () => {
@@ -165,5 +166,48 @@ describe('loading the household', () => {
 
   it('is null when nobody is signed in', async () => {
     await expect(withAuthError(new AuthSessionMissingError()).myHousehold()).resolves.toBeNull();
+  });
+});
+
+describe('saving a change to an event', () => {
+  const row = { id: 'e1', household_id: 'h', title: 'Now', type: 'event', starts_at: 'x', ends_at: null, all_day: false, repeat_rule: null, member_ids: [], remind_days_before: 0, remind: null, remind_minutes: null };
+  const input = { title: 'Mine', type: 'event', startsAt: 'x', endsAt: null, allDay: false, repeatRule: null, memberIds: [], remindDaysBefore: 0 } as const;
+
+  /** An events table with one row last changed at `version`, or none. */
+  function repoWith(version: string | null) {
+    const from = () => {
+      let updating = false;
+      let matches = version !== null;
+      const query = {
+        update: () => ((updating = true), query),
+        select: () => query,
+        eq: (column: string, value: string) => {
+          if (column === 'updated_at' && value !== version) matches = false;
+          return query;
+        },
+        maybeSingle: async () => ({ data: matches ? { ...row, title: updating ? 'Mine' : 'Now', updated_at: version } : null, error: null }),
+      };
+      return query;
+    };
+    return createSupabaseRepo({ from } as never);
+  }
+  const update = (repo: ReturnType<typeof repoWith>, seen?: string) => repo.updateEvent('e1', { ...input, memberIds: [] }, seen);
+
+  it('saves when nobody changed it since', async () => {
+    await expect(update(repoWith('v1'), 'v1')).resolves.toMatchObject({ title: 'Mine' });
+  });
+
+  it('stops, with what is saved now, when someone did', async () => {
+    const error = await update(repoWith('v2'), 'v1').catch((e) => e);
+    expect(error).toBeInstanceOf(ChangedError);
+    expect(error.latest).toMatchObject({ title: 'Now', updatedAt: 'v2' });
+  });
+
+  it('replaces their change when the person chose to', async () => {
+    await expect(update(repoWith('v2'))).resolves.toMatchObject({ title: 'Mine' });
+  });
+
+  it('says when it was deleted', async () => {
+    await expect(update(repoWith(null), 'v1')).rejects.toThrow('deleted');
   });
 });

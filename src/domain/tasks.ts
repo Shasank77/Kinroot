@@ -19,6 +19,8 @@ export interface FamilyTask {
   doneBy: string | null;
   /** Where everyone on it starts with reminders. Empty follows the usual rule (sharedReminder). */
   reminder?: ReminderSetting | null;
+  /** When it was last changed, as the server wrote it. */
+  updatedAt?: string;
 }
 
 export type TaskInput = Pick<FamilyTask, 'title' | 'notes' | 'dueOn' | 'dueTime' | 'memberIds' | 'reminder'>;
@@ -128,6 +130,16 @@ export interface TaskDraft {
   time: string; // as typed, or empty
   memberIds: string[];
 }
+
+/** What each part of the form is called when someone else changed it. */
+export const TASK_PARTS: Record<keyof TaskDraft, string> = {
+  title: 'task',
+  notes: 'notes',
+  due: 'date',
+  date: 'date',
+  time: 'time',
+  memberIds: 'people',
+};
 
 export type TaskDraftErrors = Partial<Record<'title' | 'date' | 'time' | 'memberIds', string>>;
 

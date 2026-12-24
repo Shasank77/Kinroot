@@ -12,17 +12,17 @@ import { supabase } from '@/lib/supabase';
 const TABLES: { table: string; keys: string[] }[] = [
   { table: 'shopping_items', keys: ['shopping'] },
   { table: 'routine_checks', keys: ['checks'] },
-  { table: 'routine_items', keys: ['routines'] },
-  { table: 'routines', keys: ['routines'] },
-  { table: 'tasks', keys: ['tasks'] },
+  { table: 'routine_items', keys: ['routines', 'people'] },
+  { table: 'routines', keys: ['routines', 'people'] },
+  { table: 'tasks', keys: ['tasks', 'people'] },
   { table: 'notifications', keys: ['notices'] },
-  { table: 'events', keys: ['events', 'event'] },
-  { table: 'activities', keys: ['activities'] },
+  { table: 'events', keys: ['events', 'event', 'people'] },
+  { table: 'activities', keys: ['activities', 'people'] },
   { table: 'activity_reminders', keys: ['reminders'] },
   // Permissions live on the member, so what this person may see can change with it.
   {
     table: 'members',
-    keys: ['members', 'my-household', 'events', 'event', 'activities', 'routines', 'checks', 'tasks', 'shopping', 'busy', 'invites'],
+    keys: ['members', 'my-household', 'events', 'event', 'activities', 'routines', 'checks', 'tasks', 'shopping', 'busy', 'invites', 'people'],
   },
   { table: 'challenges', keys: ['challenges'] },
   { table: 'challenge_minutes', keys: ['challenges'] },

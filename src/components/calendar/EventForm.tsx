@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
 import { TimeRangeFields } from '@/components/calendar/TimeRangeFields';
-import { PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
+import { NO_REMINDER_EDITS, PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, MemberChips, TextField } from '@/components/ui';
-import { validateEventDraft, type EventDraft, type EventDraftErrors, type RepeatChoice } from '@/domain/eventInput';
-import type { ReminderSetting } from '@/domain/reminders';
+import { validateEventDraft, withType, type EventDraft, type EventDraftErrors, type RepeatChoice } from '@/domain/eventInput';
+import type { FormSource } from '@/domain/editing';
+import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
 import { isMine, type EventType } from '@/domain/timeline';
+import { useDraft } from '@/lib/draft';
 import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
@@ -15,13 +17,17 @@ interface EventFormProps {
   /** True when making a new one. */
   isNew?: boolean;
   initial: EventDraft;
+  /** When the plan was last changed, for one that exists. */
+  version?: string;
+  /** The plan itself, for the person's own reminder. Leave out for a new one. */
+  target?: ReminderTarget;
   members: { id: string; name: string; colour: string }[];
   /** What was chosen before, for everyone on it. */
   savedReminder?: ReminderSetting | null;
   submitLabel: string;
   busy?: boolean;
   serverError?: string;
-  onSubmit(draft: EventDraft, reminder: PlanReminderChoice): void;
+  onSubmit(draft: EventDraft, reminder: PlanReminderChoice, source: FormSource<EventDraft>): void;
 }
 
 const TYPES: { value: EventType; label: string }[] = [
@@ -39,19 +45,22 @@ const REPEATS: { value: RepeatChoice; label: string }[] = [
   { value: 'yearly', label: 'Yearly' },
 ];
 
-export function EventForm({ isNew, initial, savedReminder, members, submitLabel, busy, serverError, onSubmit }: EventFormProps) {
+export function EventForm({ isNew, initial, version, target, savedReminder, members, submitLabel, busy, serverError, onSubmit }: EventFormProps) {
   const theme = useTheme();
-  const [draft, setDraft] = useState<EventDraft>(initial);
-  useUnsavedGuard(draft);
+  const { draft, setDraft, source } = useDraft<EventDraft>(initial, version);
+  /** What the form said before Birthday was picked, to go back to. */
+  const [beforeBirthday, setBeforeBirthday] = useState<EventDraft>();
   const revealError = useRevealError();
   const [errors, setErrors] = useState<EventDraftErrors>({});
   const update = (patch: Partial<EventDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const reminder = usePlanReminder({
     isNew,
+    target,
     saved: savedReminder,
     repeats: draft.repeat !== 'none',
     mine: (meId) => isMine({ kind: 'event', memberIds: draft.memberIds }, meId),
   });
+  useUnsavedGuard([draft, reminder.edits], [source.values, NO_REMINDER_EDITS]);
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
@@ -59,9 +68,10 @@ export function EventForm({ isNew, initial, savedReminder, members, submitLabel,
       <ChoiceChips
         label="Kind"
         value={draft.type}
-        onChange={(type) =>
-          update(type === 'birthday' ? { type, allDay: true, repeat: 'yearly', remindDaysBefore: 7 } : { type })
-        }
+        onChange={(type) => {
+          if (type === 'birthday' && draft.type !== 'birthday') setBeforeBirthday(draft);
+          setDraft((d) => withType(d, type, beforeBirthday));
+        }}
         options={TYPES}
       />
       <DateField
@@ -84,7 +94,7 @@ export function EventForm({ isNew, initial, savedReminder, members, submitLabel,
       )}
       <ChoiceChips label="Repeats" value={draft.repeat} onChange={(repeat) => update({ repeat })} options={REPEATS} />
       <MemberChips
-        label="Who is it for?"
+        label="Who is it for? Pick nobody for the whole household."
         members={members}
         selected={draft.memberIds}
         onChange={(memberIds) => update({ memberIds })}
@@ -118,7 +128,7 @@ export function EventForm({ isNew, initial, savedReminder, members, submitLabel,
           const found = validateEventDraft(draft);
           setErrors(found);
           const reminderOk = draft.allDay || reminder.check();
-          if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(!draft.allDay));
+          if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(!draft.allDay), source);
           else revealError();
         }}
       />

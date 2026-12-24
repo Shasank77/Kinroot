@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
+import { NeedsAccess } from '@/components/NoAccess';
 import { RoutineForm } from '@/components/family/RoutineForm';
 import { Screen } from '@/components/ui';
 import { errorText, useMembers, useSaveRoutine } from '@/data/hooks';
@@ -7,6 +8,14 @@ import { toRoutineInput } from '@/domain/family';
 import { finishForm } from '@/lib/leaveForm';
 
 export default function NewRoutineScreen() {
+  return (
+    <NeedsAccess area="routines" to="add routines">
+      <NewRoutineForm />
+    </NeedsAccess>
+  );
+}
+
+function NewRoutineForm() {
   const { memberId } = useLocalSearchParams<{ memberId?: string }>();
   const members = useMembers().data ?? [];
   const save = useSaveRoutine();

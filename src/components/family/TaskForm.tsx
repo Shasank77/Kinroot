@@ -1,10 +1,12 @@
 import { useState } from 'react';
 
-import { PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
+import { NO_REMINDER_EDITS, PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
-import type { ReminderSetting } from '@/domain/reminders';
+import type { FormSource } from '@/domain/editing';
+import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
 import { assignableMembers, noSignInNote, validateTaskDraft, type DueChoice, type TaskDraft, type TaskDraftErrors } from '@/domain/tasks';
+import { useDraft } from '@/lib/draft';
 import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
@@ -13,6 +15,10 @@ interface TaskFormProps {
   /** True when making a new one. */
   isNew?: boolean;
   initial: TaskDraft;
+  /** When the plan was last changed, for one that exists. */
+  version?: string;
+  /** The plan itself, for the person's own reminder. Leave out for a new one. */
+  target?: ReminderTarget;
   members: Member[];
   /** False when the task can only be for the person making it. */
   canAssign: boolean;
@@ -21,22 +27,23 @@ interface TaskFormProps {
   submitLabel: string;
   busy?: boolean;
   serverError?: string;
-  onSubmit(draft: TaskDraft, reminder: PlanReminderChoice): void;
+  onSubmit(draft: TaskDraft, reminder: PlanReminderChoice, source: FormSource<TaskDraft>): void;
 }
 
-export function TaskForm({ isNew, initial, savedReminder, members, canAssign, submitLabel, busy, serverError, onSubmit }: TaskFormProps) {
+export function TaskForm({ isNew, initial, version, target, savedReminder, members, canAssign, submitLabel, busy, serverError, onSubmit }: TaskFormProps) {
   const theme = useTheme();
-  const [draft, setDraft] = useState<TaskDraft>(initial);
-  useUnsavedGuard(draft);
+  const { draft, setDraft, source } = useDraft<TaskDraft>(initial, version);
   const revealError = useRevealError();
   const [errors, setErrors] = useState<TaskDraftErrors>({});
   const update = (patch: Partial<TaskDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const reminder = usePlanReminder({
     isNew,
+    target,
     saved: savedReminder,
     repeats: false,
     mine: (meId) => draft.memberIds.includes(meId),
   });
+  useUnsavedGuard([draft, reminder.edits], [source.values, NO_REMINDER_EDITS]);
   const hasTime = draft.due !== 'any' && !!draft.time.trim();
   const note = noSignInNote(members, draft.memberIds);
 
@@ -97,7 +104,7 @@ export function TaskForm({ isNew, initial, savedReminder, members, canAssign, su
           const found = validateTaskDraft(draft);
           setErrors(found);
           const reminderOk = !hasTime || reminder.check();
-          if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(hasTime));
+          if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(hasTime), source);
           else revealError();
         }}
       />
