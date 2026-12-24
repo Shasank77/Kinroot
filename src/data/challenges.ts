@@ -1,5 +1,5 @@
 /** Family challenges: shared with the whole household. */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type MutationMeta } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
@@ -7,6 +7,7 @@ import { autoMinutes, FINISHED_DAYS, type ChallengeInput } from '@/domain/challe
 import { toDateText } from '@/domain/eventInput';
 import { workoutMinutes } from '@/domain/health';
 import { addDays, startOfDay } from '@/domain/recurrence';
+import { FROM_FORM } from '@/lib/offlineSaves';
 import { useNow, useToday } from '@/lib/useNow';
 
 import { useHealthSettings, usePhoneHealthChoices, usePhoneHealthDay, useWorkouts } from './health';
@@ -24,24 +25,26 @@ export function useChallenges() {
   });
 }
 
-function useChallengeChange<T>(change: (repo: ReturnType<typeof useRepo>, mine: { householdId: string; meId: string }, input: T) => Promise<void>) {
+function useChallengeChange<T>(change: (repo: ReturnType<typeof useRepo>, mine: { householdId: string; meId: string }, input: T) => Promise<void>, meta?: MutationMeta) {
   const repo = useRepo();
   const mine = useMyHousehold().data;
   const client = useQueryClient();
   return useMutation({
+    meta,
     mutationFn: (input: T) => change(repo, { householdId: mine!.household.id, meId: mine!.me.id }, input),
     onSuccess: () => client.invalidateQueries({ queryKey: ['challenges'] }),
   });
 }
 
 export function useSaveChallenge() {
-  return useChallengeChange((repo, mine, { id, input }: { id?: string; input: ChallengeInput }) =>
-    repo.saveChallenge(mine.householdId, mine.meId, id ?? null, input),
+  return useChallengeChange(
+    (repo, mine, { id, input }: { id?: string; input: ChallengeInput }) => repo.saveChallenge(mine.householdId, mine.meId, id ?? null, input),
+    FROM_FORM,
   );
 }
 
 export function useDeleteChallenge() {
-  return useChallengeChange((repo, _mine, id: string) => repo.deleteChallenge(id));
+  return useChallengeChange((repo, _mine, id: string) => repo.deleteChallenge(id), FROM_FORM);
 }
 
 export function useAddChallengeMinutes() {

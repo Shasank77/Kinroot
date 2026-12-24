@@ -7,7 +7,7 @@ import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteEvent, useEvent, useMembers, useMyHousehold, useSaveEvent } from '@/data/hooks';
 import { draftToEvent, eventToDraft } from '@/domain/eventInput';
 import { describeRule, parseRule } from '@/domain/recurrence';
-import { formatClock, isMine } from '@/domain/timeline';
+import { eventStart, formatClock, isMine } from '@/domain/timeline';
 import { confirm } from '@/lib/confirm';
 import { finishForm } from '@/lib/leaveForm';
 import { useTheme } from '@/theme';
@@ -30,7 +30,7 @@ export default function EditEventScreen() {
   }
 
   const value = event.data;
-  const start = new Date(value.startsAt);
+  const start = eventStart(value);
 
   const myReminder = value.allDay ? null : (
     <ReminderCard

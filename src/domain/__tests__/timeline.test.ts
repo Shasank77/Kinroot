@@ -1,4 +1,4 @@
-import { buildTimeline, filterByMember, formatClock, formatDayLabel, formatDayRange, formatLongDate, groupByDay, type CalendarEvent } from '../timeline';
+import { buildTimeline, filterByMember, formatClock, eventStart, formatDayLabel, formatDayRange, formatLongDate, groupByDay, timeOnDay, type CalendarEvent } from '../timeline';
 
 const d = (y: number, m: number, day: number, h = 0, min = 0) => new Date(y, m - 1, day, h, min);
 const iso = (date: Date) => date.toISOString();
@@ -116,4 +116,46 @@ test('dates for the week title and the date fields', () => {
   expect(formatDayRange(new Date(2026, 11, 21), new Date(2026, 11, 27))).toBe('21 to 27 Dec');
   expect(formatDayRange(new Date(2026, 11, 28), new Date(2027, 0, 3))).toBe('28 Dec to 3 Jan');
   expect(formatLongDate(new Date(2026, 11, 24))).toBe('Thu 24 Dec 2026');
+});
+
+describe('all-day events', () => {
+  it('keep their date in every time zone, whichever way they were saved', () => {
+    const day = d(2026, 12, 26);
+    // Saved as midnight UTC, and as midnight in Auckland, Sydney, Kathmandu, New York and Honolulu.
+    for (const startsAt of [
+      '2026-12-26T00:00:00Z',
+      '2026-12-25T11:00:00Z',
+      '2026-12-25T13:00:00Z',
+      '2026-12-25T18:15:00Z',
+      '2026-12-26T05:00:00Z',
+      '2026-12-26T10:00:00Z',
+    ]) {
+      expect(eventStart({ startsAt, allDay: true })).toEqual(day);
+    }
+  });
+
+  it('leave the start of timed events alone', () => {
+    expect(eventStart({ startsAt: '2026-12-25T13:00:00Z', allDay: false })).toEqual(new Date('2026-12-25T13:00:00Z'));
+  });
+});
+
+describe('timeOnDay', () => {
+  const camp = { start: d(2026, 12, 31, 18), end: d(2027, 1, 1, 9), allDay: false };
+
+  it('shows when an overnight plan ends on its second day', () => {
+    expect(timeOnDay(camp, d(2026, 12, 31))).toEqual({ time: '6:00 pm', detail: 'until 9:00 am Fri' });
+    expect(timeOnDay(camp, d(2027, 1, 1))).toEqual({ time: 'Until 9:00 am', detail: 'since 6:00 pm Thu' });
+  });
+
+  it('shows a day in the middle as all day', () => {
+    expect(timeOnDay({ ...camp, end: d(2027, 1, 2, 9) }, d(2027, 1, 1))).toEqual({ time: 'All day', detail: 'since 6:00 pm Thu' });
+  });
+
+  it('keeps plans within the day as they were', () => {
+    expect(timeOnDay({ start: d(2026, 12, 31, 9), end: d(2026, 12, 31, 10), allDay: false }, d(2026, 12, 31))).toEqual({
+      time: '9:00 am',
+      detail: 'until 10:00 am',
+    });
+    expect(timeOnDay({ start: d(2026, 12, 31, 20), end: d(2027, 1, 1), allDay: false }, d(2026, 12, 31)).detail).toBe('until 12:00 am');
+  });
 });

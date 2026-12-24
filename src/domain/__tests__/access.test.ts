@@ -86,10 +86,14 @@ describe('access', () => {
 });
 
 describe('visibleTabs', () => {
-  const person = (overrides: Partial<Permissions> = {}) => ({ permissions: { ...ACCESS_PRESETS.own, ...overrides } });
+  const person = (overrides: Partial<Permissions> = {}) => ({ kind: 'adult' as const, permissions: { ...ACCESS_PRESETS.own, ...overrides } });
 
   it('shows Health to everyone, because challenges are for the whole household', () => {
     expect([...visibleTabs(person(), false)]).toEqual(['index', 'work', 'family', 'health', 'me']);
+  });
+
+  it('hides Work for teens, because tracking work is for adults', () => {
+    expect(visibleTabs({ ...person(), kind: 'teen' }, false).has('work')).toBe(false);
   });
 
   it('hides Work for someone given no work times', () => {

@@ -1,6 +1,6 @@
 import { JobForm } from '@/components/work/JobForm';
 import { Screen } from '@/components/ui';
-import { errorText, useJobs, useMoney, useSaveJob } from '@/data/hooks';
+import { errorText, useJobs, useMoney, useMyHousehold, useSaveJob } from '@/data/hooks';
 import { nextFreeColour } from '@/domain/memberInput';
 import { EMPTY_RATES, jobDraftToInput, newJobDraft, ratesToRules } from '@/domain/workInput';
 import { finishForm } from '@/lib/leaveForm';
@@ -9,8 +9,9 @@ export default function NewJobScreen() {
   const jobs = useJobs().data ?? [];
   const save = useSaveJob();
   const { currency, settings } = useMoney();
-  // The form keeps its first values, so wait until the currency is known.
-  if (!settings) return <Screen>{null}</Screen>;
+  const household = useMyHousehold();
+  // The form keeps its first values, so wait until the currency is known. It can come from the household's country.
+  if (!settings || household.isPending) return <Screen>{null}</Screen>;
   return (
     <Screen>
       <JobForm

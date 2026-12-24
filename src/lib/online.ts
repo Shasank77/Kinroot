@@ -8,11 +8,16 @@ let started = false;
 /**
  * Tells React Query when the phone goes on or offline, so loads wait and
  * changes queue up instead of failing. The web uses the browser's own
- * online events, which React Query already listens to.
+ * online events. React Query stops listening to those while no page is
+ * shown, such as on the error page, so this keeps it listening.
  */
 export function startOnlineTracking(): void {
-  if (started || Platform.OS === 'web') return;
+  if (started) return;
   started = true;
+  if (Platform.OS === 'web') {
+    onlineManager.subscribe(() => undefined);
+    return;
+  }
   onlineManager.setEventListener((setOnline) =>
     NetInfo.addEventListener((state) => setOnline(state.isConnected !== false)),
   );

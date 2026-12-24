@@ -5,6 +5,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useAuth } from '@/lib/auth';
+import { watchOfflineSaves } from '@/lib/offlineSaves';
 import { startOnlineTracking } from '@/lib/online';
 import { supabase } from '@/lib/supabase';
 
@@ -33,6 +34,7 @@ export function RepoProvider({ children, repo }: { children: ReactNode; repo?: H
   const userId = session?.user.id ?? null;
 
   useEffect(startOnlineTracking, []);
+  useEffect(() => watchOfflineSaves(queryClient), [queryClient]);
 
   // Sample mode and tests keep everything in memory.
   const persist = !repo && !sampleMode;

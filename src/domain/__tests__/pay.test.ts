@@ -61,6 +61,16 @@ describe('estimates', () => {
     expect(pay.amount).toBe(105); // 3.5 h at $30
   });
 
+  it('pays overtime to the cent when there is an unpaid break', () => {
+    const [pay] = estimateEntries(
+      [entry('a', d(2026, 12, 22, 7), d(2026, 12, 22, 19), { breakMinutes: 60 })],
+      [{ ...cafe, baseRate: 40 }],
+      byJob,
+      holidays,
+    );
+    expect(pay.amount).toBe(500); // 8 h at $40 + 3 h at $60
+  });
+
   it('splits a shift that runs into the night', () => {
     const [pay] = estimateEntries([entry('a', d(2026, 12, 23, 20), d(2026, 12, 23, 23))], [cafe], byJob, holidays);
     expect(pay.amount).toBe(94.5); // 2 h at $30 + 1 h at $34.50

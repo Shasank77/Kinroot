@@ -9,13 +9,22 @@ type Leave = () => void;
 /** The open forms, newest last. Each entry stops its form from asking, then leaves. */
 const openForms: ((leave: Leave) => void)[] = [];
 
+const goBack: Leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
 /** Closes a form after it was saved or its item deleted, and says what happened. */
 export function finishForm(message: string) {
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const form = openForms.at(-1);
-  if (form) form(leave);
-  else leave();
+  if (form) form(goBack);
+  else goBack();
   showNotice(message);
+}
+
+/** Closes the open form when its change has to wait for a connection. Does nothing when no form is open. */
+export function leaveQueuedForm() {
+  const form = openForms.at(-1);
+  if (!form) return;
+  form(goBack);
+  showNotice("You're offline. This will save when you're back online, as long as Kinroot stays open.");
 }
 
 /** Asks before leaving a form when its values differ from the ones it opened with. Also covers closing the browser tab. */

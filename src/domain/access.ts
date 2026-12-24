@@ -4,6 +4,8 @@
  * The database holds the same rules (20261223110000_member_permissions.sql).
  */
 
+import type { MemberKind } from './members';
+
 /** Each level includes the ones before it. */
 export type PermissionLevel = 'none' | 'own' | 'view' | 'edit';
 
@@ -201,16 +203,19 @@ export function normaliseEmail(value: string): string | null {
 export type TabName = 'index' | 'work' | 'family' | 'health' | 'me';
 
 /**
- * Which tabs to show this person. Today and Me always show. Work hides when
- * the primary account holder gave them no work times; Family hides when they
- * can see none of the calendar, activities, routines or shopping list (their
- * tasks then show on Today). Health always shows: My Health is for adults and
- * seen only by them, and family challenges are for everyone. The primary
- * account holder sees every tab.
+ * Which tabs to show this person. Today and Me always show. Work is for
+ * adults, because only they can track work, and it hides when the primary
+ * account holder gave them no work times. Family hides when they can see none
+ * of the calendar, activities, routines or shopping list (their tasks then
+ * show on Today). Health always shows: My Health is for adults and seen only
+ * by them, and family challenges are for everyone. Permissions never hide a
+ * tab from the primary account holder.
  */
-export function visibleTabs(member: { permissions: Permissions } | null | undefined, isPrimary: boolean): Set<TabName> {
+export function visibleTabs(member: { kind: MemberKind; permissions: Permissions } | null | undefined, isPrimary: boolean): Set<TabName> {
   const tabs = new Set<TabName>(['index', 'work', 'family', 'health', 'me']);
-  if (!member || isPrimary) return tabs;
+  if (!member) return tabs;
+  if (member.kind !== 'adult') tabs.delete('work');
+  if (isPrimary) return tabs;
   if (!can(member, 'workTimes', 'own')) tabs.delete('work');
   const seesFamily =
     can(member, 'calendar', 'own') || can(member, 'schedules', 'own') || can(member, 'routines', 'own') || can(member, 'shopping', 'view');

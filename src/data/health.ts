@@ -21,6 +21,7 @@ import { planIncludes } from '@/domain/plans';
 import { addDays } from '@/domain/recurrence';
 import type { TimelineItem } from '@/domain/timeline';
 import { clearPhoneHealthChoices, loadPhoneHealthChoices, phoneHealth, savePhoneHealthChoices } from '@/lib/phoneHealth';
+import { FROM_FORM } from '@/lib/offlineSaves';
 import { useToday } from '@/lib/useNow';
 
 import { useMyHousehold, useMyPlan, useRoutines, useWorkEntries } from './hooks';
@@ -105,6 +106,7 @@ export function useSaveWorkout() {
   const mine = useMyHousehold().data;
   const client = useQueryClient();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: ({ id, input }: { id?: string; input: WorkoutInput }) =>
       repo.saveWorkout(mine!.household.id, mine!.me.id, id ?? null, input),
     onSuccess: () => client.invalidateQueries({ queryKey: ['health'] }),
@@ -115,6 +117,7 @@ export function useDeleteWorkout() {
   const repo = useRepo();
   const client = useQueryClient();
   return useMutation({
+    meta: FROM_FORM,
     mutationFn: (id: string) => repo.deleteWorkout(id),
     onSuccess: () => client.invalidateQueries({ queryKey: ['health'] }),
   });

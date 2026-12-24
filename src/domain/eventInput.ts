@@ -1,6 +1,6 @@
 /** What people type into the event form, and how it becomes a calendar event. */
 import { formatRule, parseRule, type Frequency } from './recurrence';
-import type { CalendarEvent, EventType } from './timeline';
+import { allDayStart, eventStart, type CalendarEvent, type EventType } from './timeline';
 
 export type RepeatChoice = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
 
@@ -55,12 +55,12 @@ export function validateEventDraft(draft: EventDraft): EventDraftErrors {
 /** Turns a valid draft into the stored event, in the phone's time zone. */
 export function draftToEvent(draft: EventDraft): EventInput {
   const day = parseDate(draft.date)!;
-  const start = draft.allDay ? day : atTime(day, draft.startTime);
+  const startsAt = draft.allDay ? allDayStart(day) : atTime(day, draft.startTime).toISOString();
   const end = draft.allDay || !draft.endTime ? null : endAt(day, draft.startTime, draft.endTime);
   return {
     title: draft.title.trim(),
     type: draft.type,
-    startsAt: start.toISOString(),
+    startsAt,
     endsAt: end ? end.toISOString() : null,
     allDay: draft.allDay,
     repeatRule: repeatToRule(draft.repeat, day),
@@ -70,7 +70,7 @@ export function draftToEvent(draft: EventDraft): EventInput {
 }
 
 export function eventToDraft(event: CalendarEvent): EventDraft {
-  const start = new Date(event.startsAt);
+  const start = eventStart(event);
   const end = event.endsAt ? new Date(event.endsAt) : null;
   return {
     title: event.title,

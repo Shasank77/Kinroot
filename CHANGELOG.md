@@ -34,6 +34,15 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The web app tells search engines to leave its pages out of results, shows a short description when a link is shared, and no longer publishes a page listing its screens (24 Dec 2026).
 - The web build starts again: pages were loading without the app’s scripts, so nothing could be tapped (23 Dec 2026).
 - Someone removed from a household can rejoin with a new invite; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back (23 Dec 2026).
+- Saving or deleting from a form while offline closes the form and says it will save when you're back online. It used to keep spinning and warn that your work would be lost. If the save fails later, a message says so (24 Dec 2026).
+- On the web, pages open offline even if you haven't opened them before, instead of an error page that only a reload could clear (24 Dec 2026).
+- Overnight plans and shifts say "Until 9:00 am" on their second day, not the start time from the day before (24 Dec 2026).
+- 29 February birthdays and yearly events show on 28 February in other years (24 Dec 2026).
+- All-day events stay on their date in every time zone, including ones already saved (24 Dec 2026).
+- Overtime on a shift with an unpaid break is right to the cent (24 Dec 2026).
+- "Income so far" counts a shift once it's over, not as soon as it starts (24 Dec 2026).
+- Teens no longer get a Work tab, which only said that work tracking is for adults (24 Dec 2026).
+- The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
 - Setting up a household asks which country you live in, and asks for a state only in Australia. It starts with a guess from the phone's time zone, which also picks the state (24 Dec 2026).

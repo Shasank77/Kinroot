@@ -6,6 +6,7 @@ const d = (h: number, m = 0) => new Date(2026, 11, 23, h, m);
 const input: BriefInput = {
   tier: 'plus',
   meId: 'sam',
+  day: d(0),
   names: new Map([
     ['sam', 'Sam'],
     ['priya', 'Priya'],
@@ -131,6 +132,14 @@ describe('morning brief', () => {
   });
 });
 
+describe('brief for the day after an overnight plan', () => {
+  it('says until when, not the start time of the day before', () => {
+    const camp = { ...input.items[1], title: 'Camp', start: new Date(2026, 11, 22, 18), end: d(9) };
+    const brief = buildBrief({ ...input, items: [camp], routines: [], myWork: [] });
+    expect(brief.sections[0].lines).toEqual(['Until 9:00 am: Camp']);
+  });
+});
+
 describe('brief for another day', () => {
   it('does not say today or count down', () => {
     const brief = buildBrief({
@@ -162,7 +171,7 @@ describe('week brief', () => {
     shoppingToBuy: 0,
   };
   const week = (byIndex: Record<number, Partial<BriefInput>>, base = empty) =>
-    dates.map((date, i) => ({ date, input: { ...base, ...byIndex[i] } }));
+    dates.map((date, i) => ({ date, input: { ...base, ...byIndex[i], day: date } }));
   const shift = (day: number) => ({
     ...input.myWork[0],
     id: `w${day}`,
@@ -200,6 +209,11 @@ describe('week brief', () => {
     const brief = buildWeekBrief(week({ 2: { items: [party] }, 3: { items: [birthday, party] } }));
     expect(brief.headline).toBe("1 household plan, Mia's birthday");
     expect(brief.sections.map((s) => s.lines)).toEqual([['Wed, 10:00 pm: Party'], ["Thu: Mia's birthday (3)"]]);
+  });
+
+  it('says until when for something that began before the week', () => {
+    const camp = { ...input.items[1], key: 'c', title: 'Camp', start: new Date(2026, 11, 20, 18), end: new Date(2026, 11, 21, 9) };
+    expect(buildWeekBrief(week({ 0: { items: [camp] } })).sections[0].lines).toEqual(['Mon, until 9:00 am: Camp']);
   });
 
   it('keeps the Free week to the essentials and says when it is clear', () => {

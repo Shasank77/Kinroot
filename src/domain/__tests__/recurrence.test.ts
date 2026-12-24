@@ -46,11 +46,11 @@ describe('occurrences', () => {
     expect(occurrences(start, hour, parseRule('FREQ=DAILY;COUNT=2'), d(2026, 12, 1), d(2027, 1, 1))).toHaveLength(2);
   });
 
-  it('skips months without that date and keeps 29 Feb birthdays to leap years', () => {
+  it('skips months without that date and puts 29 Feb birthdays on the 28th in other years', () => {
     const monthly = occurrences(d(2027, 1, 31, 9), hour, parseRule('FREQ=MONTHLY'), d(2027, 1, 1), d(2027, 6, 1));
     expect(monthly.map((x) => x.getMonth() + 1)).toEqual([1, 3, 5]);
     const leap = occurrences(d(2024, 2, 29), 24 * hour, parseRule('FREQ=YEARLY'), d(2025, 1, 1), d(2029, 1, 1));
-    expect(leap.map((x) => x.getFullYear())).toEqual([2028]);
+    expect(leap).toEqual([d(2025, 2, 28), d(2026, 2, 28), d(2027, 2, 28), d(2028, 2, 29)]);
   });
 
   it('finds a yearly birthday many years later', () => {
