@@ -13,6 +13,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 
 ### Fixed
 - Today shows the family’s tasks and routines with the other plans, for a day and a week, whoever they are given to. The brief is personal: your work and tasks, what you do or help with, and what is for the whole household; other people’s plans are only in the list under it. The week brief keeps some of every kind, so a week of shifts no longer hides the rest. Whose plans starts with Everyone, shown as chosen until you pick a person, and picking a person keeps events for the whole household (25 Dec 2026).
+- Someone removed from their household while a form or another page is open goes to the set-up page straight away, instead of a page that keeps loading (25 Dec 2026).
 - On the narrowest phones, long job and family names stay inside their buttons, and the times for afternoon and night rates aren't cut off (25 Dec 2026).
 - "Share invite" becomes "Copy invite" in browsers that can't open a share sheet, where the button did nothing (24 Dec 2026).
 - On the narrowest phones, all colours fit, start and end times aren't cut off, and "No limit" no longer runs together on Plans. Routine step times show in full on every phone (24 Dec 2026).
