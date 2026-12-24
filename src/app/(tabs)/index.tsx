@@ -11,8 +11,9 @@ import { NoticesCard } from '@/components/notices/NoticesCard';
 import { TimelineList } from '@/components/calendar/TimelineList';
 import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, MemberChips, Screen } from '@/components/ui';
 import { useBrief } from '@/data/brief';
-import { errorText, useMembers, useMyHousehold, useMyPlan, usePeople, useTimeline } from '@/data/hooks';
+import { errorText, useMembers, useMyHousehold, useMyPlan, usePeople, useRoutines, useTasks, useTimeline } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
+import { withFamilyPlans } from '@/domain/familyPlans';
 import { addDays } from '@/domain/recurrence';
 import { PLANS } from '@/domain/plans';
 import { filterByMember, formatDayLabel, formatLongDate, formatDayRange, groupByDay } from '@/domain/timeline';
@@ -45,7 +46,16 @@ export default function TodayScreen() {
   const timeline = useTimeline(from, to);
   const people = usePeople();
   const names = useMemo(() => new Map((people ?? []).map((p) => [p.id, p.name])), [people]);
-  const items = filterByMember(timeline.items ?? [], person[0] ?? null);
+  const tasks = useTasks();
+  const routines = useRoutines();
+  // The rest of the plans still show if tasks or routines can't be loaded.
+  const familyError = tasks.error ?? routines.error;
+  const everything = withFamilyPlans(
+    timeline.items ?? [],
+    { tasks: tasks.data ?? [], routines: routines.data ?? [], people: people ?? [] },
+    { from, days, today },
+  );
+  const items = filterByMember(everything, person[0] ?? null);
   const grouped = groupByDay(items, from, days);
 
   const isToday = view === 'day' && anchor.getTime() === today.getTime();
@@ -84,6 +94,7 @@ export default function TodayScreen() {
       {brief || !timeline.error ? (
         <BriefCard
           title={isToday ? 'MORNING BRIEF' : view === 'day' ? 'DAY BRIEF' : 'WEEK BRIEF'}
+          view={view}
           brief={brief}
           enabled={me?.briefEnabled ?? true}
           briefTime={me?.briefTime ?? '06:00'}
@@ -92,12 +103,14 @@ export default function TodayScreen() {
       ) : null}
 
       {members.length > 1 ? (
-        <MemberChips label="Whose plans" members={members} selected={person} mode="single" oneRow onChange={setPerson} />
+        <MemberChips label="Whose plans" members={members} selected={person} mode="single" everyone oneRow onChange={setPerson} />
       ) : null}
+
+      {familyError && !timeline.error ? <ErrorText variant="body">{errorText(familyError)}</ErrorText> : null}
 
       {timeline.error ? (
         <ErrorText variant="body">{errorText(timeline.error)}</ErrorText>
-      ) : timeline.isLoading ? (
+      ) : timeline.isLoading || tasks.isLoading || routines.isLoading ? (
         <AppText muted>Loading…</AppText>
       ) : (
         grouped.map((day) => (
@@ -110,6 +123,8 @@ export default function TodayScreen() {
               onOpenEvent={openEvent}
               onOpenActivity={(id) => router.push({ pathname: '/activity/[id]', params: { id } })}
               onOpenWorkout={(id) => router.push({ pathname: '/workout/[id]', params: { id } })}
+              onOpenTask={(id) => router.push({ pathname: '/task/[id]', params: { id } })}
+              onOpenRoutine={can(me, 'routines', 'edit') ? (id) => router.push({ pathname: '/routine/[id]', params: { id } }) : undefined}
               emptyText={isToday ? 'Nothing planned today.' : 'Nothing planned.'}
             />
           </Card>

@@ -61,6 +61,15 @@ describe('household timeline', () => {
     expect(filterByMember(items, null)).toHaveLength(items.length);
   });
 
+  it('keeps events for the whole household when one person is picked', () => {
+    const items = buildTimeline(from, to, {
+      members,
+      busy: [{ memberId: 'sam', startsAt: iso(d(2026, 12, 24, 12)), endsAt: iso(d(2026, 12, 24, 16)), colour: '#0F766E' }],
+      events: [event({ id: 'all', title: 'Christmas Eve dinner' }), event({ id: 'sams', title: 'Dentist', memberIds: ['sam'] })],
+    });
+    expect(filterByMember(items, 'mia').map((i) => i.title)).toEqual(['Mia’s birthday (3)', 'Christmas Eve dinner']);
+  });
+
   it('groups a week into days', () => {
     const items = buildTimeline(d(2026, 12, 21), d(2026, 12, 28), {
       members,
