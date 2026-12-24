@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Image, View } from 'react-native';
 
-import { WelcomePreview } from '@/components/account/WelcomePreview';
 import { AppText, Button, Card, CardTitle, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useInIphoneBrowser } from '@/lib/homeScreen';
@@ -68,7 +67,6 @@ export default function WelcomeScreen() {
           <AppText muted>Then open Kinroot from its icon and sign in there. The icon keeps its own sign-in.</AppText>
         </Card>
       ) : null}
-      <WelcomePreview />
       <View style={{ gap: theme.spacing.md }}>
         <Button label="Create an account" onPress={() => router.push('/sign-up')} />
         <Button label="Sign in" variant="secondary" onPress={() => router.push('/sign-in')} />
