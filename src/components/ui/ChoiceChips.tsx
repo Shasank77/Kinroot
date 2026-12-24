@@ -33,7 +33,7 @@ export function ChoiceChips<T extends string>({ label, hideLabel, options, value
                 paddingHorizontal: theme.spacing.md,
                 borderRadius: theme.radii.pill,
                 borderWidth: 1,
-                borderColor: selected ? theme.colours.primary : theme.colours.border,
+                borderColor: selected ? theme.colours.primary : theme.colours.outline,
                 backgroundColor: selected ? theme.colours.primarySoft : theme.colours.surface,
               }}>
               <AppText colour={selected ? theme.colours.primary : theme.colours.text}>{option.label}</AppText>

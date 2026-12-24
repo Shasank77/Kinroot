@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, TextField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, TextField } from '@/components/ui';
 import { errorText, useRedeemPromoCode } from '@/data/hooks';
 import type { PromoGrant } from '@/data/types';
 import { isPromoCodeShape, PLANS } from '@/domain/plans';
@@ -28,7 +28,7 @@ export function PromoCodeCard({ promo }: { promo: PromoGrant | null }) {
 
   return (
     <Card>
-      <AppText variant="subtitle">Promo code</AppText>
+      <CardTitle>Promo code</CardTitle>
       {promo ? (
         <AppText variant="caption" colour={theme.colours.primary}>
           Your promo code gives you {PLANS[promo.plan].name} from {longDate(promo.startsAt)} to {longDate(promo.endsAt)}.

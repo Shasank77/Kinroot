@@ -46,7 +46,10 @@ export interface ThemeColours {
   background: string;
   surface: string;
   surfaceMuted: string;
+  /** Edges of cards and lines between rows. */
   border: string;
+  /** Edges of things people type in, tick or choose. Stands out at least 3 to 1. */
+  outline: string;
   text: string;
   textMuted: string;
   /** Brand colour for text, icons and outlines. */
@@ -71,6 +74,7 @@ export const colours: Record<ColourScheme, ThemeColours> = {
     surface: palette.white,
     surfaceMuted: palette.slate100,
     border: palette.slate200,
+    outline: '#7C8BA1',
     text: palette.slate900,
     textMuted: palette.slate500,
     primary: palette.teal700,
@@ -89,6 +93,7 @@ export const colours: Record<ColourScheme, ThemeColours> = {
     surface: palette.slate900,
     surfaceMuted: palette.slate800,
     border: palette.slate700,
+    outline: palette.slate500,
     text: palette.slate50,
     textMuted: palette.slate400,
     primary: palette.teal300,

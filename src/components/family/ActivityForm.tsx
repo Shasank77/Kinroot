@@ -8,6 +8,7 @@ import { validateActivityDraft, type ActivityDraft, type ActivityDraftErrors } f
 import type { RepeatChoice } from '@/domain/eventInput';
 import type { ReminderSetting } from '@/domain/reminders';
 import { useUnsavedGuard } from '@/lib/leaveForm';
+import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 interface ActivityFormProps {
@@ -27,6 +28,7 @@ export function ActivityForm({ isNew, initial, savedReminder, members, submitLab
   const theme = useTheme();
   const [draft, setDraft] = useState<ActivityDraft>(initial);
   useUnsavedGuard(draft);
+  const revealError = useRevealError();
   const [errors, setErrors] = useState<ActivityDraftErrors>({});
   const update = (patch: Partial<ActivityDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const reminder = usePlanReminder({
@@ -84,6 +86,7 @@ export function ActivityForm({ isNew, initial, savedReminder, members, submitLab
           setErrors(found);
           const reminderOk = reminder.check();
           if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take());
+          else revealError();
         }}
       />
     </Card>

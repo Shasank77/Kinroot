@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, ErrorText, TierBadge, TimeField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, TierBadge, TimeField } from '@/components/ui';
 import { useSaveHealthSettings, useSleepWindows } from '@/data/health';
 import { errorText, useMyPlan } from '@/data/hooks';
 import { describeWindow, formatLength, nextSleep, type HealthSettings } from '@/domain/health';
@@ -40,7 +40,7 @@ export function SleepCard({ now, settings }: { now: Date; settings: HealthSettin
   return (
     <Card style={{ gap: theme.spacing.md }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <AppText variant="subtitle">Sleep window</AppText>
+        <CardTitle>Sleep window</CardTitle>
         {included ? null : <TierBadge tier="plus" />}
       </View>
       {!included ? (
@@ -85,7 +85,7 @@ export function SleepCard({ now, settings }: { now: Date; settings: HealthSettin
               accessibilityLabel="Mute alerts while I sleep"
               value={settings.muteWhileAsleep}
               onValueChange={(muteWhileAsleep) => save.mutate({ ...settings, muteWhileAsleep })}
-              trackColor={{ true: theme.colours.primaryFill, false: theme.colours.border }}
+              trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
             />
           </View>
           <ChoiceChips

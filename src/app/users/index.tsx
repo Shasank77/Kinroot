@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Avatar, Button, Card, ErrorText, Screen } from '@/components/ui';
+import { AppText, Avatar, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold } from '@/data/hooks';
 import type { Member } from '@/data/types';
 import { can, describePermissions, isPrimaryHolder } from '@/domain/access';
@@ -50,7 +50,7 @@ export default function ManageUsersScreen() {
       {members.isLoading ? <AppText muted>Loading…</AppText> : null}
 
       <Card>
-        <AppText variant="subtitle">People who sign in</AppText>
+        <CardTitle>People who sign in</CardTitle>
         <AppText variant="caption" muted>
           {primary
             ? 'Tap someone to choose what they can view and edit.'
@@ -69,7 +69,7 @@ export default function ManageUsersScreen() {
 
       {others.length > 0 || managesPeople ? (
         <Card>
-          <AppText variant="subtitle">People without a sign-in</AppText>
+          <CardTitle>People without a sign-in</CardTitle>
           {others.map((member) =>
             row(member, kindLabel.get(member.kind) ?? '', 'Opens their details', () => openDetails(member)),
           )}

@@ -15,6 +15,10 @@ describe.each(['light', 'dark'] as const)('%s colours are readable', (scheme) =>
   ])('%s', (_, front, back) => {
     expect(contrast(front, back)).toBeGreaterThanOrEqual(4.5);
   });
+
+  test('the edge of a field or tick box', () => {
+    for (const back of [c.surface, c.background]) expect(contrast(c.outline, back)).toBeGreaterThanOrEqual(3);
+  });
 });
 
 test('initials are readable on every colour people can pick', () => {

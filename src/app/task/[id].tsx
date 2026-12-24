@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { TaskForm } from '@/components/family/TaskForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteTask, useMembers, useMyHousehold, useSaveTask, useTasks } from '@/data/hooks';
 import { canEditTask, canEditTasks, describeDue, draftToTask, taskToDraft } from '@/domain/tasks';
 import { confirm } from '@/lib/confirm';
@@ -40,7 +40,7 @@ export default function EditTaskScreen() {
     return (
       <Screen>
         <Card>
-          <AppText variant="subtitle">{task.title}</AppText>
+          <CardTitle>{task.title}</CardTitle>
           <AppText muted>{task.doneAt ? 'Done' : describeDue(task, new Date())}</AppText>
           {task.notes ? <AppText>{task.notes}</AppText> : null}
           <AppText variant="caption" muted>

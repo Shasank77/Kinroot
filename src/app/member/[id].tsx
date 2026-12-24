@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { MemberForm } from '@/components/members/MemberForm';
-import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import {
   errorText,
   useMembers,
@@ -68,7 +68,7 @@ export default function EditMemberScreen() {
       )}
       {theyArePrimary ? (
         <Card>
-          <AppText variant="subtitle">Primary account holder</AppText>
+          <CardTitle>Primary account holder</CardTitle>
           <AppText muted>Sets what everyone in the household can see and do.</AppText>
         </Card>
       ) : null}

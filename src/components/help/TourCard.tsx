@@ -1,6 +1,7 @@
-import { router, usePathname, type Href } from 'expo-router';
-import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { router, useIsFocused, usePathname, type Href } from 'expo-router';
+import { useEffect, useRef, type ComponentRef } from 'react';
+import { Platform, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button } from '@/components/ui';
 import { useMyHousehold } from '@/data/hooks';
@@ -12,21 +13,36 @@ import { useTheme } from '@/theme';
 
 const hrefOf = (tab: TabName): Href => (tab === 'index' ? '/' : `/${tab}`);
 
-/** The quick tour: walks through the real tabs, with a card about the one that's open. */
-export function TourCard({ bottom }: { bottom: number }) {
+/** The quick tour: walks through the real tabs. Sits above the open tab's page, so it covers nothing it talks about. */
+export function TourCard() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const on = useTourOn();
+  const focused = useIsFocused();
   const path = usePathname();
+  const card = useRef<ComponentRef<typeof View>>(null);
   const mine = useMyHousehold().data;
   const steps = tourSteps(mine?.me, isPrimaryHolder(mine?.household, mine?.me));
   // The open tab decides the step, so tapping the tab bar moves the tour along too.
   const at = steps.findIndex((step) => hrefOf(step.tab) === path);
-  const step = on && mine ? steps[at] : undefined;
+  const step = on && focused && mine ? steps[at] : undefined;
   const said = step ? `${step.title}. ${step.text}` : null;
 
   useEffect(() => {
     if (said) announce(said);
   }, [said]);
+
+  // On the web, start the keyboard at the card, and let Escape end the tour.
+  const showing = !!step;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !showing) return;
+    card.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') endTour();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showing]);
 
   if (!step) return null;
   const last = at === steps.length - 1;
@@ -39,26 +55,29 @@ export function TourCard({ bottom }: { bottom: number }) {
   return (
     <View
       style={{
-        pointerEvents: 'box-none',
-        position: 'absolute',
-        left: theme.spacing.md,
-        right: theme.spacing.md,
-        bottom,
         alignItems: 'center',
+        paddingTop: insets.top + theme.spacing.md,
+        paddingHorizontal: theme.spacing.lg,
+        backgroundColor: theme.colours.background,
       }}>
       <View
+        ref={card}
+        tabIndex={-1}
         role="region"
         aria-label="Quick tour"
         style={{
           width: '100%',
-          maxWidth: 480,
-          gap: theme.spacing.sm,
-          padding: theme.spacing.lg,
+          maxWidth: 688,
+          gap: theme.spacing.xs,
+          paddingHorizontal: theme.spacing.lg,
+          paddingTop: theme.spacing.xs,
+          paddingBottom: theme.spacing.md,
           borderRadius: theme.radii.lg,
           borderWidth: 2,
           borderColor: theme.colours.primary,
           backgroundColor: theme.colours.surface,
-          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
+          // Its border already marks it, and it isn't something to press.
+          outlineWidth: 0,
         }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <AppText variant="caption" muted>

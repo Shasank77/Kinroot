@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ContactCard } from '@/components/help/ContactCard';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, Screen } from '@/components/ui';
 import { useMyHousehold } from '@/data/hooks';
 import { HELP_TOPICS, type HelpQuestion } from '@/domain/help';
 import { useAuth } from '@/lib/auth';
@@ -18,9 +18,7 @@ export default function HelpScreen() {
     <Screen sampleNote={false}>
       {inHousehold ? (
         <Card>
-          <AppText variant="subtitle" accessibilityRole="header">
-            New to Kinroot?
-          </AppText>
+          <CardTitle>New to Kinroot?</CardTitle>
           <AppText muted>See what each tab is for in under a minute.</AppText>
           <Button
             label="Take the quick tour"
@@ -33,9 +31,7 @@ export default function HelpScreen() {
       ) : null}
       {HELP_TOPICS.map((topic) => (
         <Card key={topic.title} style={{ gap: 0 }}>
-          <AppText variant="subtitle" accessibilityRole="header">
-            {topic.title}
-          </AppText>
+          <CardTitle>{topic.title}</CardTitle>
           {topic.questions.map((item) => (
             <Question key={item.question} item={item} />
           ))}

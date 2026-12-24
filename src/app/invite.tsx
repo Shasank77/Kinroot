@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Share } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
 import { errorText, useCanInvite, useCreateInvite, useMyHousehold } from '@/data/hooks';
 import {
   ACCESS_LEVELS,
@@ -46,7 +46,7 @@ export default function InviteScreen() {
     return (
       <Screen>
         <Card style={{ gap: theme.spacing.sm }}>
-          <AppText variant="subtitle">Sharing is part of the Family plan</AppText>
+          <CardTitle>Sharing is part of the Family plan</CardTitle>
           <AppText>
             Free, Plus and Pro are for one person. With Family, you can invite up to 5 more people, and choose what each of
             them can see and do.

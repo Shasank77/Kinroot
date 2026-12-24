@@ -11,6 +11,10 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Security review before release: unused invites stop working when the person who made them is removed or their permissions change, the server alone picks invite codes (stronger ones) and their 7 days, and 10 wrong codes a day is the limit. Someone who was removed can't edit their old details, and their work times leave the timeline. Nobody else can delete a signed-in person's jobs and pay. The jobs limit also applies when an archived job is brought back. Signed-out visitors have no rights on any table. Android no longer copies the app's saved data to Google's backup, and signing out works offline (24 Dec 2026).
 
 ### Fixed
+- Saving a form with something missing moves to the first missed field and puts the cursor in it. Before, the message could be off the screen, so the button seemed to do nothing (24 Dec 2026).
+- Messages such as "Cafe added" show at the top of the page, so they no longer cover the main button (24 Dec 2026).
+- Text boxes, tick boxes, options and switches have outlines that are easier to see, in light and dark mode (24 Dec 2026).
+- On the web, screen readers can jump between the sections of a page, and hear "Go back" on the back arrow (24 Dec 2026).
 - Messages from the server's own checks now show as written, such as "You have already used a promo code" or "Inviting people to your household is part of the Family plan", instead of "Check the details and try again" or "Check your connection" (24 Dec 2026).
 - Moving the start of an event or activity moves its end too, so an evening event no longer ends the next morning. The form says when a plan ends the next day (24 Dec 2026).
 - Leaving a form with unsaved changes asks first (24 Dec 2026).
@@ -45,6 +49,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- The quick tour sits above the page instead of over it, so it covers nothing it describes. On the web, Escape closes it (24 Dec 2026).
+- The job form keeps weekend, holiday, night and overtime rates behind "Add extra rates" (24 Dec 2026).
+- Steps on the Get started list have an arrow instead of an empty tick box, because tapping one opens a page (24 Dec 2026).
 - Setting up a household asks which country you live in, and asks for a state only in Australia. It starts with a guess from the phone's time zone, which also picks the state (24 Dec 2026).
 - Saving, adding or deleting something shows a short message, such as "Task given to Priya" (24 Dec 2026).
 - The shopping list stays ready for the next item after you add one, and offers to raise the number when the item is already there (24 Dec 2026).

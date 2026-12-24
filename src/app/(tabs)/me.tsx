@@ -7,7 +7,7 @@ import { PhoneCalendarSettings } from '@/components/calendar/PhoneCalendarSettin
 import { HelpCard } from '@/components/help/HelpCard';
 import { PlansCard } from '@/components/plans/PlansCard';
 import { ReminderSettings } from '@/components/reminders/ReminderSettings';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, Screen } from '@/components/ui';
 import { useMyHousehold } from '@/data/hooks';
 import { useAuth } from '@/lib/auth';
 
@@ -17,7 +17,7 @@ export default function MeScreen() {
   return (
     <Screen title="Me" subtitle="Your profile, brief time, reminders, location, calendars and plan">
       <Card>
-        <AppText variant="subtitle">{me?.name ?? 'You'}</AppText>
+        <CardTitle>{me?.name ?? 'You'}</CardTitle>
         <AppText muted>{sampleMode ? 'Sample mode: nothing is saved.' : session?.user.email}</AppText>
         {sampleMode ? (
           <Button label="Back to sign in" variant="secondary" onPress={stopExploring} />

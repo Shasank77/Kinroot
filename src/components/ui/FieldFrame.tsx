@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useErrorSpot } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
@@ -38,14 +39,18 @@ interface FieldFrameProps {
   onClear?: () => void;
   /** Lets the field point at the message under it. */
   noteId?: string;
+  /** Puts the cursor in the field, where the platform can. */
+  focus?: () => void;
   children: ReactNode;
 }
 
 /** The label, clear button and message around a date or time field. */
-export function FieldFrame({ label, detail, error, hint, onClear, noteId, children }: FieldFrameProps) {
+export function FieldFrame({ label, detail, error, hint, onClear, noteId, focus, children }: FieldFrameProps) {
   const theme = useTheme();
+  const frame = useRef<ComponentRef<typeof View>>(null);
+  useErrorSpot(frame, !!error, focus);
   return (
-    <View style={{ gap: theme.spacing.xs }}>
+    <View ref={frame} style={{ gap: theme.spacing.xs }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.sm }}>
         <AppText variant="caption">{label}</AppText>
         {onClear ? (

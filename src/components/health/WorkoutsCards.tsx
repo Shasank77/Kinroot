@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, CheckBox, ErrorText } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, CheckBox, ErrorText } from '@/components/ui';
 import { useBusyTimes, useHealthDay, useSaveWorkout, useSleepWindows, useWorkouts } from '@/data/health';
 import { errorText, useMembers, useMyHousehold, useTimeline } from '@/data/hooks';
 import {
@@ -46,7 +46,7 @@ export function GapsCard({ now, settings }: { now: Date; settings: HealthSetting
   return (
     <Card style={{ gap: theme.spacing.md }}>
       <View>
-        <AppText variant="subtitle">Free time for a workout</AppText>
+        <CardTitle>Free time for a workout</CardTitle>
         <AppText variant="caption" muted>
           Gaps around your work, sleep and family plans.
         </AppText>
@@ -107,7 +107,7 @@ export function WeekCard({ now }: { now: Date }) {
   return (
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <AppText variant="subtitle">This week</AppText>
+        <CardTitle>This week</CardTitle>
         {week.data ? (
           <AppText variant="caption" colour={theme.colours.primary}>
             {weekProgress(list)}

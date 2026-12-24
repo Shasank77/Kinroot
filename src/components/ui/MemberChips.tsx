@@ -41,7 +41,7 @@ export function MemberChips({ label, members, selected, mode = 'multiple', oneRo
           paddingRight: theme.spacing.md,
           borderRadius: theme.radii.pill,
           borderWidth: 1,
-          borderColor: on ? member.colour : theme.colours.border,
+          borderColor: on ? theme.colours.primary : theme.colours.outline,
           backgroundColor: on ? theme.colours.primarySoft : theme.colours.surface,
         }}>
         <Avatar name={member.name} colour={member.colour} size={32} />

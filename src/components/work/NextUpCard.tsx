@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Card, ErrorText } from '@/components/ui';
+import { AppText, Card, CardTitle, ErrorText } from '@/components/ui';
 import { errorText, useJobs, useMyHousehold, useTimeline, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { formatTimeLeft, formatWhen, nextUp, type NextUpItem } from '@/domain/nextUp';
@@ -28,7 +28,7 @@ export function NextUpCard() {
   if (!me || !jobs.data || !work.data || !timeline.items) {
     return (
       <Card>
-        <AppText variant="subtitle">Next up</AppText>
+        <CardTitle>Next up</CardTitle>
         {error ? <ErrorText variant="body">{errorText(error)}</ErrorText> : <AppText muted>Loading…</AppText>}
       </Card>
     );
@@ -47,7 +47,7 @@ export function NextUpCard() {
         <NextItem item={next} now={now} />
       ) : (
         <>
-          <AppText variant="subtitle">Next up</AppText>
+          <CardTitle>Next up</CardTitle>
           <AppText muted>No shifts or activities in the next {DAYS_AHEAD} days.</AppText>
         </>
       )}
@@ -72,7 +72,7 @@ function NextItem({ item, now }: { item: NextUpItem; now: Date }) {
       disabled={!open}
       onPress={open}
       style={{ gap: theme.spacing.xs }}>
-      <AppText variant="subtitle">Your next {item.noun} is in</AppText>
+      <CardTitle>Your next {item.noun} is in</CardTitle>
       <AppText variant="display" colour={theme.colours.primary}>
         {left}
       </AppText>

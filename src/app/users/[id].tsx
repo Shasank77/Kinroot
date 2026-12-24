@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, ErrorText, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useSetMemberPermissions, useTransferPrimary } from '@/data/hooks';
 import {
   ACCESS_LEVELS,
@@ -48,7 +48,7 @@ export default function UserPermissionsScreen() {
       <Screen>
         <Stack.Screen options={{ title: member.name }} />
         <Card>
-          <AppText variant="subtitle">{theyArePrimary ? 'Primary account holder' : 'No sign-in'}</AppText>
+          <CardTitle>{theyArePrimary ? 'Primary account holder' : 'No sign-in'}</CardTitle>
           <AppText muted>
             {theyArePrimary
               ? `${isMe ? 'You can' : `${member.name} can`} see and edit everything shared, and set what everyone else can see and do.`
@@ -63,7 +63,7 @@ export default function UserPermissionsScreen() {
     <Screen>
       <Stack.Screen options={{ title: member.name }} />
       <Card style={{ gap: theme.spacing.sm }}>
-        <AppText variant="subtitle">{title}</AppText>
+        <CardTitle>{title}</CardTitle>
         {canChange ? (
           <ChoiceChips<MemberAccess>
             label="Start from"

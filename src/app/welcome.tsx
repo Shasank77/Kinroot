@@ -3,7 +3,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Image, View } from 'react-native';
 
 import { WelcomePreview } from '@/components/account/WelcomePreview';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/theme';
 
@@ -59,7 +59,7 @@ export default function WelcomeScreen() {
           <View key={benefit.title} style={{ flexDirection: 'row', gap: theme.spacing.md }}>
             <SymbolView name={benefit.icon} tintColor={theme.colours.primary} size={24} />
             <View style={{ flex: 1 }}>
-              <AppText variant="subtitle">{benefit.title}</AppText>
+              <CardTitle>{benefit.title}</CardTitle>
               <AppText muted>{benefit.text}</AppText>
             </View>
           </View>
@@ -68,7 +68,7 @@ export default function WelcomeScreen() {
       <Button label="Help" variant="secondary" onPress={() => router.push('/help')} />
       {sampleMode ? (
         <Card style={{ gap: theme.spacing.md }}>
-          <AppText variant="subtitle">Accounts aren’t connected yet</AppText>
+          <CardTitle>Accounts aren’t connected yet</CardTitle>
           <AppText muted>
             This copy of Kinroot was built without its account settings, so signing in won’t work. You can still look
             around with sample data.

@@ -1,16 +1,20 @@
 import { router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Card, CheckBox } from '@/components/ui';
+import { AppText, Card, CardTitle, CheckBox } from '@/components/ui';
 import { useGetStarted } from '@/data/getStarted';
 import type { StartStepId } from '@/domain/getStarted';
+import { useTourOn } from '@/lib/tour';
 import { useTheme } from '@/theme';
 
 /** Today: the first things to set up in a new household. Gone once each step is done or skipped. */
 export function GetStartedCard() {
   const theme = useTheme();
   const { steps, hasJob, skip, hide } = useGetStarted();
-  if (steps.length === 0) return null;
+  // The tour comes first, and talks about the brief and plans under this card.
+  const touring = useTourOn();
+  if (steps.length === 0 || touring) return null;
 
   const open: Record<StartStepId, () => void> = {
     family: () => router.push('/users'),
@@ -22,9 +26,7 @@ export function GetStartedCard() {
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <AppText variant="subtitle" accessibilityRole="header">
-          Get started
-        </AppText>
+        <CardTitle>Get started</CardTitle>
         <SmallButton label="Hide" accessibilityLabel="Hide the Get started list" onPress={hide} />
       </View>
       {steps.map((step) =>
@@ -45,7 +47,11 @@ export function GetStartedCard() {
               accessibilityRole="button"
               onPress={open[step.id]}
               style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 56 }}>
-              <CheckBox on={false} />
+              <SymbolView
+                name={{ ios: 'arrow.right.circle', android: 'arrow_circle_right', web: 'arrow_circle_right' }}
+                tintColor={theme.colours.primary}
+                size={24}
+              />
               <View style={{ flex: 1 }}>
                 <AppText colour={theme.colours.primary}>{step.title}</AppText>
                 <AppText variant="caption" muted>

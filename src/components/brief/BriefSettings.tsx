@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, ChoiceChips, ErrorText, TimeField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, TimeField } from '@/components/ui';
 import { errorText, useUpdateMember } from '@/data/hooks';
 import { useNotifyPermission } from '@/data/reminders';
 import type { Member } from '@/data/types';
@@ -52,7 +52,7 @@ export function BriefSettings({ me }: { me: Member }) {
 
   return (
     <Card>
-      <AppText variant="subtitle">Morning brief</AppText>
+      <CardTitle>Morning brief</CardTitle>
       <AppText muted>Your day in one short read: your work, the household’s plans and who you’re helping.</AppText>
       <ChoiceChips<OnOff>
         label="Phone reminders"

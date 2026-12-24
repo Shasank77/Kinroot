@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { AppText, Button, Card } from '@/components/ui';
+import { CardTitle, AppText, Button, Card } from '@/components/ui';
 import { useMyHousehold } from '@/data/hooks';
 import { can, isPrimaryHolder } from '@/domain/access';
 import { useTheme } from '@/theme';
@@ -14,7 +14,7 @@ export function ManageUsersCard() {
   const manages = primary || can(mine.me, 'people', 'edit');
   return (
     <Card style={{ gap: theme.spacing.sm }}>
-      <AppText variant="subtitle">{manages ? 'Manage users' : 'Your permissions'}</AppText>
+      <CardTitle>{manages ? 'Manage users' : 'Your permissions'}</CardTitle>
       <AppText muted>
         {primary
           ? 'Invite and remove people, and choose what each person can view and edit.'

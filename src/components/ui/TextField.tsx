@@ -1,6 +1,7 @@
-import { useId, type ComponentRef, type Ref } from 'react';
+import { useId, useImperativeHandle, useRef, type ComponentRef, type Ref } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
+import { useErrorSpot } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
@@ -18,14 +19,19 @@ interface TextFieldProps extends TextInputProps {
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
-export function TextField({ label, error, hint, style, ...rest }: TextFieldProps) {
+export function TextField({ label, error, hint, style, ref, ...rest }: TextFieldProps) {
   const theme = useTheme();
   const noteId = useId();
+  const frame = useRef<ComponentRef<typeof View>>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  useImperativeHandle(ref, () => input.current!);
+  useErrorSpot(frame, !!error, () => input.current?.focus());
   const note = error ?? hint;
   return (
-    <View style={{ gap: theme.spacing.xs }}>
+    <View ref={frame} style={{ gap: theme.spacing.xs }}>
       <AppText variant="caption">{label}</AppText>
       <TextInput
+        ref={input}
         accessibilityLabel={label}
         accessibilityHint={note}
         {...describedBy(note ? noteId : undefined, !!error)}
@@ -35,7 +41,7 @@ export function TextField({ label, error, hint, style, ...rest }: TextFieldProps
           {
             minHeight: 48,
             borderWidth: 1,
-            borderColor: error ? theme.colours.danger : theme.colours.border,
+            borderColor: error ? theme.colours.danger : theme.colours.outline,
             borderRadius: theme.radii.md,
             paddingHorizontal: theme.spacing.md,
             color: theme.colours.text,

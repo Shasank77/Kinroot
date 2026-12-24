@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, ErrorText, TextField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, TextField } from '@/components/ui';
 import { CONTACT_MAX_LENGTH, CONTACT_TOPICS, contactEmailUrl, type ContactTopic } from '@/domain/contact';
 import { openEmail, SUPPORT_EMAIL } from '@/lib/links';
 import { useTheme } from '@/theme';
@@ -24,9 +24,7 @@ export function ContactCard() {
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
-      <AppText variant="subtitle" accessibilityRole="header">
-        Contact us
-      </AppText>
+      <CardTitle>Contact us</CardTitle>
       <ChoiceChips<ContactTopic> label="What is it about?" value={topic} onChange={setTopic} options={CONTACT_TOPICS} />
       <TextField
         label="Your message"

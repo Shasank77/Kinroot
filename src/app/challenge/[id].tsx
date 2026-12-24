@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { AddMinutesCard } from '@/components/challenges/AddMinutesCard';
 import { ChallengeForm } from '@/components/challenges/ChallengeForm';
 import { ChallengeProgress } from '@/components/challenges/ChallengeProgress';
-import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { useChallenges, useDeleteChallenge, useDeleteChallengeMinutes, useSaveChallenge } from '@/data/challenges';
 import { errorText, useMembers, useMyHousehold } from '@/data/hooks';
 import { can } from '@/domain/access';
@@ -51,7 +51,7 @@ export default function ChallengeScreen() {
       <AddMinutesCard challenge={challenge} now={now} />
       {rows.length ? (
         <Card>
-          <AppText variant="subtitle">What was added</AppText>
+          <CardTitle>What was added</CardTitle>
           <AppText variant="caption" muted>
             If someone has both typed minutes and minutes from their phone on a day, the larger counts.
           </AppText>

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { AppText, Button, Card, ErrorText, TierBadge } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText, TierBadge } from '@/components/ui';
 import { useChallenges } from '@/data/challenges';
 import { errorText, useMyHousehold, useMyPlan } from '@/data/hooks';
 import { can } from '@/domain/access';
@@ -27,12 +27,12 @@ export function ChallengesCards({ now }: { now: Date }) {
       ))}
       {challenges.error ? (
         <Card>
-          <AppText variant="subtitle">Family challenge</AppText>
+          <CardTitle>Family challenge</CardTitle>
           <ErrorText variant="body">{errorText(challenges.error)}</ErrorText>
         </Card>
       ) : list && !current ? (
         <Card>
-          <AppText variant="subtitle">Family challenge</AppText>
+          <CardTitle>Family challenge</CardTitle>
           <AppText muted>
             {canStart
               ? 'Add up everyone’s active minutes towards one goal. No ranking, weight or calories.'
@@ -55,7 +55,7 @@ function ChallengeCard({ challenge, now, running }: { challenge: Challenge; now:
       <AppText variant="caption" muted>
         Family challenge
       </AppText>
-      <AppText variant="subtitle">{challenge.title}</AppText>
+      <CardTitle>{challenge.title}</CardTitle>
       <ChallengeProgress challenge={challenge} now={now} />
       <Button
         label={running ? 'Add active minutes' : 'Open challenge'}

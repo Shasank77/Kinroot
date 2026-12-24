@@ -97,7 +97,7 @@ function PickerField({ mode, label, text, placeholder, start, max, optional, err
           minHeight: 48,
           justifyContent: 'center',
           borderWidth: 1,
-          borderColor: error ? theme.colours.danger : open ? theme.colours.primary : theme.colours.border,
+          borderColor: error ? theme.colours.danger : open ? theme.colours.primary : theme.colours.outline,
           borderRadius: theme.radii.md,
           paddingHorizontal: theme.spacing.md,
           backgroundColor: theme.colours.surface,

@@ -11,6 +11,7 @@ import {
   type ChallengeInput,
 } from '@/domain/challenges';
 import { useUnsavedGuard } from '@/lib/leaveForm';
+import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 interface ChallengeFormProps {
@@ -25,6 +26,7 @@ export function ChallengeForm({ initial, submitLabel, busy, serverError, onSubmi
   const theme = useTheme();
   const [draft, setDraft] = useState(initial);
   useUnsavedGuard(draft);
+  const revealError = useRevealError();
   const [errors, setErrors] = useState<ChallengeDraftErrors>({});
   const update = (patch: Partial<ChallengeDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -63,6 +65,7 @@ export function ChallengeForm({ initial, submitLabel, busy, serverError, onSubmi
           const found = validateChallengeDraft(draft);
           setErrors(found);
           if (Object.keys(found).length === 0) onSubmit(draftToChallenge(draft));
+          else revealError();
         }}
       />
     </Card>

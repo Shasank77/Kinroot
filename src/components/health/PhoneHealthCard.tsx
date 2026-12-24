@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { AppText, Button, Card, TierBadge } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, TierBadge } from '@/components/ui';
 import { useHealthStore, usePhoneHealthChoices, usePhoneHealthDay, useSavePhoneHealthChoices } from '@/data/health';
 import { useMyPlan } from '@/data/hooks';
 import { formatLength } from '@/domain/health';
@@ -37,7 +37,7 @@ export function PhoneHealthCard({ today }: { today: Date }) {
   return (
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <AppText variant="subtitle">Steps and sleep</AppText>
+        <CardTitle>Steps and sleep</CardTitle>
         {included ? null : <TierBadge tier="pro" />}
       </View>
       {!included ? (

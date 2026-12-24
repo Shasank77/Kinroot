@@ -3,7 +3,7 @@ import { can } from '@/domain/access';
 
 import { ActivityForm } from '@/components/family/ActivityForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { errorText, useActivities, useDeleteActivity, useMembers, useMyHousehold, useSaveActivity } from '@/data/hooks';
 import { activityDraftToInput, activityToDraft } from '@/domain/activityInput';
 import { describeRule, parseRule } from '@/domain/recurrence';
@@ -49,9 +49,7 @@ export default function EditActivityScreen() {
       <Screen>
         <Stack.Screen options={{ title: activity.title }} />
         <Card>
-          <AppText variant="subtitle">
-            {who}: {activity.title}
-          </AppText>
+          <CardTitle>{who}: {activity.title}</CardTitle>
           <AppText muted>{describeRule(parseRule(activity.repeatRule))}</AppText>
           {activity.place ? <AppText muted>{activity.place}</AppText> : null}
           <AppText muted>{helper ? `${helper} helps` : 'No helper set'}</AppText>

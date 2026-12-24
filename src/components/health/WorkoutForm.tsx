@@ -4,6 +4,7 @@ import { Switch, View } from 'react-native';
 import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
 import { validateWorkoutDraft, WORKOUT_IDEAS, type WorkoutDraft, type WorkoutDraftErrors } from '@/domain/workoutInput';
 import { useUnsavedGuard } from '@/lib/leaveForm';
+import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 interface WorkoutFormProps {
@@ -18,6 +19,7 @@ export function WorkoutForm({ initial, submitLabel, busy, serverError, onSubmit 
   const theme = useTheme();
   const [draft, setDraft] = useState(initial);
   useUnsavedGuard(draft);
+  const revealError = useRevealError();
   const [errors, setErrors] = useState<WorkoutDraftErrors>({});
   const update = (patch: Partial<WorkoutDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -61,7 +63,7 @@ export function WorkoutForm({ initial, submitLabel, busy, serverError, onSubmit 
           accessibilityLabel="Done"
           value={draft.done}
           onValueChange={(done) => update({ done })}
-          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.border }}
+          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
         />
       </View>
       {serverError ? (
@@ -76,6 +78,7 @@ export function WorkoutForm({ initial, submitLabel, busy, serverError, onSubmit 
           const found = validateWorkoutDraft(draft);
           setErrors(found);
           if (Object.keys(found).length === 0) onSubmit(draft);
+          else revealError();
         }}
       />
     </Card>
