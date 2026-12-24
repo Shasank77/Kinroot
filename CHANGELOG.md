@@ -86,6 +86,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Rideshare, delivery and freelance jobs. Rideshare and delivery ask what you earned each time instead of a set rate, and count as self-employed income in the tax estimate (24 Dec 2026).
 - Leave household, under Me, to join or start another one. Your jobs, pay and My Health come with you (24 Dec 2026).
 - Help page, opened from Me and the welcome page: answers to common questions, a contact form that opens your email app with the message filled in, and a button to take the quick tour (24 Dec 2026).
 - Quick tour after someone sets up or joins a household: a card on each tab says what it is for. People can skip it, and take it again from Help (24 Dec 2026).

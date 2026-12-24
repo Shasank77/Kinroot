@@ -2,11 +2,27 @@
 import { parseDate, toDateText } from './eventInput';
 import { currencySymbol } from './moneySettings';
 import type { RateRule } from './pay';
-import type { Job, JobInput, PayCycle, PayType, JobKind, WorkEntry, WorkEntryInput, WorkEntryKind } from './work';
+import {
+  earningsVary,
+  isAppWork,
+  jobKinds,
+  usualEntryKind,
+  type Job,
+  type JobChoice,
+  type JobInput,
+  type JobKind,
+  type PayCycle,
+  type PayType,
+  type WorkEntry,
+  type WorkEntryInput,
+  type WorkEntryKind,
+  type WorkType,
+} from './work';
 
 export interface JobDraft {
   name: string;
   kind: JobKind;
+  workType: WorkType | null;
   payType: PayType;
   baseRate: string;
   payCycle: PayCycle;
@@ -18,7 +34,18 @@ export interface JobDraft {
 export type JobDraftErrors = Partial<Record<'name' | 'baseRate' | 'payCycleAnchor', string>>;
 
 export function newJobDraft(colour: string, currency = 'AUD'): JobDraft {
-  return { name: '', kind: 'employer', payType: 'hourly', baseRate: '', payCycle: 'weekly', payCycleAnchor: '', colour, currency };
+  return { name: '', kind: 'employer', workType: null, payType: 'hourly', baseRate: '', payCycle: 'weekly', payCycleAnchor: '', colour, currency };
+}
+
+/**
+ * Changes the kind of job. App work starts with pay that differs each time,
+ * and leaving it goes back to the usual hourly pay. Otherwise pay stays as typed.
+ */
+export function chooseJob(draft: JobDraft, choice: JobChoice): JobDraft {
+  const next = { ...draft, ...jobKinds(choice) };
+  if (isAppWork(next) === isAppWork(draft)) return next;
+  if (isAppWork(next)) return { ...next, payType: 'fixed_per_job' };
+  return earningsVary(draft) ? { ...next, payType: 'hourly' } : next;
 }
 
 export function validateJobDraft(draft: JobDraft): JobDraftErrors {
@@ -27,7 +54,7 @@ export function validateJobDraft(draft: JobDraft): JobDraftErrors {
   if (!name) errors.name = 'Add a name for the job or client.';
   else if (name.length > 80) errors.name = 'Keep the name under 80 characters.';
   const rate = parseMoney(draft.baseRate);
-  if (draft.baseRate.trim() && (rate === null || rate < 0)) errors.baseRate = 'Enter an amount, for example 29.50.';
+  if (!earningsVary(draft) && draft.baseRate.trim() && (rate === null || rate < 0)) errors.baseRate = 'Enter an amount, for example 29.50.';
   if (draft.payCycleAnchor.trim() && !parseDate(draft.payCycleAnchor)) {
     errors.payCycleAnchor = 'Pick a date.';
   }
@@ -38,8 +65,9 @@ export function jobDraftToInput(draft: JobDraft): JobInput {
   return {
     name: draft.name.trim(),
     kind: draft.kind,
+    workType: draft.workType,
     payType: draft.payType,
-    baseRate: parseMoney(draft.baseRate) ?? 0,
+    baseRate: earningsVary(draft) ? 0 : (parseMoney(draft.baseRate) ?? 0),
     currency: draft.currency,
     payCycle: draft.payCycle,
     payCycleAnchor: draft.payCycleAnchor.trim() || null,
@@ -51,6 +79,7 @@ export function jobToDraft(job: Job): JobDraft {
   return {
     name: job.name,
     kind: job.kind,
+    workType: job.workType ?? null,
     payType: job.payType,
     baseRate: job.baseRate ? String(job.baseRate) : '',
     payCycle: job.payCycle,
@@ -79,7 +108,7 @@ const TIME = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 export function newWorkDraft(day: Date, job: Job | undefined): WorkDraft {
   return {
     jobId: job?.id ?? '',
-    kind: job?.kind === 'client' ? 'client_hours' : 'shift',
+    kind: usualEntryKind(job),
     date: toDateText(day),
     startTime: '09:00',
     endTime: '17:00',

@@ -57,6 +57,18 @@ do $$ begin
   end;
 end $$;
 
+-- Rideshare, delivery and freelance jobs.
+do $$ begin
+  update public.jobs set kind = 'client', work_type = 'rideshare';
+  assert (select work_type from public.jobs) = 'rideshare', 'a job can be rideshare work';
+  begin
+    update public.jobs set work_type = 'racing';
+    raise exception 'expected only known kinds of work';
+  exception when check_violation then null;
+  end;
+  update public.jobs set kind = 'employer', work_type = null;
+end $$;
+
 insert into public.rate_rules (job_id, kind, multiplier)
 select id, 'sunday', 1.5 from public.jobs;
 

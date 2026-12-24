@@ -2,6 +2,15 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 24 Dec 2026: rideshare, delivery and freelance jobs
+
+**Done**
+- The job form asks what kind of work it is: employer, rideshare, delivery, freelance or client. Migration `20261224100000_kinds_of_client_work.sql` adds `jobs.work_type`; the last four stay `kind = 'client'`, so tax treats them as self-employed.
+- App work (rideshare and delivery) starts as "Different each time": a `fixed_per_job` job with no price, whose entries hold what was earned. "Copy last week" leaves those earnings out.
+- A GST note under the Australian tax estimate for rideshare drivers, checked on ato.gov.au.
+
+**Not covered**: logging costs such as fuel or kilometres per shift. They go in as one deductions figure for the year.
+
 ## 24 Dec 2026: eleven holes and improvements
 
 **Done**

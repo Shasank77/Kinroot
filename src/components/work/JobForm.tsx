@@ -3,8 +3,9 @@ import { View } from 'react-native';
 
 import { AppText, Button, Card, CardTitle, ChoiceChips, ColourPicker, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
 import { currencySymbol } from '@/domain/moneySettings';
-import { PAY_TYPE_LABELS, type PayType } from '@/domain/work';
+import { earningsVary, isAppWork, JOB_CHOICE_LABELS, jobChoice, payTypeLabel, type JobChoice, type PayType } from '@/domain/work';
 import {
+  chooseJob,
   ratesToRules,
   validateJobDraft,
   validateRates,
@@ -32,6 +33,18 @@ const rateLabel: Record<PayType, string> = {
   fixed_per_job: 'Usual price per job',
 };
 
+const nameField: Record<JobChoice, { label: string; placeholder?: string }> = {
+  employer: { label: 'Employer name' },
+  rideshare: { label: 'App or company', placeholder: 'e.g. Uber or DiDi' },
+  delivery: { label: 'App or company', placeholder: 'e.g. DoorDash or Uber Eats' },
+  freelance: { label: 'Client or project name' },
+  client: { label: 'Client name' },
+};
+
+/** Different pay each time is the usual one for app work, so it comes first there. */
+const PAY_TYPES: PayType[] = ['hourly', 'day_rate', 'fixed_per_job'];
+const APP_PAY_TYPES: PayType[] = ['fixed_per_job', 'hourly', 'day_rate'];
+
 export function JobForm({ initial, initialRates, submitLabel, busy, serverError, onSubmit }: JobFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState<JobDraft>(initial);
@@ -44,6 +57,8 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
   const [showRates, setShowRates] = useState(() => ratesToRules(initialRates).length > 0);
   const update = (patch: Partial<JobDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const updateRates = (patch: Partial<RatesDraft>) => setRates((r) => ({ ...r, ...patch }));
+  const choice = jobChoice(draft);
+  const varies = earningsVary(draft);
   const rateField = (key: keyof RatesDraft, label: string, placeholder = '1.5') => (
     <TextField
       label={label}
@@ -58,16 +73,19 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
   return (
     <Card style={{ gap: theme.spacing.md }}>
       <ChoiceChips
-        label="Is this an employer or a client?"
-        value={draft.kind}
-        onChange={(kind) => update({ kind })}
-        options={[
-          { value: 'employer', label: 'Employer' },
-          { value: 'client', label: 'Client' },
-        ]}
+        label="What kind of work is it?"
+        value={choice}
+        onChange={(next) => setDraft((d) => chooseJob(d, next))}
+        options={(Object.keys(JOB_CHOICE_LABELS) as JobChoice[]).map((value) => ({ value, label: JOB_CHOICE_LABELS[value] }))}
       />
+      {isAppWork(draft) ? (
+        <AppText variant="caption" muted>
+          For work through an app, or for yourself. If a company pays you wages to drive, choose Employer.
+        </AppText>
+      ) : null}
       <TextField
-        label={draft.kind === 'client' ? 'Client name' : 'Employer name'}
+        label={nameField[choice].label}
+        placeholder={nameField[choice].placeholder}
         value={draft.name}
         onChangeText={(name) => update({ name })}
         error={errors.name}
@@ -76,16 +94,23 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
         label="How you're paid"
         value={draft.payType}
         onChange={(payType) => update({ payType })}
-        options={(Object.keys(PAY_TYPE_LABELS) as PayType[]).map((value) => ({ value, label: PAY_TYPE_LABELS[value] }))}
+        options={(isAppWork(draft) ? APP_PAY_TYPES : PAY_TYPES).map((value) => ({ value, label: payTypeLabel({ ...draft, payType: value }) }))}
       />
-      <TextField
-        label={`${rateLabel[draft.payType]} (${currencySymbol(draft.currency).trim()})`}
-        value={draft.baseRate}
-        onChangeText={(baseRate) => update({ baseRate })}
-        keyboardType="decimal-pad"
-        placeholder="0.00"
-        error={errors.baseRate}
-      />
+      {varies ? (
+        <AppText variant="caption" muted>
+          You enter what you earned each time you log work.
+        </AppText>
+      ) : (
+        <TextField
+          label={`${rateLabel[draft.payType]} (${currencySymbol(draft.currency).trim()})`}
+          value={draft.baseRate}
+          onChangeText={(baseRate) => update({ baseRate })}
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+          error={errors.baseRate}
+          hint={draft.payType === 'fixed_per_job' ? 'Leave empty if the price changes each time.' : undefined}
+        />
+      )}
       {draft.payType === 'hourly' && !showRates ? (
         <Button label="Add extra rates" variant="secondary" onPress={() => setShowRates(true)} />
       ) : null}

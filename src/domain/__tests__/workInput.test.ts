@@ -5,6 +5,7 @@ import {
   ratesToRules,
   rulesToRates,
   validateRates,
+  chooseJob,
   jobDraftToInput,
   newJobDraft,
   newWorkDraft,
@@ -21,6 +22,7 @@ const job: Job = {
   memberId: 'm1',
   name: 'Harbour St bathroom',
   kind: 'client',
+  workType: null,
   payType: 'fixed_per_job',
   baseRate: 320,
   currency: 'AUD',
@@ -43,6 +45,39 @@ describe('job form', () => {
       payCycleAnchor: null,
       currency: 'AUD',
     });
+  });
+});
+
+describe('rideshare, delivery and freelance jobs', () => {
+  const blank = newJobDraft('#0F766E');
+
+  it('saves them as self-employed work', () => {
+    for (const choice of ['rideshare', 'delivery', 'freelance'] as const) {
+      expect(jobDraftToInput({ ...chooseJob(blank, choice), name: 'Mine' })).toMatchObject({ kind: 'client', workType: choice });
+    }
+    expect(chooseJob(chooseJob(blank, 'freelance'), 'employer')).toMatchObject({ kind: 'employer', workType: null });
+  });
+
+  it('starts app work with pay that differs each time, and no rate', () => {
+    const draft = chooseJob({ ...blank, name: 'Uber', baseRate: '29.5' }, 'rideshare');
+    expect(draft.payType).toBe('fixed_per_job');
+    expect(validateJobDraft({ ...draft, baseRate: 'lots' })).toEqual({});
+    expect(jobDraftToInput(draft).baseRate).toBe(0);
+    // The typed rate is still there for someone who picked the wrong kind.
+    expect(chooseJob(draft, 'employer')).toMatchObject({ payType: 'hourly', baseRate: '29.5' });
+  });
+
+  it('keeps a pay type the person chose', () => {
+    const hourly = { ...chooseJob(blank, 'delivery'), payType: 'hourly' as const, baseRate: '25' };
+    expect(chooseJob(hourly, 'rideshare').payType).toBe('hourly');
+    expect(jobDraftToInput(hourly).baseRate).toBe(25);
+    expect(chooseJob({ ...blank, payType: 'day_rate' }, 'freelance').payType).toBe('day_rate');
+  });
+
+  it('logs app work as a shift with no amount until it is entered', () => {
+    const uber: Job = { ...job, workType: 'rideshare', baseRate: 0 };
+    expect(newWorkDraft(new Date(2026, 11, 24), uber)).toMatchObject({ kind: 'shift', fixedAmount: '' });
+    expect(newWorkDraft(new Date(2026, 11, 24), { ...job, workType: 'freelance' })).toMatchObject({ kind: 'client_hours', fixedAmount: '320' });
   });
 });
 

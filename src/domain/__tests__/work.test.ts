@@ -68,9 +68,16 @@ describe('pay periods', () => {
 
 describe('copy last week', () => {
   it('moves entries a week ahead as planned', () => {
-    const [copy] = copyEntriesForward([entry({ status: 'done' })]);
+    const [copy] = copyEntriesForward([entry({ status: 'done' })], []);
     expect(new Date(copy.startsAt)).toEqual(d(2026, 12, 31, 12));
     expect(copy.status).toBe('planned');
+  });
+
+  it('leaves out earnings that differ each time, and keeps set prices', () => {
+    const uber = { id: 'uber', kind: 'client', workType: 'rideshare', payType: 'fixed_per_job' } as Job;
+    const site = { ...uber, id: 'site', workType: null } as Job;
+    const copies = copyEntriesForward([entry({ jobId: 'uber', fixedAmount: 184 }), entry({ jobId: 'site', fixedAmount: 320 })], [uber, site]);
+    expect(copies.map((c) => c.fixedAmount)).toEqual([null, 320]);
   });
 });
 

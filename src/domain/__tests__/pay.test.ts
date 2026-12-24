@@ -9,6 +9,7 @@ const cafe: Job = {
   memberId: 'm',
   name: 'Cafe',
   kind: 'employer',
+  workType: null,
   payType: 'hourly',
   baseRate: 30,
   currency: 'AUD',

@@ -641,7 +641,7 @@ function sampleShopping(): ShoppingItem[] {
 }
 
 function sampleJobs(): Job[] {
-  const base = { householdId: 'h1', memberId: 'm1', currency: 'AUD', payCycleAnchor: null };
+  const base = { householdId: 'h1', memberId: 'm1', currency: 'AUD', payCycleAnchor: null, workType: null };
   return [
     { ...base, id: 'j1', name: 'Corner Cafe', kind: 'employer', payType: 'hourly', baseRate: 29.5, payCycle: 'weekly', colour: '#0F766E' },
     { ...base, id: 'j2', name: 'Harbour St bathroom', kind: 'client', payType: 'fixed_per_job', baseRate: 320, payCycle: 'monthly', colour: '#F59E0B' },

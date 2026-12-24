@@ -73,6 +73,7 @@ describe('sample work', () => {
   const jobInput = {
     name: 'Night fill',
     kind: 'employer' as const,
+    workType: null,
     payType: 'hourly' as const,
     baseRate: 31,
     currency: 'AUD',

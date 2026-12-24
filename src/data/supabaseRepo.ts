@@ -134,6 +134,7 @@ interface JobRow {
   member_id: string;
   name: string;
   kind: Job['kind'];
+  work_type: Job['workType'];
   pay_type: Job['payType'];
   base_rate: number | string;
   currency: string;
@@ -142,7 +143,7 @@ interface JobRow {
   colour: string;
 }
 
-const JOB_COLUMNS = 'id, household_id, member_id, name, kind, pay_type, base_rate, currency, pay_cycle, pay_cycle_anchor, colour';
+const JOB_COLUMNS = 'id, household_id, member_id, name, kind, work_type, pay_type, base_rate, currency, pay_cycle, pay_cycle_anchor, colour';
 
 export function toJob(row: JobRow): Job {
   return {
@@ -151,6 +152,7 @@ export function toJob(row: JobRow): Job {
     memberId: row.member_id,
     name: row.name,
     kind: row.kind,
+    workType: row.work_type,
     payType: row.pay_type,
     baseRate: Number(row.base_rate),
     currency: row.currency,
@@ -164,6 +166,7 @@ function jobRow(input: JobInput) {
   return {
     name: input.name.trim(),
     kind: input.kind,
+    work_type: input.workType,
     pay_type: input.payType,
     base_rate: input.baseRate,
     currency: input.currency,
