@@ -1,4 +1,4 @@
-import { parsePendingSetup, PENDING_SETUP_MAX_AGE, sendCodeMessage } from '../signIn';
+import { parsePendingSetup, parseSentCode, PENDING_SETUP_MAX_AGE, SENT_CODE_MAX_AGE, sendCodeMessage } from '../signIn';
 
 describe('sendCodeMessage', () => {
   it('points people without an account to the sign-up page', () => {
@@ -29,5 +29,20 @@ describe('parsePendingSetup', () => {
     expect(parsePendingSetup('{oops', 'sam@example.com', 2000)).toBeNull();
     expect(parsePendingSetup('null', 'sam@example.com', 2000)).toBeNull();
     expect(parsePendingSetup(null, 'sam@example.com', 2000)).toBeNull();
+  });
+});
+
+describe('parseSentCode', () => {
+  const saved = JSON.stringify({ page: 'join', email: 'sam@example.com', sentAt: 1000 });
+
+  it('brings back the code page after a restart', () => {
+    expect(parseSentCode(saved, 2000)).toEqual({ page: 'join', email: 'sam@example.com', sentAt: 1000 });
+  });
+
+  it('ignores codes that have run out, unknown pages and broken details', () => {
+    expect(parseSentCode(saved, 1001 + SENT_CODE_MAX_AGE)).toBeNull();
+    expect(parseSentCode(saved.replace('join', 'https://elsewhere.example'), 2000)).toBeNull();
+    expect(parseSentCode('{oops', 2000)).toBeNull();
+    expect(parseSentCode(null, 2000)).toBeNull();
   });
 });

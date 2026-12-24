@@ -122,6 +122,9 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
         />
         {mode === 'create' ? (
           <>
+            <AppText variant="caption" muted>
+              Is your family already on Kinroot? Choose Join with a code, because you can only be in one household.
+            </AppText>
             <TextField
               label="Household name"
               value={householdName}

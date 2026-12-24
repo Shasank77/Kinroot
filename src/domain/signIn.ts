@@ -19,6 +19,35 @@ export function sendCodeMessage(errorCode: string | undefined, createAccount: bo
   return 'We could not send the code. Check the email address and try again.';
 }
 
+/** The login pages that email a code. */
+export type CodePage = 'sign-in' | 'sign-up' | 'join';
+
+/** A code on its way to someone, so the page asking for it comes back if the app restarts. */
+export interface SentCode {
+  page: CodePage;
+  email: string;
+  sentAt: number;
+}
+
+/** Codes stop working after an hour. */
+export const SENT_CODE_MAX_AGE = 3_600_000;
+
+const CODE_PAGES: readonly unknown[] = ['sign-in', 'sign-up', 'join'] satisfies CodePage[];
+
+export function parseSentCode(raw: string | null, now: number): SentCode | null {
+  if (!raw) return null;
+  let value: Partial<SentCode> | null;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!value || !value.page || !CODE_PAGES.includes(value.page)) return null;
+  if (typeof value.email !== 'string' || typeof value.sentAt !== 'number') return null;
+  if (now - value.sentAt > SENT_CODE_MAX_AGE) return null;
+  return { page: value.page, email: value.email, sentAt: value.sentAt };
+}
+
 /** What someone typed before signing in, kept so setting up the household doesn't ask again. */
 export interface PendingSetup {
   email: string;

@@ -5,6 +5,8 @@ import { Image, View } from 'react-native';
 import { WelcomePreview } from '@/components/account/WelcomePreview';
 import { AppText, Button, Card, CardTitle, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { useInIphoneBrowser } from '@/lib/homeScreen';
+import { useSentCode } from '@/lib/sentCode';
 import { useTheme } from '@/theme';
 
 const BENEFITS: { icon: SymbolViewProps['name']; title: string; text: string }[] = [
@@ -29,6 +31,8 @@ const BENEFITS: { icon: SymbolViewProps['name']; title: string; text: string }[]
 export default function WelcomeScreen() {
   const theme = useTheme();
   const { sampleMode, explore } = useAuth();
+  const inIphoneBrowser = useInIphoneBrowser();
+  const sent = useSentCode();
   return (
     <Screen
       title="Kinroot"
@@ -48,6 +52,22 @@ export default function WelcomeScreen() {
           resizeMode="contain"
         />
       }>
+      {sent ? (
+        <Card style={{ gap: theme.spacing.md }}>
+          <CardTitle>Got your code?</CardTitle>
+          <AppText muted>We emailed a 6-digit code to {sent.email}.</AppText>
+          <Button label="Enter the code" onPress={() => router.push(`/${sent.page}`)} />
+        </Card>
+      ) : null}
+      {inIphoneBrowser ? (
+        <Card>
+          <CardTitle>Add Kinroot to your Home Screen first</CardTitle>
+          <AppText>
+            Tap Share, then Add to Home Screen. If you can’t see Share, tap the three dots first.
+          </AppText>
+          <AppText muted>Then open Kinroot from its icon and sign in there. The icon keeps its own sign-in.</AppText>
+        </Card>
+      ) : null}
       <WelcomePreview />
       <View style={{ gap: theme.spacing.md }}>
         <Button label="Create an account" onPress={() => router.push('/sign-up')} />

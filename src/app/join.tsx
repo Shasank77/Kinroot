@@ -13,6 +13,7 @@ export default function JoinScreen() {
   return (
     <Screen sampleNote={false}>
       <EmailCodeForm
+        page="join"
         heading="Join your household"
         createAccount
         finishLabel="Continue"

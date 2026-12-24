@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Share } from 'react-native';
+import { Platform, Share } from 'react-native';
 
 import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
 import { errorText, useCanInvite, useCreateInvite, useMyHousehold } from '@/data/hooks';
@@ -14,6 +14,7 @@ import {
   normaliseEmail,
   type MemberAccess,
 } from '@/domain/access';
+import { inviteMessage } from '@/domain/inviteMessage';
 import { useTheme } from '@/theme';
 
 export default function InviteScreen() {
@@ -63,9 +64,9 @@ export default function InviteScreen() {
   const emailError = email.trim() && !typedEmail ? 'Check the email address.' : undefined;
   const restart = () => invite.reset();
 
-  const message = typedEmail
-    ? `Join our household on Kinroot. Create an account with ${typedEmail} and the invite will be waiting, or choose "I have an invitation code" and enter ${code}.`
-    : `Join our household on Kinroot. Open the app, choose "I have an invitation code" and enter ${code}.`;
+  const message = code
+    ? inviteMessage({ code, email: typedEmail, webAddress: Platform.OS === 'web' ? window.location.origin : null })
+    : '';
 
   return (
     <Screen>
@@ -121,7 +122,11 @@ export default function InviteScreen() {
             <AppText variant="display" selectable accessibilityLabel={`Invite code ${code.split('').join(' ')}`}>
               {code}
             </AppText>
-            <Button label="Share invite" onPress={() => Share.share({ message })} />
+            <AppText variant="caption" muted>
+              They’ll get this message:
+            </AppText>
+            <AppText selectable>{message}</AppText>
+            <Button label="Share invite" onPress={() => Share.share({ message }).catch(() => undefined)} />
           </>
         ) : (
           <Button

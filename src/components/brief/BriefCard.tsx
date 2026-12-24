@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { AppText, Card, CardTitle } from '@/components/ui';
 import { shortenBrief, type Brief } from '@/domain/brief';
@@ -59,7 +59,8 @@ export function BriefCard({ title, brief, enabled, briefTime, full }: BriefCardP
           ) : null}
         </>
       )}
-      {open || !short?.hidden ? (
+      {/* The web app can't send reminders. */}
+      {Platform.OS !== 'web' && (open || !short?.hidden) ? (
         <Pressable accessibilityRole="link" onPress={() => router.push('/me')} style={{ minHeight: 44, justifyContent: 'center' }}>
           <AppText variant="caption" colour={on}>
             {enabled
