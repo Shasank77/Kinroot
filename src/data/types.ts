@@ -125,6 +125,8 @@ export interface HouseholdRepo {
   canInvite(householdId: string): Promise<boolean>;
   /** Invites made out to the signed-in person's email address. */
   myInvites(): Promise<EmailInvite[]>;
+  /** Whether someone removed the signed-in person from a household they were in. */
+  wasRemoved(): Promise<boolean>;
   acceptEmailInvite(inviteId: string, displayName: string): Promise<string>;
   /** Primary account holder only. */
   setMemberPermissions(memberId: string, permissions: Permissions): Promise<void>;
