@@ -66,6 +66,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- The first page no longer shows a sample morning brief. The brief shows on Today, after signing in (24 Dec 2026).
 - When two people edit the same plan, the second is told what changed and asked before replacing it. It used to replace it without a word (24 Dec 2026).
 - Sign out covers only the device you're using. "Sign out on every device" is a separate button (24 Dec 2026).
 - Your own reminder is part of an event, activity or task's form, so one Save covers the page (24 Dec 2026).
