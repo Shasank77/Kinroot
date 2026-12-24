@@ -77,6 +77,34 @@ describe('estimates', () => {
     expect(pay.amount).toBe(94.5); // 2 h at $30 + 1 h at $34.50
   });
 
+  describe('afternoon loading', () => {
+    const afternoon: RateRule = { kind: 'afternoon', multiplier: 1.15, fixedRate: null, shiftEndsAfter: '18:00', shiftEndsBy: '00:00' };
+    const pay = (start: Date, end: Date, withRules: RateRule[] = [afternoon], extra: Partial<WorkEntry> = {}) =>
+      estimateEntries([entry('a', start, end, extra)], [cafe], new Map([['cafe', withRules]]), holidays)[0].amount;
+
+    it('covers the whole shift when it finishes in the evening', () => {
+      expect(pay(d(2026, 12, 23, 14), d(2026, 12, 23, 22))).toBe(276); // 8 h at $34.50
+      expect(pay(d(2026, 12, 23, 14), d(2026, 12, 23, 22), [afternoon], { breakMinutes: 30 })).toBe(258.75);
+      expect(pay(d(2026, 12, 23, 16), d(2026, 12, 24, 0))).toBe(276); // midnight still counts
+    });
+
+    it('leaves day shifts, night shifts and weekends alone', () => {
+      expect(pay(d(2026, 12, 23, 10), d(2026, 12, 23, 18))).toBe(240); // finishes at 6 pm, not after
+      expect(pay(d(2026, 12, 23, 17), d(2026, 12, 24, 1))).toBe(240); // finishes after midnight
+      expect(pay(d(2026, 12, 23, 22), d(2026, 12, 24, 6))).toBe(240);
+      expect(pay(d(2026, 12, 26, 14), d(2026, 12, 26, 22))).toBe(240); // Saturday
+    });
+
+    it('can finish past midnight when the job says so', () => {
+      expect(pay(d(2026, 12, 23, 17), d(2026, 12, 24, 1), [{ ...afternoon, shiftEndsBy: '01:00' }])).toBe(276);
+    });
+
+    it('is not added on top of a higher rate', () => {
+      expect(pay(d(2026, 12, 25, 14), d(2026, 12, 25, 22), [...rules, afternoon])).toBe(540); // Christmas Day at 2.25x
+      expect(pay(d(2026, 12, 23, 12), d(2026, 12, 23, 22), [...rules, afternoon])).toBe(366); // 8 h at $34.50 + 2 h overtime at $45
+    });
+  });
+
   it('pays overtime past 8 hours in a day, across two shifts', () => {
     const pays = estimateEntries(
       [entry('a', d(2026, 12, 23, 6), d(2026, 12, 23, 12)), entry('b', d(2026, 12, 23, 13), d(2026, 12, 23, 17))],

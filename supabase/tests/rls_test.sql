@@ -679,6 +679,8 @@ begin
   assert (select array_agg(kind::text) from public.rate_rules where job_id = clinic) = array['sunday'], 'a failed save keeps the rates';
   perform public.save_rate_rules(clinic, '[{"kind": "night", "fixed_rate": 40, "night_start": "22:00", "night_end": "06:00"}]');
   assert (select fixed_rate from public.rate_rules where job_id = clinic and night_start = '22:00') = 40, 'saving replaces the rates';
+  perform public.save_rate_rules(clinic, '[{"kind": "afternoon", "multiplier": 1.15, "shift_ends_after": "18:00", "shift_ends_by": "00:00"}]');
+  assert (select multiplier from public.rate_rules where job_id = clinic and kind = 'afternoon' and shift_ends_after = '18:00' and shift_ends_by = '00:00') = 1.15, 'afternoon loading keeps its times';
   perform set_config('test.clinic', clinic::text, false);
 end $$;
 

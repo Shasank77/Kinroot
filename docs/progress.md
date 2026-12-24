@@ -2,6 +2,13 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 25 Dec 2026: afternoon shift loading
+
+**Done**
+- Hourly jobs can turn on afternoon shift loading under Extra rates. It starts at 1.15 and pays the whole of a Monday to Friday shift that finishes after 6 pm and by midnight; the rate and both times can be changed. Off for every job until its owner turns it on.
+- Migration `20261224110000_afternoon_loading.sql` adds the `afternoon` kind and the two times. The app reads the new columns, so apply it before publishing.
+- Awards differ. On fairwork.gov.au, the SCHADS Award pays 12.5% for the whole shift when it finishes after 8 pm and by midnight; the Nurses Award pays 12.5% when it starts from noon and finishes after 6 pm.
+
 ## 24 Dec 2026: rideshare, delivery and freelance jobs
 
 **Done**

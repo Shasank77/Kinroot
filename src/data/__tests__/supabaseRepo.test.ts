@@ -83,8 +83,10 @@ describe('rate rule mapping', () => {
         night_start: '22:00:00',
         night_end: '06:00:00',
         overtime_after_hours: null,
+        shift_ends_after: null,
+        shift_ends_by: null,
       }),
-    ).toEqual({ kind: 'night', multiplier: 1.15, fixedRate: null, nightStart: '22:00', nightEnd: '06:00', overtimeAfterHours: null });
+    ).toEqual({ kind: 'night', multiplier: 1.15, fixedRate: null, nightStart: '22:00', nightEnd: '06:00', overtimeAfterHours: null, shiftEndsAfter: null, shiftEndsBy: null });
   });
 });
 

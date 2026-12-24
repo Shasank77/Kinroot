@@ -209,7 +209,7 @@ export default function WorkScreen() {
           {showIncome ? null : <TierBadge tier="plus" />}
         </View>
         {!showIncome ? (
-          <AppText muted>Plus shows your expected gross income, with weekend, night and holiday rates. In Australia and the United States it also shows your estimated taxable income, tax and income after tax.</AppText>
+          <AppText muted>Plus shows your expected gross income, with weekend, afternoon, night and holiday rates. In Australia and the United States it also shows your estimated taxable income, tax and income after tax.</AppText>
         ) : !pays ? (
           <AppText muted>Working it out…</AppText>
         ) : (
