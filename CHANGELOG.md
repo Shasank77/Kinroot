@@ -12,6 +12,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Security review before release: unused invites stop working when the person who made them is removed or their permissions change, the server alone picks invite codes (stronger ones) and their 7 days, and 10 wrong codes a day is the limit. Someone who was removed can't edit their old details, and their work times leave the timeline. Nobody else can delete a signed-in person's jobs and pay. The jobs limit also applies when an archived job is brought back. Signed-out visitors have no rights on any table. Android no longer copies the app's saved data to Google's backup, and signing out works offline (24 Dec 2026).
 
 ### Fixed
+- Publish web app moves the main web address to the new version again when Expo leaves it behind, and says so when the Supabase address has something extra on the end (24 Dec 2026).
 - You can delete your account from the set-up page too, for someone who left or was removed from their household (24 Dec 2026).
 - Leaving a household and deleting an account wait until you're online, instead of asking you to confirm later when the connection returns (24 Dec 2026).
 - Editing a routine keeps today's ticks on the steps that stay (24 Dec 2026).

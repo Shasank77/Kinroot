@@ -84,13 +84,26 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "URL=$url" >> "$GITHUB_ENV"
 
-      # A page with no file of its own must still open the app.
-      - name: Check the site opens
+      # Expo can say it moved the main address to this version when it hasn't
+      # (https://github.com/expo/eas-cli/issues/4388). Moving it again helps.
+      # A page with no file of its own must still open the app, so look there.
+      - name: Check the site opens with this version
         run: |
-          for path in / /manifest.webmanifest /apple-touch-icon.png; do
-            curl -fsS --retry 5 --retry-all-errors --retry-delay 5 -o /dev/null "$URL$path"
+          id="$(jq -er '.identifier' deploy.json)"
+          entry="$(grep -om1 '/_expo/static/js/web/entry-[a-z0-9]*' dist/index.html | head -1)"
+          test -n "$entry"
+          for try in 1 2 3; do
+            for wait in 1 2 3 4 5 6; do
+              if curl -sS "$URL/" | grep -q "$entry" && curl -sS "$URL/event/check" | grep -q "$entry"; then
+                echo "$URL opens with this version."
+                exit 0
+              fi
+              sleep 5
+            done
+            if [ "$try" -lt 3 ]; then
+              echo "Not there yet, so moving the address again."
+              eas deploy:alias --prod --id "$id" --non-interactive
+            fi
           done
-          curl -sS "$URL/event/check" | grep -q '/_expo/static/js/web/entry' || {
-            echo "::error::The site is online, but links straight to an event or task don't open the app."
-            exit 1
-          }
+          echo "::error::The app is uploaded, but $URL doesn't open it yet. Run this again, or open Hosting in the kinroot project on expo.dev."
+          exit 1

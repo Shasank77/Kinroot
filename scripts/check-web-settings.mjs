@@ -27,6 +27,10 @@ if (!url || !key) {
   );
 }
 if (!/^https:\/\//.test(url)) stop('EXPO_PUBLIC_SUPABASE_URL in Expo should start with https://.');
+// Supabase also shows this address with /rest/v1 on the end, which breaks sign-in.
+if (!URL.canParse(url) || new URL(url).pathname !== '/') {
+  stop('EXPO_PUBLIC_SUPABASE_URL in Expo should end with .supabase.co. Delete anything after that, such as /rest/v1/.');
+}
 
 // This key ends up inside the web app, where anyone can read it. The secret one skips every privacy rule.
 if (isSecretKey(key)) {
