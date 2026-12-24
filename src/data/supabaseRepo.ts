@@ -390,6 +390,8 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
         display_name: displayName.trim(),
       });
       if (error) throw friendly(error);
+      // The database answers null, not an error, so it can count wrong tries.
+      if (!data) throw new FriendlyError('This invite code is not valid or has expired.');
       return data as string;
     },
 
