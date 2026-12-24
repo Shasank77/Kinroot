@@ -15,9 +15,11 @@ export interface Activity {
   notes: string | null;
   /** Where everyone on it starts with reminders. Empty follows the usual rule (sharedReminder). */
   reminder?: ReminderSetting | null;
+  /** When it was last changed, as the server wrote it. */
+  updatedAt?: string;
 }
 
-export type ActivityInput = Omit<Activity, 'id' | 'householdId'>;
+export type ActivityInput = Omit<Activity, 'id' | 'householdId' | 'updatedAt'>;
 
 export interface RoutineItem {
   id: string;
@@ -34,13 +36,16 @@ export interface Routine {
   daysOfWeek: number[]; // 0 = Sunday
   active: boolean;
   items: RoutineItem[];
+  /** When it was last changed, as the server wrote it. */
+  updatedAt?: string;
 }
 
 export interface RoutineInput {
   memberId: string;
   name: string;
   daysOfWeek: number[];
-  items: { atTime: string | null; title: string; helperMemberId: string | null }[];
+  /** A step with an id is one the routine already has, and keeps its ticks. */
+  items: { id?: string; atTime: string | null; title: string; helperMemberId: string | null }[];
 }
 
 export interface RoutineCheck {
@@ -91,9 +96,30 @@ export function describeDays(days: number[]): string {
 }
 
 export interface RoutineDraftItem {
+  /** Set for steps that were saved before. */
+  id?: string;
   atTime: string;
   title: string;
   helperMemberId: string | null;
+}
+
+export interface RoutineDraft {
+  memberId: string;
+  name: string;
+  days: number[];
+  items: RoutineDraftItem[];
+}
+
+/** What each part of the form is called when someone else changed it. */
+export const ROUTINE_PARTS: Record<keyof RoutineDraft, string> = { memberId: 'person', name: 'name', days: 'days', items: 'steps' };
+
+export function routineToDraft(routine: Routine): RoutineDraft {
+  return {
+    memberId: routine.memberId,
+    name: routine.name,
+    days: routine.daysOfWeek,
+    items: routine.items.map((i) => ({ id: i.id, atTime: i.atTime ?? '', title: i.title, helperMemberId: i.helperMemberId })),
+  };
 }
 
 const TIME = /^([01]?\d|2[0-3]):([0-5]\d)$/;
@@ -115,6 +141,6 @@ export function toRoutineInput(memberId: string, name: string, days: number[], i
     daysOfWeek: [...new Set(days)].sort((a, b) => a - b),
     items: items
       .filter((i) => i.title.trim())
-      .map((i) => ({ atTime: i.atTime.trim() || null, title: i.title.trim(), helperMemberId: i.helperMemberId })),
+      .map((i) => ({ ...(i.id ? { id: i.id } : {}), atTime: i.atTime.trim() || null, title: i.title.trim(), helperMemberId: i.helperMemberId })),
   };
 }

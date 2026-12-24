@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
+import { NeedsAccess } from '@/components/NoAccess';
 import { WorkForm } from '@/components/work/WorkForm';
 import { AppText, Screen } from '@/components/ui';
 import { errorText, useAddWork, useJobs } from '@/data/hooks';
@@ -8,6 +9,14 @@ import { newWorkDraft, workDraftToInput } from '@/domain/workInput';
 import { finishForm } from '@/lib/leaveForm';
 
 export default function NewWorkScreen() {
+  return (
+    <NeedsAccess area="workTimes" level="own" adultsOnly to="log work">
+      <NewWorkForm />
+    </NeedsAccess>
+  );
+}
+
+function NewWorkForm() {
   const { date } = useLocalSearchParams<{ date?: string }>();
   const jobs = useJobs();
   const add = useAddWork();

@@ -47,6 +47,15 @@ export const HELP_TOPICS: HelpTopic[] = [
           'The primary account holder can open Me, then Manage users, and tap a person. Each area, such as the calendar or tasks, has its own setting.',
       },
       {
+        question: 'I started a household by mistake. How do I join my family’s?',
+        answer:
+          'Open Me and tap Leave household, near the bottom. Then choose Join with a code. Your jobs and pay come with you. If you are the only adult, the household you leave is deleted.',
+      },
+      {
+        question: 'I lost a phone that was signed in',
+        answer: 'On another phone or computer, open Me and tap Sign out on every device. Sign out on its own covers only the device you are using.',
+      },
+      {
         question: 'Why can’t I see or change something?',
         answer: 'The primary account holder of your household decides that. Ask them to change it in Manage users.',
       },

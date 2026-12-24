@@ -11,7 +11,7 @@ import { NoticesCard } from '@/components/notices/NoticesCard';
 import { TimelineList } from '@/components/calendar/TimelineList';
 import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, MemberChips, Screen } from '@/components/ui';
 import { useBrief } from '@/data/brief';
-import { errorText, useMembers, useMyHousehold, useMyPlan, useTimeline } from '@/data/hooks';
+import { errorText, useMembers, useMyHousehold, useMyPlan, usePeople, useTimeline } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { addDays } from '@/domain/recurrence';
 import { PLANS } from '@/domain/plans';
@@ -43,7 +43,8 @@ export default function TodayScreen() {
   const to = addDays(from, days);
   const brief = useBrief(view, from);
   const timeline = useTimeline(from, to);
-  const names = useMemo(() => new Map(members.map((m) => [m.id, m.name])), [members]);
+  const people = usePeople();
+  const names = useMemo(() => new Map((people ?? []).map((p) => [p.id, p.name])), [people]);
   const items = filterByMember(timeline.items ?? [], person[0] ?? null);
   const grouped = groupByDay(items, from, days);
 

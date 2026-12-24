@@ -1,3 +1,4 @@
+import { NeedsAccess } from '@/components/NoAccess';
 import { ChallengeForm } from '@/components/challenges/ChallengeForm';
 import { AppText, Screen } from '@/components/ui';
 import { useSaveChallenge } from '@/data/challenges';
@@ -6,6 +7,14 @@ import { challengers, newChallengeDraft } from '@/domain/challenges';
 import { finishForm } from '@/lib/leaveForm';
 
 export default function NewChallengeScreen() {
+  return (
+    <NeedsAccess area="schedules" to="start a family challenge">
+      <NewChallengeForm />
+    </NeedsAccess>
+  );
+}
+
+function NewChallengeForm() {
   const members = useMembers().data;
   const save = useSaveChallenge();
   return (

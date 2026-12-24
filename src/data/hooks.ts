@@ -6,8 +6,9 @@ import { FROM_FORM } from '@/lib/offlineSaves';
 
 import { useRepo } from './RepoProvider';
 import { toDateText, type EventInput } from '@/domain/eventInput';
-import type { Permissions } from '@/domain/access';
-import type { ActivityInput, RoutineInput } from '@/domain/family';
+import { can, type Permissions } from '@/domain/access';
+import { changedMessage } from '@/domain/editing';
+import type { ActivityInput, Routine, RoutineInput } from '@/domain/family';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { workoutsToItems } from '@/domain/health';
 import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
@@ -22,7 +23,7 @@ import { DEFAULT_MONEY_SETTINGS, resolveMoney, type MoneySettings } from '@/doma
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 import { loadMoneySettings, saveMoneySettings } from '@/lib/moneySettings';
 
-import type { InviteOptions, Member, MemberPatch, NewDependent, NewHousehold } from './types';
+import { ChangedError, FriendlyError, type InviteOptions, type Member, type MemberPatch, type NewDependent, type NewHousehold, type PersonName } from './types';
 
 export const keys = {
   myHousehold: (userId: string | undefined) => ['my-household', userId] as const,
@@ -51,6 +52,25 @@ export function useMembers() {
     queryFn: () => repo.listMembers(household!.id),
     enabled: !!household,
   });
+}
+
+/**
+ * Names and colours for plans: everyone in the household or, for someone who
+ * can't see everyone's details, those on the plans they can see.
+ */
+export function usePeople(): PersonName[] | undefined {
+  const repo = useRepo();
+  const mine = useMyHousehold().data;
+  const members = useMembers().data;
+  const others = useQuery({
+    queryKey: ['people', mine?.household.id],
+    queryFn: () => repo.peopleOnMyPlans(mine!.household.id),
+    enabled: !!mine && !can(mine.me, 'people', 'view'),
+  }).data;
+  return useMemo(
+    () => members && [...members, ...(others ?? []).filter((p) => !members.some((m) => m.id === p.id))],
+    [members, others],
+  );
 }
 
 function useInvalidateHousehold() {
@@ -137,11 +157,22 @@ export function useCanInvite() {
   });
 }
 
-/** Whether someone removed the signed-in person from a household, so the set-up page can say why it opened. */
-export function useWasRemoved() {
+/** How the signed-in person left their last household, so the set-up page can say why it opened. */
+export function useHowILeft() {
   const repo = useRepo();
   const { session } = useAuth();
-  return useQuery({ queryKey: ['was-removed', session?.user.id], queryFn: () => repo.wasRemoved(), enabled: !!session });
+  return useQuery({ queryKey: ['how-i-left', session?.user.id], queryFn: () => repo.howILeft(), enabled: !!session });
+}
+
+export function useLeaveHousehold() {
+  const repo = useRepo();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (householdId: string) => repo.leaveHousehold(householdId),
+    // Without a household the set-up page opens, and everything saved from this one is forgotten.
+    onSuccess: () =>
+      Promise.all(['my-household', 'how-i-left', 'invites', 'account'].map((key) => client.invalidateQueries({ queryKey: [key] }))),
+  });
 }
 
 /** Invites made out to the signed-in person's email address. */
@@ -214,6 +245,7 @@ export function useTimeline(from: Date, to: Date) {
     enabled: !!household,
   });
   const activities = useActivities();
+  const people = usePeople();
   const me = useMyHousehold().data?.me;
   const phone = usePhoneEvents(from, to);
   // The person's own workouts. The timeline still shows if they can't be loaded.
@@ -223,13 +255,13 @@ export function useTimeline(from: Date, to: Date) {
     enabled: me?.kind === 'adult',
   }).data;
   const items =
-    events.data && busy.data && members.data && activities.data
+    events.data && busy.data && members.data && people && activities.data
       ? sortTimeline([
           ...buildTimeline(from, to, {
             events: events.data,
             busy: busy.data,
             activities: activities.data,
-            members: members.data.map((m) => ({ id: m.id, name: m.name, colour: m.colour, birthday: m.birthday })),
+            members: people.map((p) => ({ ...p, birthday: members.data.find((m) => m.id === p.id)?.birthday ?? null })),
           }),
           // Events from this phone's own calendars, for the person signed in on it.
           ...(me && phone.events && phone.calendars
@@ -256,17 +288,58 @@ function useInvalidateEvents() {
     ]);
 }
 
+interface Versioned {
+  id: string;
+  updatedAt?: string;
+}
+
+/** What an edit was based on, to notice when someone else saved in the meantime. */
+export interface EditFrom<T> {
+  version?: string;
+  /** What is different now from what the form was filled in with, in words. */
+  changes(latest: T): string[];
+}
+
+/** Not saved, because someone else changed the same parts while the form was open. */
+export class EditConflict extends FriendlyError {
+  constructor(changed: string[]) {
+    super(changedMessage(changed));
+  }
+}
+
+/** Saves unless someone else changed what the form shows. A change that doesn't show in it, such as a tick, is no reason to stop. */
+async function saveUnlessChanged<T extends Versioned>(save: (seen?: string) => Promise<T>, from: EditFrom<T> | undefined): Promise<T> {
+  let seen = from?.version;
+  for (;;) {
+    try {
+      return await save(seen);
+    } catch (error) {
+      if (!from || !(error instanceof ChangedError)) throw error;
+      const latest = error.latest as T;
+      const changed = from.changes(latest);
+      if (changed.length > 0 || !latest.updatedAt) throw new EditConflict(changed);
+      seen = latest.updatedAt;
+    }
+  }
+}
+
 /**
- * Saves an event, activity or task, then the person's own reminder when they
- * aren't on the plan but want one. If only the reminder fails, saving again doesn't add a second copy.
+ * Saves an event, activity or task, then the person's own reminder if they
+ * chose one. If only the reminder fails, saving again doesn't add a second
+ * copy, or mistake the first save for someone else's.
  */
-function useSaveWithReminder<Input>(save: (id: string | null, input: Input) => Promise<{ id: string }>, targetOf: (id: string) => ReminderTarget) {
+function useSaveWithReminder<Input, T extends Versioned>(
+  save: (id: string | null, input: Input, seen?: string) => Promise<T>,
+  targetOf: (id: string) => ReminderTarget,
+) {
   const repo = useRepo();
   const mine = useMyHousehold().data;
-  const created = useRef<string | null>(null);
-  return async ({ id, input, myReminder }: { id?: string; input: Input; myReminder?: ReminderSetting | null }) => {
-    const saved = await save(id ?? created.current, input);
-    created.current = saved.id;
+  const last = useRef<T | null>(null);
+  return async ({ id, input, myReminder, from }: { id?: string; input: Input; myReminder?: ReminderSetting | null; from?: EditFrom<T> }) => {
+    const target = id ?? last.current?.id ?? null;
+    const base = from && last.current ? { ...from, version: last.current.updatedAt } : from;
+    const saved = await saveUnlessChanged((seen) => save(target, input, seen), base);
+    last.current = saved;
     if (myReminder) await repo.setReminder(mine!.household.id, mine!.me.id, targetOf(saved.id), myReminder);
   };
 }
@@ -277,7 +350,7 @@ export function useSaveEvent() {
   const client = useQueryClient();
   const invalidate = useInvalidateEvents();
   const save = useSaveWithReminder(
-    (id: string | null, input: EventInput) => (id ? repo.updateEvent(id, input) : repo.createEvent(household!.id, input)),
+    (id: string | null, input: EventInput, seen?: string) => (id ? repo.updateEvent(id, input, seen) : repo.createEvent(household!.id, input)),
     (eventId) => ({ eventId }),
   );
   return useMutation({
@@ -489,7 +562,7 @@ export function useSaveActivity() {
   const household = useMyHousehold().data?.household;
   const client = useQueryClient();
   const save = useSaveWithReminder(
-    (id: string | null, input: ActivityInput) => repo.saveActivity(household!.id, id, input),
+    (id: string | null, input: ActivityInput, seen?: string) => repo.saveActivity(household!.id, id, input, seen),
     (activityId) => ({ activityId }),
   );
   return useMutation({
@@ -526,8 +599,10 @@ export function useSaveRoutine() {
   const client = useQueryClient();
   return useMutation({
     meta: FROM_FORM,
-    mutationFn: ({ id, input }: { id?: string; input: RoutineInput }) => repo.saveRoutine(household!.id, id ?? null, input),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['routines'] }),
+    mutationFn: ({ id, input, from }: { id?: string; input: RoutineInput; from?: EditFrom<Routine> }) =>
+      saveUnlessChanged((seen) => repo.saveRoutine(household!.id, id ?? null, input, seen), from),
+    // After a failure too, so someone else's change shows.
+    onSettled: () => client.invalidateQueries({ queryKey: ['routines'] }),
   });
 }
 
@@ -589,7 +664,7 @@ export function useSaveTask() {
   const household = useMyHousehold().data?.household;
   const client = useQueryClient();
   const save = useSaveWithReminder(
-    (id: string | null, input: TaskInput) => repo.saveTask(household!.id, id, input),
+    (id: string | null, input: TaskInput, seen?: string) => repo.saveTask(household!.id, id, input, seen),
     (taskId) => ({ taskId }),
   );
   return useMutation({

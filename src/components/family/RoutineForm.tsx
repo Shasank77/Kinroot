@@ -3,33 +3,30 @@ import { Pressable, View } from 'react-native';
 
 import { AppText, Button, Card, CardTitle, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
-import { validateRoutine, WEEKDAYS, type RoutineDraftItem } from '@/domain/family';
+import type { FormSource } from '@/domain/editing';
+import { validateRoutine, WEEKDAYS, type RoutineDraft, type RoutineDraftItem } from '@/domain/family';
+import { useDraft } from '@/lib/draft';
 import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
-export interface RoutineDraft {
-  memberId: string;
-  name: string;
-  days: number[];
-  items: RoutineDraftItem[];
-}
-
 interface RoutineFormProps {
   initial: RoutineDraft;
+  /** When the routine was last changed, for one that exists. */
+  version?: string;
   members: Member[];
   submitLabel: string;
   busy?: boolean;
   serverError?: string;
-  onSubmit(draft: RoutineDraft): void;
+  onSubmit(draft: RoutineDraft, source: FormSource<RoutineDraft>): void;
 }
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
 
-export function RoutineForm({ initial, members, submitLabel, busy, serverError, onSubmit }: RoutineFormProps) {
+export function RoutineForm({ initial, version, members, submitLabel, busy, serverError, onSubmit }: RoutineFormProps) {
   const theme = useTheme();
-  const [draft, setDraft] = useState<RoutineDraft>(initial);
-  useUnsavedGuard(draft);
+  const { draft, setDraft, source } = useDraft<RoutineDraft>(initial, version);
+  useUnsavedGuard(draft, source.values);
   const revealError = useRevealError();
   const [error, setError] = useState<string>();
   const helpers = members.filter((m) => m.kind === 'adult' || m.kind === 'teen');
@@ -112,7 +109,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
         onPress={() => {
           const problem = !draft.memberId ? 'Pick whose routine this is.' : validateRoutine(draft.name, draft.days, draft.items);
           setError(problem);
-          if (!problem) onSubmit(draft);
+          if (!problem) onSubmit(draft, source);
           else revealError();
         }}
       />

@@ -10,6 +10,7 @@ import {
   useActivities,
   useMembers,
   useMyHousehold,
+  usePeople,
   useRoutineChecks,
   useRoutines,
   useShoppingList,
@@ -36,7 +37,7 @@ export default function FamilyScreen() {
   const checks = useRoutineChecks(today);
   const toggle = useToggleCheck(today);
   const activities = useActivities();
-  const memberById = new Map((members.data ?? []).map((m) => [m.id, m]));
+  const personById = new Map((usePeople() ?? []).map((p) => [p.id, p]));
   const todays = routinesForDay(routines.data ?? [], today);
   const others = (routines.data ?? []).filter((r) => !todays.includes(r));
   const shopping = useShoppingList();
@@ -83,7 +84,7 @@ export default function FamilyScreen() {
             <RoutineCard
               key={routine.id}
               routine={routine}
-              members={memberById}
+              people={personById}
               checks={checks.data ?? []}
               canTick={(item) => canTickStep(me, routine, item)}
               onToggle={(itemId, done) => toggle.mutate({ itemId, done })}
@@ -92,7 +93,7 @@ export default function FamilyScreen() {
           ))}
           {others.length > 0 ? (
             <AppText variant="caption" muted>
-              Not today: {others.map((r) => `${memberById.get(r.memberId)?.name ?? 'Someone'}'s ${r.name.toLowerCase()}`).join(', ')}
+              Not today: {others.map((r) => `${personById.get(r.memberId)?.name ?? 'Someone'}'s ${r.name.toLowerCase()}`).join(', ')}
             </AppText>
           ) : null}
           {can(me, 'routines', 'edit') ? (
@@ -113,8 +114,8 @@ export default function FamilyScreen() {
             </AppText>
           ) : null}
           {(activities.data ?? []).map((activity) => {
-            const who = memberById.get(activity.memberId);
-            const helper = activity.helperMemberId ? memberById.get(activity.helperMemberId) : undefined;
+            const who = personById.get(activity.memberId);
+            const helper = activity.helperMemberId ? personById.get(activity.helperMemberId) : undefined;
             return (
               <Pressable
                 key={activity.id}

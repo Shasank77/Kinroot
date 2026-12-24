@@ -111,6 +111,11 @@ describe('workouts', () => {
     expect(canEase(workout(eased), at(1, 9))).toBe(false);
   });
 
+  it('starts a new one at 7 am, or the next full hour when that has gone by', () => {
+    expect(newWorkoutDraft(at(1, 5)).startTime).toBe('7:00 am');
+    expect(newWorkoutDraft(at(1, 17, 30)).startTime).toBe('6:00 pm');
+  });
+
   it('checks the form and keeps when it was first ticked', () => {
     expect(Object.keys(validateWorkoutDraft({ title: ' ', date: 'soon', startTime: '25', minutes: '2', done: false }))).toHaveLength(4);
     const draft = { ...newWorkoutDraft(at(1, 0)), title: 'Walk', startTime: '6.30 pm', done: true };

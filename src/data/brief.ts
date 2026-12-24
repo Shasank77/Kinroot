@@ -18,10 +18,10 @@ import {
   useAllJobs,
   useIncome,
   useJobs,
-  useMembers,
   useMoney,
   useMyHousehold,
   useMyPlan,
+  usePeople,
   useRoutines,
   useShoppingList,
   useTasks,
@@ -44,7 +44,7 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
   const mine = useMyHousehold().data;
   const me = mine?.me;
   const plan = useMyPlan().data ?? 'free';
-  const members = useMembers().data;
+  const people = usePeople();
   const isAdult = me?.kind === 'adult';
 
   const today = useToday();
@@ -71,7 +71,7 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
   const upcomingList = useUpcoming();
   const shopping = useShoppingList();
 
-  if (!me || !members || !timeline.items || !routines || !taskList || !jobList || !workList || !upcomingList) return undefined;
+  if (!me || !people || !timeline.items || !routines || !taskList || !jobList || !workList || !upcomingList) return undefined;
 
   const now = new Date();
   let income: number | undefined;
@@ -93,7 +93,7 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
     if (activeJobs.length === 0 && income === 0) income = undefined;
   }
 
-  const names = new Map(members.map((m) => [m.id, m.name]));
+  const names = new Map(people.map((p) => [p.id, p.name]));
   const toBuy = (shopping.items ?? []).filter((i) => !i.checkedAt).length;
 
   return groupByDay(timeline.items, from, days).map((day) => {

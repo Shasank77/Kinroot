@@ -45,6 +45,12 @@ export async function unregisterForPush(): Promise<void> {
   await AsyncStorage.removeItem(TOKEN_KEY);
 }
 
+/** Stops all of the person's phones getting their notifications, such as a lost one. Call before signing out everywhere. */
+export async function unregisterEveryPhone(): Promise<void> {
+  // Row-level security limits this to the person's own.
+  await supabase?.from('devices').delete().not('id', 'is', null);
+}
+
 /** Registers the phone while someone is in a household, and opens the right tab from a tapped notification. */
 export function usePush(memberId: string | undefined): void {
   useEffect(() => {

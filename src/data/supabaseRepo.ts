@@ -15,7 +15,7 @@ import { DONE_TASK_DAYS, type FamilyTask, type Notice } from '@/domain/tasks';
 import type { CalendarEvent, EventType } from '@/domain/timeline';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
-import { FriendlyError, type Household, type HouseholdRepo, type Member, type MemberPatch } from './types';
+import { ChangedError, FriendlyError, type Household, type HouseholdRepo, type Member, type MemberPatch, type PersonName } from './types';
 
 interface MemberRow {
   id: string;
@@ -92,9 +92,10 @@ interface EventRow extends RemindColumns {
   repeat_rule: string | null;
   member_ids: string[];
   remind_days_before: number;
+  updated_at: string;
 }
 
-const EVENT_COLUMNS = 'id, household_id, title, type, starts_at, ends_at, all_day, repeat_rule, member_ids, remind_days_before, remind, remind_minutes';
+const EVENT_COLUMNS = 'id, household_id, title, type, starts_at, ends_at, all_day, repeat_rule, member_ids, remind_days_before, remind, remind_minutes, updated_at';
 
 export function toEvent(row: EventRow): CalendarEvent {
   return {
@@ -109,6 +110,7 @@ export function toEvent(row: EventRow): CalendarEvent {
     memberIds: row.member_ids ?? [],
     remindDaysBefore: row.remind_days_before,
     reminder: toReminder(row),
+    updatedAt: row.updated_at,
   };
 }
 
@@ -348,6 +350,8 @@ export function friendly(error: PostgrestError | { message: string; code?: strin
   return new FriendlyError('Something went wrong. Check your connection and try again.');
 }
 
+const DELETED = 'Someone deleted this, so it can’t be changed any more.';
+
 // Error codes that Kinroot's own database checks raise, each with a message written for the person using the app.
 const SERVER_CHECK_CODES = new Set(['P0001', 'P0002', '23514', '42501', '23505', '54000']);
 
@@ -360,6 +364,27 @@ export function writtenForPeople(error: { message?: string; code?: string }): bo
 }
 
 export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
+  /** Changes one row, unless `seen` is given and the row has changed since then. */
+  async function change<Row extends { updated_at: string }, T extends { updatedAt?: string }>(
+    source: { table: string; columns: string; read(row: Row): T },
+    id: string,
+    row: object,
+    seen: string | undefined,
+  ): Promise<T> {
+    let query = client.from(source.table).update(row).eq('id', id);
+    if (seen) query = query.eq('updated_at', seen);
+    const { data, error } = await query.select(source.columns).maybeSingle();
+    if (error) throw friendly(error);
+    if (data) return source.read(data as unknown as Row);
+    // Nothing matched: it was changed, deleted, or isn't this person's to change.
+    const now = await client.from(source.table).select(source.columns).eq('id', id).maybeSingle();
+    if (now.error) throw friendly(now.error);
+    if (!now.data) throw new FriendlyError(DELETED);
+    const latest = now.data as unknown as Row;
+    if (seen && latest.updated_at !== seen) throw new ChangedError(source.read(latest));
+    throw friendly({ message: '', code: '42501' });
+  }
+
   return {
     async myHousehold() {
       const { data: auth, error: authError } = await client.auth.getUser();
@@ -475,17 +500,30 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       return data === true;
     },
 
-    async wasRemoved() {
+    async howILeft() {
       const { data: auth } = await client.auth.getSession();
-      if (!auth.session) return false;
+      if (!auth.session) return null;
       const { data, error } = await client
         .from('members')
-        .select('id')
+        .select('left_by_choice')
         .eq('user_id', auth.session.user.id)
         .not('archived_at', 'is', null)
+        .order('archived_at', { ascending: false })
         .limit(1);
       if (error) throw friendly(error);
-      return (data ?? []).length > 0;
+      const last = (data as { left_by_choice: boolean }[])[0];
+      return last ? (last.left_by_choice ? 'left' : 'removed') : null;
+    },
+
+    async leaveHousehold(householdId) {
+      const { error } = await client.rpc('leave_household', { hid: householdId });
+      if (error) throw friendly(error);
+    },
+
+    async peopleOnMyPlans(householdId) {
+      const { data, error } = await client.rpc('people_on_my_plans', { hid: householdId });
+      if (error) throw friendly(error);
+      return data as PersonName[];
     },
 
     async myInvites() {
@@ -578,10 +616,8 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       return toEvent(data as EventRow);
     },
 
-    async updateEvent(id, input) {
-      const { data, error } = await client.from('events').update(eventRow(input)).eq('id', id).select(EVENT_COLUMNS).single();
-      if (error) throw friendly(error);
-      return toEvent(data as EventRow);
+    async updateEvent(id, input, seen) {
+      return change({ table: 'events', columns: EVENT_COLUMNS, read: toEvent }, id, eventRow(input), seen);
     },
 
     async deleteEvent(id) {
@@ -758,12 +794,14 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       return (data as ActivityRow[]).map(toActivity);
     },
 
-    async saveActivity(householdId, id, input) {
+    async saveActivity(householdId, id, input, seen) {
       const row = activityRow(input);
-      const query = id
-        ? client.from('activities').update(row).eq('id', id)
-        : client.from('activities').insert({ household_id: householdId, ...row });
-      const { data, error } = await query.select(ACTIVITY_COLUMNS).single();
+      if (id) return change({ table: 'activities', columns: ACTIVITY_COLUMNS, read: toActivity }, id, row, seen);
+      const { data, error } = await client
+        .from('activities')
+        .insert({ household_id: householdId, ...row })
+        .select(ACTIVITY_COLUMNS)
+        .single();
       if (error) throw friendly(error);
       return toActivity(data as ActivityRow);
     },
@@ -805,14 +843,14 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
     async listRoutines(householdId) {
       const { data, error } = await client
         .from('routines')
-        .select('id, household_id, member_id, name, days_of_week, active, routine_items (id, at_time, title, helper_member_id, sort_order)')
+        .select('id, household_id, member_id, name, days_of_week, active, updated_at, routine_items (id, at_time, title, helper_member_id, sort_order)')
         .eq('household_id', householdId)
         .order('created_at');
       if (error) throw friendly(error);
       return (data as RoutineRow[]).map(toRoutine);
     },
 
-    async saveRoutine(householdId, id, input) {
+    async saveRoutine(householdId, id, input, seen) {
       // One database call, so a failed save leaves the old steps as they were.
       const { data, error } = await client.rpc('save_routine', {
         hid: householdId,
@@ -821,15 +859,20 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
         routine_name: input.name,
         days: input.daysOfWeek,
         steps: input.items.map((item) => ({
+          id: item.id ?? null,
           at_time: item.atTime,
           title: item.title,
           helper_member_id: item.helperMemberId,
         })),
+        seen: seen ?? null,
       });
       if (error) throw friendly(error);
-      const routineId = data as string;
-      const all = await this.listRoutines(householdId);
-      return all.find((r) => r.id === routineId)!;
+      // Null when someone else saved it since `seen`.
+      const routineId = data as string | null;
+      const saved = (await this.listRoutines(householdId)).find((r) => r.id === (routineId ?? id));
+      if (!saved) throw new FriendlyError(DELETED);
+      if (!routineId) throw new ChangedError(saved);
+      return saved;
     },
 
     async deleteRoutine(id) {
@@ -874,7 +917,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       return (data as TaskRow[]).map(toTask);
     },
 
-    async saveTask(householdId, id, input) {
+    async saveTask(householdId, id, input, seen) {
       const row = {
         title: input.title,
         notes: input.notes,
@@ -883,10 +926,12 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
         member_ids: input.memberIds,
         ...remindColumns(input.reminder),
       };
-      const query = id
-        ? client.from('tasks').update(row).eq('id', id)
-        : client.from('tasks').insert({ household_id: householdId, ...row });
-      const { data, error } = await query.select(TASK_COLUMNS).single();
+      if (id) return change({ table: 'tasks', columns: TASK_COLUMNS, read: toTask }, id, row, seen);
+      const { data, error } = await client
+        .from('tasks')
+        .insert({ household_id: householdId, ...row })
+        .select(TASK_COLUMNS)
+        .single();
       if (error) throw friendly(error);
       return toTask(data as TaskRow);
     },
@@ -1147,9 +1192,10 @@ interface ActivityRow extends RemindColumns {
   repeat_rule: string | null;
   helper_member_id: string | null;
   notes: string | null;
+  updated_at: string;
 }
 
-const ACTIVITY_COLUMNS = 'id, household_id, member_id, title, place, starts_at, ends_at, repeat_rule, helper_member_id, notes, remind, remind_minutes';
+const ACTIVITY_COLUMNS = 'id, household_id, member_id, title, place, starts_at, ends_at, repeat_rule, helper_member_id, notes, remind, remind_minutes, updated_at';
 
 export function toActivity(row: ActivityRow): Activity {
   return {
@@ -1164,6 +1210,7 @@ export function toActivity(row: ActivityRow): Activity {
     helperMemberId: row.helper_member_id,
     notes: row.notes,
     reminder: toReminder(row),
+    updatedAt: row.updated_at,
   };
 }
 
@@ -1181,7 +1228,7 @@ function activityRow(input: ActivityInput) {
   };
 }
 
-const TASK_COLUMNS = 'id, household_id, title, notes, due_on, due_time, member_ids, created_by, done_at, done_by, remind, remind_minutes';
+const TASK_COLUMNS = 'id, household_id, title, notes, due_on, due_time, member_ids, created_by, done_at, done_by, remind, remind_minutes, updated_at';
 
 interface TaskRow extends RemindColumns {
   id: string;
@@ -1194,6 +1241,7 @@ interface TaskRow extends RemindColumns {
   created_by: string | null;
   done_at: string | null;
   done_by: string | null;
+  updated_at: string;
 }
 
 export function toTask(row: TaskRow): FamilyTask {
@@ -1209,6 +1257,7 @@ export function toTask(row: TaskRow): FamilyTask {
     doneAt: row.done_at,
     doneBy: row.done_by,
     reminder: toReminder(row),
+    updatedAt: row.updated_at,
   };
 }
 
@@ -1219,6 +1268,7 @@ interface RoutineRow {
   name: string;
   days_of_week: number[];
   active: boolean;
+  updated_at: string;
   routine_items: { id: string; at_time: string | null; title: string; helper_member_id: string | null; sort_order: number }[];
 }
 
@@ -1230,6 +1280,7 @@ export function toRoutine(row: RoutineRow): Routine {
     name: row.name,
     daysOfWeek: row.days_of_week,
     active: row.active,
+    updatedAt: row.updated_at,
     items: [...(row.routine_items ?? [])]
       .sort((a, b) => a.sort_order - b.sort_order)
       .map((i) => ({ id: i.id, atTime: i.at_time?.slice(0, 5) ?? null, title: i.title, helperMemberId: i.helper_member_id })),

@@ -1,8 +1,8 @@
 /**
  * Offline mode: the app keeps the last loaded household data on the phone,
  * shows it when there's no connection, and sends changes made offline once
- * the connection is back. When two people change the same thing, the last
- * save wins; shopping ticks and routine ticks are per item, so two people
+ * the connection is back. When two people change the same plan, the second
+ * is asked before replacing the first; shopping ticks and routine ticks are per item, so two people
  * ticking at once never clash.
  */
 
@@ -65,7 +65,7 @@ export function offlineMessage(online: boolean, waiting: number): string | null 
 }
 
 /** What someone without a household still needs. */
-const KEPT_WITHOUT_HOUSEHOLD = new Set(['my-household', 'was-removed', 'invites', 'account', 'plan', 'holidays', 'money', 'phone']);
+const KEPT_WITHOUT_HOUSEHOLD = new Set(['my-household', 'how-i-left', 'invites', 'account', 'plan', 'holidays', 'money', 'phone']);
 
 /**
  * When the server says a person who had a household has none, drops everything

@@ -1,3 +1,4 @@
+import { NeedsAccess } from '@/components/NoAccess';
 import { JobForm } from '@/components/work/JobForm';
 import { Screen } from '@/components/ui';
 import { errorText, useJobs, useMoney, useMyHousehold, useSaveJob } from '@/data/hooks';
@@ -6,6 +7,14 @@ import { EMPTY_RATES, jobDraftToInput, newJobDraft, ratesToRules } from '@/domai
 import { finishForm } from '@/lib/leaveForm';
 
 export default function NewJobScreen() {
+  return (
+    <NeedsAccess area="workTimes" level="own" adultsOnly to="add jobs">
+      <NewJobForm />
+    </NeedsAccess>
+  );
+}
+
+function NewJobForm() {
   const jobs = useJobs();
   const save = useSaveJob();
   const { currency, settings } = useMoney();

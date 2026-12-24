@@ -35,7 +35,7 @@ export const PERMISSION_AREAS: AreaInfo[] = [
     label: 'Calendar',
     levels: {
       none: 'Can’t see calendar events.',
-      own: 'Sees only events they’re in.',
+      own: 'Sees events they’re in, and ones for the whole household.',
       view: 'Sees every event.',
       edit: 'Sees, adds, changes and deletes events.',
     },
@@ -137,7 +137,7 @@ export const ACCESS_LEVELS: Record<MemberAccess, { label: string; description: s
   },
   own: {
     label: 'Own items',
-    description: 'Sees only their own details, routines, activities, tasks and events, and edits the shopping list.',
+    description: 'Sees only their own details, routines, activities, tasks and events, and events for the whole household. Edits the shopping list.',
   },
 };
 

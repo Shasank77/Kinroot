@@ -4,7 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { LoadFailed } from '@/components/LoadFailed';
 import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
-import { errorText, useAcceptEmailInvite, useCreateHousehold, useJoinHousehold, useMyHousehold, useMyInvites, useWasRemoved } from '@/data/hooks';
+import { errorText, useAcceptEmailInvite, useCreateHousehold, useHowILeft, useJoinHousehold, useMyHousehold, useMyInvites } from '@/data/hooks';
 import { ACCESS_LEVELS } from '@/domain/access';
 import { AU_STATES, isValidInviteCode, validateName } from '@/domain/memberInput';
 import { COUNTRIES, OTHER_COUNTRY } from '@/domain/moneySettings';
@@ -41,7 +41,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
   const create = useCreateHousehold();
   const join = useJoinHousehold();
   const invites = useMyInvites().data ?? [];
-  const removed = useWasRemoved().data === true;
+  const howILeft = useHowILeft().data;
   const accept = useAcceptEmailInvite();
   const [mode, setMode] = useState<Mode>(pending?.inviteCode ? 'join' : 'create');
   const [displayName, setDisplayName] = useState(pending?.displayName ?? '');
@@ -71,12 +71,15 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
 
   return (
     <Screen title="Welcome to Kinroot" subtitle="Set up your household, or join one you've been invited to">
-      {removed ? (
+      {howILeft ? (
         <Card style={{ gap: theme.spacing.sm }}>
-          <CardTitle>You’re no longer in your household</CardTitle>
+          <CardTitle>{howILeft === 'left' ? 'You left your household' : 'You’re no longer in your household'}</CardTitle>
           <AppText>
-            Someone who manages the household removed you. To go back, ask them for a new invitation. The jobs and pay you
-            logged there are kept, and only you can see them.
+            {howILeft === 'left'
+              ? 'Join another one with an invitation code, or start your own.'
+              : 'Someone who manages the household removed you. To go back, ask them for a new invitation.'}{' '}
+            Any jobs and pay you logged are kept, nobody else can see them, and they come along to the next household you
+            join or start.
           </AppText>
         </Card>
       ) : null}
@@ -123,7 +126,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
         {mode === 'create' ? (
           <>
             <AppText variant="caption" muted>
-              Is your family already on Kinroot? Choose Join with a code, because you can only be in one household.
+              Is your family already on Kinroot? Choose Join with a code, because you can only be in one household at a time.
             </AppText>
             <TextField
               label="Household name"

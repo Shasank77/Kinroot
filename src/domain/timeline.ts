@@ -21,6 +21,8 @@ export interface CalendarEvent {
   remindDaysBefore: number;
   /** Where everyone on it starts with reminders. Empty follows the usual rule (sharedReminder). */
   reminder?: ReminderSetting | null;
+  /** When it was last changed, as the server wrote it. */
+  updatedAt?: string;
 }
 
 export interface BusyBlock {

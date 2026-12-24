@@ -20,8 +20,8 @@ export function TimeRangeFields({ startTime, endTime, errors, onChange }: TimeRa
   const lastStart = useRef(startTime);
 
   const changeStart = (next: string) => {
+    if (parseTime(startTime)) lastStart.current = startTime;
     onChange({ startTime: next, endTime: moveEnd(lastStart.current, next, endTime) });
-    if (parseTime(next)) lastStart.current = next;
   };
 
   return (

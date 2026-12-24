@@ -9,7 +9,7 @@ import { clearPendingSetup } from './pendingSetup';
 import { clearPhoneSettings } from './phoneCalendar';
 import { clearPhoneHealthChoices } from './phoneHealth';
 import { clearReminderNotifications } from './notifications';
-import { unregisterForPush } from './push';
+import { unregisterEveryPhone, unregisterForPush } from './push';
 import { supabase } from './supabase';
 import { endTour } from './tour';
 
@@ -27,7 +27,10 @@ interface AuthState {
   /** Emails a code. Only makes a new account when createAccount is true. */
   sendCode(email: string, options: { createAccount: boolean }): Promise<void>;
   verifyCode(email: string, code: string): Promise<void>;
+  /** Signs out this device. Other devices stay signed in. */
   signOut(): Promise<void>;
+  /** Signs out every device, such as after losing a phone. Needs a connection. */
+  signOutEverywhere(): Promise<void>;
 }
 
 const NOT_CONNECTED = "This copy of Kinroot isn't connected to accounts yet, so signing in won't work.";
@@ -62,8 +65,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value = useMemo<AuthState>(
-    () => ({
+  const value = useMemo<AuthState>(() => {
+    async function signOut() {
+      endTour();
+      await clearPendingSetup().catch(() => undefined);
+      await clearPhoneSettings().catch(() => undefined);
+      await clearPhoneHealthChoices().catch(() => undefined);
+      await unregisterForPush().catch(() => undefined);
+      await clearReminderNotifications().catch(() => undefined);
+      await clearMoneySettings().catch(() => undefined);
+      await supabase?.auth.signOut({ scope: 'local' });
+    }
+    return {
       ready,
       session,
       sampleMode: supabase === null,
@@ -86,22 +99,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
         if (error) throw new FriendlyError('That code did not work. Check it, or ask for a new one.');
       },
-      async signOut() {
-        endTour();
-        await clearPendingSetup().catch(() => undefined);
-        await clearPhoneSettings().catch(() => undefined);
-        await clearPhoneHealthChoices().catch(() => undefined);
-        await unregisterForPush().catch(() => undefined);
-        await clearReminderNotifications().catch(() => undefined);
-        await clearMoneySettings().catch(() => undefined);
-        // Signs out everywhere. Offline that fails and would leave this phone
-        // signed in, so then sign out this device, which needs no connection.
-        const { error } = (await supabase?.auth.signOut()) ?? { error: null };
-        if (error) await supabase?.auth.signOut({ scope: 'local' });
+      signOut,
+      async signOutEverywhere() {
+        // The others first, so that if it fails the person still sees it and can try again.
+        const { error } = (await supabase?.auth.signOut({ scope: 'others' })) ?? { error: null };
+        if (error) throw new FriendlyError('Your other devices couldn’t be signed out. Check your connection and try again.');
+        await unregisterEveryPhone().catch(() => undefined);
+        await signOut();
       },
-    }),
-    [ready, session, exploring],
-  );
+    };
+  }, [ready, session, exploring]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

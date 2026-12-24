@@ -1,7 +1,7 @@
-import { draftToEvent, endsNextDay, eventToDraft, moveEnd, newEventDraft, validateEventDraft, type EventDraft } from '../eventInput';
+import { draftToEvent, endsNextDay, eventToDraft, moveEnd, newEventDraft, nextStart, validateEventDraft, withType, type EventDraft } from '../eventInput';
 
 const base: EventDraft = {
-  ...newEventDraft(new Date(2026, 11, 24)),
+  ...newEventDraft(new Date(2026, 11, 24), 'event', new Date(2026, 11, 1)),
   title: 'Football',
   startTime: '16:30',
   endTime: '17:30',
@@ -64,5 +64,40 @@ describe('event form', () => {
     expect(endsNextDay('22:00', '01:00')).toBe(true);
     expect(endsNextDay('09:00', '10:00')).toBe(false);
     expect(endsNextDay('09:00', '')).toBe(false);
+  });
+});
+
+describe('when a new event starts', () => {
+  const day = new Date(2026, 11, 24);
+  const at = (h: number, m = 0) => new Date(2026, 11, 24, h, m);
+
+  it('is 9 am on another day, or while that is still to come', () => {
+    expect(newEventDraft(new Date(2026, 11, 25), 'event', at(20))).toMatchObject({ date: '2026-12-25', startTime: '09:00', endTime: '10:00' });
+    expect(newEventDraft(day, 'event', at(8, 59))).toMatchObject({ date: '2026-12-24', startTime: '09:00' });
+  });
+
+  it('is the next full hour later in the day', () => {
+    expect(newEventDraft(day, 'event', at(14, 20))).toMatchObject({ date: '2026-12-24', startTime: '15:00', endTime: '16:00' });
+    expect(newEventDraft(day, 'event', at(22, 5))).toMatchObject({ date: '2026-12-24', startTime: '23:00', endTime: '00:00' });
+  });
+
+  it('is tomorrow morning in the last hour of the day, but a birthday stays on its day', () => {
+    expect(nextStart(day, 7, at(23, 10))).toEqual(new Date(2026, 11, 25, 7));
+    expect(newEventDraft(day, 'birthday', at(23, 10)).date).toBe('2026-12-24');
+  });
+});
+
+describe('changing the kind', () => {
+  it('undoes what Birthday set when it is changed back', () => {
+    const weekly = { ...base, repeat: 'weekly' as const, remindDaysBefore: 1 };
+    const birthday = withType(weekly, 'birthday');
+    expect(birthday).toMatchObject({ allDay: true, repeat: 'yearly', remindDaysBefore: 7 });
+    expect(withType(birthday, 'gathering', weekly)).toEqual({ ...weekly, type: 'gathering' });
+    expect(withType(birthday, 'event')).toMatchObject({ allDay: false, repeat: 'none', remindDaysBefore: 0 });
+  });
+
+  it('keeps what the person set themselves', () => {
+    expect(withType({ ...withType(base, 'birthday'), repeat: 'monthly' }, 'event', base)).toMatchObject({ allDay: false, repeat: 'monthly' });
+    expect(withType({ ...base, allDay: true }, 'school')).toMatchObject({ type: 'school', allDay: true });
   });
 });

@@ -4,11 +4,13 @@ import { can } from '@/domain/access';
 import { ActivityForm } from '@/components/family/ActivityForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
-import { errorText, useActivities, useDeleteActivity, useMembers, useMyHousehold, useSaveActivity } from '@/data/hooks';
-import { activityDraftToInput, activityToDraft } from '@/domain/activityInput';
+import { errorText, useActivities, useDeleteActivity, useMembers, useMyHousehold, usePeople, useSaveActivity } from '@/data/hooks';
+import { ACTIVITY_PARTS, activityDraftToInput, activityToDraft } from '@/domain/activityInput';
+import { changedParts } from '@/domain/editing';
 import { describeRule, parseRule } from '@/domain/recurrence';
 import { confirm } from '@/lib/confirm';
 import { finishForm } from '@/lib/leaveForm';
+import { saveEdit } from '@/lib/saveEdit';
 import { useTheme } from '@/theme';
 
 export default function EditActivityScreen() {
@@ -16,6 +18,7 @@ export default function EditActivityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMyHousehold().data?.me;
   const members = useMembers().data ?? [];
+  const people = usePeople() ?? [];
   const activities = useActivities();
   const save = useSaveActivity();
   const remove = useDeleteActivity();
@@ -30,19 +33,8 @@ export default function EditActivityScreen() {
   }
 
   const canEdit = can(me, 'schedules', 'edit');
-  const who = members.find((m) => m.id === activity.memberId)?.name ?? 'Someone';
-  const helper = members.find((m) => m.id === activity.helperMemberId)?.name;
-
-  const myReminder = (
-    <ReminderCard
-      target={{ activityId: activity.id }}
-      plan={{
-        reminder: activity.reminder,
-        repeats: !!activity.repeatRule,
-        mine: (meId) => activity.memberId === meId || activity.helperMemberId === meId,
-      }}
-    />
-  );
+  const who = people.find((m) => m.id === activity.memberId)?.name ?? 'Someone';
+  const helper = people.find((m) => m.id === activity.helperMemberId)?.name;
 
   if (!canEdit) {
     return (
@@ -54,7 +46,14 @@ export default function EditActivityScreen() {
           {activity.place ? <AppText muted>{activity.place}</AppText> : null}
           <AppText muted>{helper ? `${helper} helps` : 'No helper set'}</AppText>
         </Card>
-        {myReminder}
+        <ReminderCard
+          target={{ activityId: activity.id }}
+          plan={{
+            reminder: activity.reminder,
+            repeats: !!activity.repeatRule,
+            mine: (meId) => activity.memberId === meId || activity.helperMemberId === meId,
+          }}
+        />
       </Screen>
     );
   }
@@ -65,13 +64,25 @@ export default function EditActivityScreen() {
       <ActivityForm
         savedReminder={activity.reminder}
         initial={activityToDraft(activity)}
+        version={activity.updatedAt}
+        target={{ activityId: activity.id }}
         members={members}
         submitLabel="Save"
         busy={save.isPending}
         serverError={errorText(save.error)}
-        onSubmit={(draft, reminder) => save.mutate({ id: activity.id, input: { ...activityDraftToInput(draft), reminder: reminder.shared } }, { onSuccess: () => finishForm(`${draft.title.trim()} saved`) })}
+        onSubmit={(draft, reminder, source) =>
+          saveEdit(
+            save,
+            {
+              id: activity.id,
+              input: { ...activityDraftToInput(draft), reminder: reminder.shared },
+              myReminder: reminder.mine,
+              from: { version: source.version, changes: (latest) => changedParts(source.values, activityToDraft(latest), ACTIVITY_PARTS) },
+            },
+            () => finishForm(`${draft.title.trim()} saved`),
+          )
+        }
       />
-      {myReminder}
       <Card style={{ gap: theme.spacing.sm }}>
         {remove.error ? <ErrorText>{errorText(remove.error)}</ErrorText> : null}
         <Button
