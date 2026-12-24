@@ -11,6 +11,7 @@ import { ENTRY_KIND_LABELS, overlappingEntry, type Job, type WorkEntryKind } fro
 import { validateWorkDraft, workDraftToInput, type WorkDraft, type WorkDraftErrors } from '@/domain/workInput';
 import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useToday } from '@/lib/useNow';
+import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 interface WorkFormProps {
@@ -29,6 +30,7 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
   const { currency } = useMoney();
   const [draft, setDraft] = useState<WorkDraft>(initial);
   useUnsavedGuard(draft);
+  const revealError = useRevealError();
   const [errors, setErrors] = useState<WorkDraftErrors>({});
   const update = (patch: Partial<WorkDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const job = jobs.find((j) => j.id === draft.jobId);
@@ -111,7 +113,7 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
           accessibilityLabel="Worked, not just planned"
           value={draft.done}
           onValueChange={(done) => update({ done })}
-          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.border }}
+          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
         />
       </View>
       {overlap ? (
@@ -131,7 +133,10 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
           const found = validateWorkDraft(draft);
           setErrors(found);
           setOverlap(undefined);
-          if (Object.keys(found).length > 0) return;
+          if (Object.keys(found).length > 0) {
+            revealError();
+            return;
+          }
           const clash = overlappingEntry(workDraftToInput(draft), job, nearby.data ?? [], entryId);
           if (clash) {
             const times = `${formatClock(new Date(clash.startsAt))} to ${formatClock(new Date(clash.endsAt))}`;

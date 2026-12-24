@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, ErrorText, Screen, TierBadge } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText, Screen, TierBadge } from '@/components/ui';
 import { NextUpCard } from '@/components/work/NextUpCard';
 import { TaxEstimate } from '@/components/work/TaxEstimateCard';
 import { errorText, useAddWork, useIncome, useJobs, useMoney, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
@@ -80,7 +80,7 @@ export default function WorkScreen() {
       <NextUpCard />
 
       <Card>
-        <AppText variant="subtitle">Hours</AppText>
+        <CardTitle>Hours</CardTitle>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
           <Stat label="Today" value={formatHours(todaySummary.totalHours)} />
           <Stat label={week.getTime() === weekStart(today).getTime() ? 'This week' : 'That week'} value={formatHours(weekSummary.totalHours)} />
@@ -98,7 +98,7 @@ export default function WorkScreen() {
           <AppText colour={theme.colours.primary}>‹ Earlier</AppText>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setPickedWeek(null)}>
-          <AppText variant="subtitle">Week of {formatDayLabel(week)}</AppText>
+          <CardTitle>Week of {formatDayLabel(week)}</CardTitle>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Later week" onPress={() => goToWeek(addDays(week, 7))} style={{ minHeight: 44, justifyContent: 'center' }}>
           <AppText colour={theme.colours.primary}>Later ›</AppText>
@@ -106,7 +106,7 @@ export default function WorkScreen() {
       </View>
 
       <Card>
-        <AppText variant="subtitle">Work log</AppText>
+        <CardTitle>Work log</CardTitle>
         {work.error ? <ErrorText variant="body">{errorText(work.error)}</ErrorText> : null}
         {work.isLoading ? <AppText muted>Loading…</AppText> : null}
         {!work.isLoading && thisWeek.length === 0 ? <AppText muted>Nothing logged this week.</AppText> : null}
@@ -157,7 +157,7 @@ export default function WorkScreen() {
       </Card>
 
       <Card>
-        <AppText variant="subtitle">Jobs and clients</AppText>
+        <CardTitle>Jobs and clients</CardTitle>
         {jobCount === 0 && !jobs.isLoading ? <AppText muted>Add an employer or client to start logging work.</AppText> : null}
         {jobs.data?.map((job) => (
           <Pressable
@@ -189,7 +189,7 @@ export default function WorkScreen() {
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <AppText variant="subtitle">{showTax ? 'Estimated taxable income' : 'Estimated gross income'}</AppText>
+          <CardTitle>{showTax ? 'Estimated taxable income' : 'Estimated gross income'}</CardTitle>
           {showIncome ? null : <TierBadge tier="plus" />}
         </View>
         {!showIncome ? (

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, ColourPicker, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ColourPicker, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
 import { currencySymbol } from '@/domain/moneySettings';
 import { PAY_TYPE_LABELS, type PayType } from '@/domain/work';
 import {
+  ratesToRules,
   validateJobDraft,
   validateRates,
   type JobDraft,
@@ -13,6 +14,7 @@ import {
   type RatesDraftErrors,
 } from '@/domain/workInput';
 import { useUnsavedGuard } from '@/lib/leaveForm';
+import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 interface JobFormProps {
@@ -35,8 +37,11 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
   const [draft, setDraft] = useState<JobDraft>(initial);
   const [rates, setRates] = useState<RatesDraft>(initialRates);
   useUnsavedGuard([draft, rates]);
+  const revealError = useRevealError();
   const [errors, setErrors] = useState<JobDraftErrors>({});
   const [rateErrors, setRateErrors] = useState<RatesDraftErrors>({});
+  // Folded away at first, because many jobs pay one rate.
+  const [showRates, setShowRates] = useState(() => ratesToRules(initialRates).length > 0);
   const update = (patch: Partial<JobDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const updateRates = (patch: Partial<RatesDraft>) => setRates((r) => ({ ...r, ...patch }));
   const rateField = (key: keyof RatesDraft, label: string, placeholder = '1.5') => (
@@ -45,7 +50,7 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
       value={rates[key]}
       onChangeText={(value) => updateRates({ [key]: value })}
       keyboardType="decimal-pad"
-      placeholder={placeholder}
+      placeholder={`e.g. ${placeholder}`}
       error={rateErrors[key]}
     />
   );
@@ -81,9 +86,12 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
         placeholder="0.00"
         error={errors.baseRate}
       />
-      {draft.payType === 'hourly' ? (
+      {draft.payType === 'hourly' && !showRates ? (
+        <Button label="Add extra rates" variant="secondary" onPress={() => setShowRates(true)} />
+      ) : null}
+      {draft.payType === 'hourly' && showRates ? (
         <View style={{ gap: theme.spacing.md }}>
-          <AppText variant="subtitle">Extra rates (optional)</AppText>
+          <CardTitle>Extra rates (optional)</CardTitle>
           <AppText variant="caption" muted>
             Enter how many times the hourly rate each one pays, for example 1.5. Leave empty if it does not apply. When
             several apply, the highest is used.
@@ -141,6 +149,7 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
           setErrors(found);
           setRateErrors(foundRates);
           if (Object.keys(found).length === 0 && Object.keys(foundRates).length === 0) onSubmit(draft, rates);
+          else revealError();
         }}
       />
     </Card>

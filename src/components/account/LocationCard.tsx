@@ -1,4 +1,4 @@
-import { AppText, Card, ChoiceChips, ErrorText } from '@/components/ui';
+import { AppText, Card, CardTitle, ChoiceChips, ErrorText } from '@/components/ui';
 import { errorText, useMoney, useSaveMoneySettings } from '@/data/hooks';
 import { COUNTRIES, countryCurrency, CURRENCIES, currencySymbol, OTHER_COUNTRY } from '@/domain/moneySettings';
 import { useTheme } from '@/theme';
@@ -12,7 +12,7 @@ export function LocationCard() {
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
-      <AppText variant="subtitle">Location and currency</AppText>
+      <CardTitle>Location and currency</CardTitle>
       <ChoiceChips
         label="Where do you live and pay tax?"
         value={country}

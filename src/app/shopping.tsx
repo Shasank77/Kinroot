@@ -64,7 +64,7 @@ export default function ShoppingScreen() {
               height: 24,
               borderRadius: 12,
               borderWidth: 2,
-              borderColor: done ? theme.colours.primary : theme.colours.border,
+              borderColor: done ? theme.colours.primary : theme.colours.outline,
               backgroundColor: done ? theme.colours.primaryFill : 'transparent',
             }}
           />

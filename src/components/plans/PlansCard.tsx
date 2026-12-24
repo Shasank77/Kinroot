@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { AppText, Button, Card } from '@/components/ui';
+import { CardTitle, AppText, Button, Card } from '@/components/ui';
 import { errorText } from '@/data/hooks';
 import { PLANS } from '@/domain/plans';
 import { useTheme } from '@/theme';
@@ -13,7 +13,7 @@ export function PlansCard() {
   const status = usePlanStatus();
   return (
     <Card>
-      <AppText variant="subtitle">Your plan</AppText>
+      <CardTitle>Your plan</CardTitle>
       {status.ready ? (
         <AppText>
           {PLANS[status.plan].name}

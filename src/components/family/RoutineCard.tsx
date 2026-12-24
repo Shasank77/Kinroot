@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { AppText, Avatar, AvatarStack, Card, CheckBox } from '@/components/ui';
+import { AppText, Avatar, AvatarStack, Card, CardTitle, CheckBox } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { sortItems, type Routine, type RoutineCheck, type RoutineItem } from '@/domain/family';
 import { formatTime } from '@/domain/time';
@@ -25,9 +25,9 @@ export function RoutineCard({ routine, members, checks, canTick, onToggle, onEdi
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
         <Avatar name={who?.name ?? '?'} colour={who?.colour ?? theme.colours.textMuted} size={28} />
-        <AppText variant="subtitle" style={{ flex: 1 }}>
+        <CardTitle style={{ flex: 1 }}>
           {who?.name ?? 'Someone'}: {routine.name}
-        </AppText>
+        </CardTitle>
         <AppText variant="caption" muted>
           {done} of {routine.items.length}
         </AppText>

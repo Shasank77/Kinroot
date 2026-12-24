@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { AppText, Card } from '@/components/ui';
+import { CardTitle, AppText, Card } from '@/components/ui';
 import { PLAN_COMPARISON, PLAN_ORDER, PLANS, type PlanId } from '@/domain/plans';
 import { useTheme } from '@/theme';
 
@@ -18,9 +18,9 @@ export function PlanComparison({ subscribed }: { subscribed: PlanId | null }) {
   const highlight = (id: PlanId) => (id === current ? { backgroundColor: theme.colours.primarySoft } : null);
   return (
     <Card style={{ gap: 0, paddingHorizontal: theme.spacing.md }}>
-      <AppText variant="subtitle" accessibilityRole="header" style={{ marginBottom: theme.spacing.sm }}>
+      <CardTitle style={{ marginBottom: theme.spacing.sm }}>
         Compare plans
-      </AppText>
+      </CardTitle>
       <View style={{ flexDirection: 'row' }}>
         <View style={{ flex: 1.8, paddingRight: theme.spacing.xs }} />
         {PLAN_ORDER.map((id) => (

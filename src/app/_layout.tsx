@@ -67,7 +67,8 @@ function RootNavigation() {
         },
       }}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerTitleStyle: { fontFamily: theme.type.title.fontFamily } }}>
+      {/* Without a back title, the arrow is named after the page before it, which can be a code name like "(tabs)". */}
+      <Stack screenOptions={{ headerBackTitle: 'Back', headerTitleStyle: { fontFamily: theme.type.title.fontFamily } }}>
         {/* Signed out, only the login pages exist, so any link lands on the welcome page. */}
         <Stack.Protected guard={!inside} redirectTo={{ name: '(tabs)' }}>
           <Stack.Screen name="welcome" options={{ headerShown: false }} />

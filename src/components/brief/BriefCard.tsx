@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Card } from '@/components/ui';
+import { AppText, Card, CardTitle } from '@/components/ui';
 import { shortenBrief, type Brief } from '@/domain/brief';
 import { formatTime } from '@/domain/time';
 import { useTheme } from '@/theme';
@@ -31,9 +31,9 @@ export function BriefCard({ title, brief, enabled, briefTime, full }: BriefCardP
         <AppText colour={on}>Getting your brief ready…</AppText>
       ) : (
         <>
-          <AppText variant="subtitle" colour={on} accessibilityRole="header">
+          <CardTitle colour={on}>
             {brief.headline}
-          </AppText>
+          </CardTitle>
           {(open || !short ? brief.sections : short.sections).map((section) => (
             <View key={section.heading} style={{ gap: 2 }}>
               <AppText variant="caption" colour={on}>

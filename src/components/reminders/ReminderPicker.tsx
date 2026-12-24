@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, ChoiceChips, ErrorText } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText } from '@/components/ui';
 import { errorText, useMyHousehold } from '@/data/hooks';
 import { useNotifyPermission, useReminders, useSetReminder } from '@/data/reminders';
 import {
@@ -136,7 +136,7 @@ export function ReminderCard({ target, plan }: ReminderCardProps) {
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
-      <AppText variant="subtitle">Your reminder</AppText>
+      <CardTitle>Your reminder</CardTitle>
       <ChoiceChips<'yes' | 'no'>
         label="Remind me? This changes only yours."
         value={draft.enabled ? 'yes' : 'no'}

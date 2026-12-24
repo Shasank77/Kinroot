@@ -6,6 +6,7 @@ import { toDateText } from '@/domain/eventInput';
 import { validateDraft, type DraftErrors, type MemberDraft } from '@/domain/memberInput';
 import { MEMBER_KINDS, type MemberKind } from '@/domain/members';
 import { useUnsavedGuard } from '@/lib/leaveForm';
+import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 interface MemberFormProps {
@@ -22,6 +23,7 @@ export function MemberForm({ initial, kinds, submitLabel, busy, serverError, onS
   const theme = useTheme();
   const [draft, setDraft] = useState<MemberDraft>(initial);
   useUnsavedGuard(draft);
+  const revealError = useRevealError();
   const [errors, setErrors] = useState<DraftErrors>({});
   const update = (patch: Partial<MemberDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -59,6 +61,7 @@ export function MemberForm({ initial, kinds, submitLabel, busy, serverError, onS
             const found = validateDraft(draft);
             setErrors(found);
             if (Object.keys(found).length === 0) onSubmit({ ...draft, name: draft.name.trim(), birthday: draft.birthday.trim() });
+            else revealError();
           }}
         />
       </View>

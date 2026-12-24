@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { LoadFailed } from '@/components/LoadFailed';
-import { AppText, Button, Card, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
 import { errorText, useAcceptEmailInvite, useCreateHousehold, useJoinHousehold, useMyHousehold, useMyInvites } from '@/data/hooks';
 import { ACCESS_LEVELS } from '@/domain/access';
 import { AU_STATES, isValidInviteCode, validateName } from '@/domain/memberInput';
@@ -72,7 +72,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
     <Screen title="Welcome to Kinroot" subtitle="Set up your household, or join one you've been invited to">
       {invites.map((inv) => (
         <Card key={inv.id} style={{ gap: theme.spacing.sm }}>
-          <AppText variant="subtitle">You’re invited to {inv.householdName}</AppText>
+          <CardTitle>You’re invited to {inv.householdName}</CardTitle>
           <AppText muted>
             {inv.invitedBy ? `${inv.invitedBy} invited you. ` : ''}
             {ACCESS_LEVELS[inv.access].label} access: {ACCESS_LEVELS[inv.access].description}

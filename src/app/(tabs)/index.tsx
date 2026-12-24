@@ -9,7 +9,7 @@ import { TasksCard } from '@/components/family/TasksCard';
 import { GetStartedCard } from '@/components/help/GetStartedCard';
 import { NoticesCard } from '@/components/notices/NoticesCard';
 import { TimelineList } from '@/components/calendar/TimelineList';
-import { AppText, Button, Card, ChoiceChips, ErrorText, MemberChips, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, MemberChips, Screen } from '@/components/ui';
 import { useBrief } from '@/data/brief';
 import { errorText, useMembers, useMyHousehold, useMyPlan, useTimeline } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
@@ -101,7 +101,7 @@ export default function TodayScreen() {
       ) : (
         grouped.map((day) => (
           <Card key={day.date.getTime()}>
-            {view === 'week' ? <AppText variant="subtitle">{formatDayLabel(day.date)}</AppText> : null}
+            {view === 'week' ? <CardTitle>{formatDayLabel(day.date)}</CardTitle> : null}
             <TimelineList
               items={day.items}
               memberName={(id) => names.get(id)}

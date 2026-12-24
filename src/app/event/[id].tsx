@@ -3,7 +3,7 @@ import { can } from '@/domain/access';
 
 import { EventForm } from '@/components/calendar/EventForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteEvent, useEvent, useMembers, useMyHousehold, useSaveEvent } from '@/data/hooks';
 import { draftToEvent, eventToDraft } from '@/domain/eventInput';
 import { describeRule, parseRule } from '@/domain/recurrence';
@@ -49,7 +49,7 @@ export default function EditEventScreen() {
       <Screen>
         <Stack.Screen options={{ title: value.title }} />
         <Card>
-          <AppText variant="subtitle">{value.title}</AppText>
+          <CardTitle>{value.title}</CardTitle>
           <AppText muted>
             {start.toDateString()}
             {value.allDay ? ', all day' : `, ${formatClock(start)}`}

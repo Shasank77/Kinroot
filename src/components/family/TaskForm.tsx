@@ -6,6 +6,7 @@ import type { Member } from '@/data/types';
 import type { ReminderSetting } from '@/domain/reminders';
 import { assignableMembers, noSignInNote, validateTaskDraft, type DueChoice, type TaskDraft, type TaskDraftErrors } from '@/domain/tasks';
 import { useUnsavedGuard } from '@/lib/leaveForm';
+import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 interface TaskFormProps {
@@ -27,6 +28,7 @@ export function TaskForm({ isNew, initial, savedReminder, members, canAssign, su
   const theme = useTheme();
   const [draft, setDraft] = useState<TaskDraft>(initial);
   useUnsavedGuard(draft);
+  const revealError = useRevealError();
   const [errors, setErrors] = useState<TaskDraftErrors>({});
   const update = (patch: Partial<TaskDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const reminder = usePlanReminder({
@@ -96,6 +98,7 @@ export function TaskForm({ isNew, initial, savedReminder, members, canAssign, su
           setErrors(found);
           const reminderOk = !hasTime || reminder.check();
           if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(hasTime));
+          else revealError();
         }}
       />
     </Card>

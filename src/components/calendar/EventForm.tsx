@@ -8,6 +8,7 @@ import { validateEventDraft, type EventDraft, type EventDraftErrors, type Repeat
 import type { ReminderSetting } from '@/domain/reminders';
 import { isMine, type EventType } from '@/domain/timeline';
 import { useUnsavedGuard } from '@/lib/leaveForm';
+import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 interface EventFormProps {
@@ -42,6 +43,7 @@ export function EventForm({ isNew, initial, savedReminder, members, submitLabel,
   const theme = useTheme();
   const [draft, setDraft] = useState<EventDraft>(initial);
   useUnsavedGuard(draft);
+  const revealError = useRevealError();
   const [errors, setErrors] = useState<EventDraftErrors>({});
   const update = (patch: Partial<EventDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const reminder = usePlanReminder({
@@ -74,7 +76,7 @@ export function EventForm({ isNew, initial, savedReminder, members, submitLabel,
           accessibilityLabel="All day"
           value={draft.allDay}
           onValueChange={(allDay) => update({ allDay })}
-          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.border }}
+          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
         />
       </View>
       {draft.allDay ? null : (
@@ -117,6 +119,7 @@ export function EventForm({ isNew, initial, savedReminder, members, submitLabel,
           setErrors(found);
           const reminderOk = draft.allDay || reminder.check();
           if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(!draft.allDay));
+          else revealError();
         }}
       />
     </Card>

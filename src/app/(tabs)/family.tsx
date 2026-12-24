@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { RoutineCard } from '@/components/family/RoutineCard';
 import { TasksCard } from '@/components/family/TasksCard';
-import { AppText, Avatar, AvatarStack, Button, Card, ErrorText, Screen } from '@/components/ui';
+import { AppText, Avatar, AvatarStack, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import {
   errorText,
   useActivities,
@@ -46,7 +46,7 @@ export default function FamilyScreen() {
   return (
     <Screen title="Family" subtitle={mine ? mine.household.name : 'Schedules, routines, events and shopping'}>
       <Card>
-        <AppText variant="subtitle">Household</AppText>
+        <CardTitle>Household</CardTitle>
         {members.isLoading ? <AppText muted>Loading…</AppText> : null}
         {members.data?.map((member) => (
           <Pressable
@@ -103,7 +103,7 @@ export default function FamilyScreen() {
 
       {can(me, 'schedules', 'own') ? (
         <Card>
-          <AppText variant="subtitle">Activities</AppText>
+          <CardTitle>Activities</CardTitle>
           {activities.isLoading ? <AppText muted>Loading…</AppText> : null}
           {!activities.isLoading && (activities.data ?? []).length === 0 ? (
             <AppText muted>
@@ -144,7 +144,7 @@ export default function FamilyScreen() {
       {can(me, 'shopping', 'view') ? (
         <Pressable accessibilityRole="button" accessibilityHint="Opens the shopping list" onPress={() => router.push('/shopping')}>
           <Card>
-            <AppText variant="subtitle">Shopping list</AppText>
+            <CardTitle>Shopping list</CardTitle>
             <AppText muted>
               {shopping.isLoading
                 ? 'Loading…'
@@ -156,7 +156,7 @@ export default function FamilyScreen() {
         </Pressable>
       ) : null}
       <Card>
-        <AppText variant="subtitle">Coming up</AppText>
+        <CardTitle>Coming up</CardTitle>
         {!soon ? <AppText muted>Loading…</AppText> : null}
         {soon && soon.length === 0 ? (
           <AppText muted>No birthdays or yearly events in the next 30 days. Add birthdays on each person’s details.</AppText>

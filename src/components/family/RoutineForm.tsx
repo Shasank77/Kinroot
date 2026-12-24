@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { validateRoutine, WEEKDAYS, type RoutineDraftItem } from '@/domain/family';
 import { useUnsavedGuard } from '@/lib/leaveForm';
+import { useRevealError } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 export interface RoutineDraft {
@@ -29,6 +30,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
   const theme = useTheme();
   const [draft, setDraft] = useState<RoutineDraft>(initial);
   useUnsavedGuard(draft);
+  const revealError = useRevealError();
   const [error, setError] = useState<string>();
   const helpers = members.filter((m) => m.kind === 'adult' || m.kind === 'teen');
   const setItem = (index: number, patch: Partial<RoutineDraftItem>) =>
@@ -63,7 +65,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
                   justifyContent: 'center',
                   borderRadius: theme.radii.pill,
                   borderWidth: 1,
-                  borderColor: on ? theme.colours.primary : theme.colours.border,
+                  borderColor: on ? theme.colours.primary : theme.colours.outline,
                   backgroundColor: on ? theme.colours.primarySoft : theme.colours.surface,
                 }}>
                 <AppText colour={on ? theme.colours.primary : theme.colours.text}>{WEEKDAYS[day]}</AppText>
@@ -72,7 +74,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
           })}
         </View>
       </View>
-      <AppText variant="subtitle">Steps</AppText>
+      <CardTitle>Steps</CardTitle>
       {draft.items.map((item, index) => (
         <View key={index} style={{ gap: theme.spacing.sm, paddingBottom: theme.spacing.sm, borderBottomWidth: 1, borderColor: theme.colours.border }}>
           <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
@@ -111,6 +113,7 @@ export function RoutineForm({ initial, members, submitLabel, busy, serverError, 
           const problem = !draft.memberId ? 'Pick whose routine this is.' : validateRoutine(draft.name, draft.days, draft.items);
           setError(problem);
           if (!problem) onSubmit(draft);
+          else revealError();
         }}
       />
     </Card>

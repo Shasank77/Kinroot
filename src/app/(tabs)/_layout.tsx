@@ -67,6 +67,12 @@ export default function TabLayout() {
   return (
     <View style={{ flex: 1 }}>
       <Tabs
+        screenLayout={({ children }) => (
+          <View style={{ flex: 1 }}>
+            <TourCard />
+            {children}
+          </View>
+        )}
         screenOptions={{
           headerShown: false,
           tabBarPosition: wide ? 'left' : 'bottom',
@@ -93,7 +99,6 @@ export default function TabLayout() {
           />
         ))}
       </Tabs>
-      <TourCard bottom={wide ? theme.spacing.xl : TAB_BAR_HEIGHT + insets.bottom + theme.spacing.md} />
     </View>
   );
 }

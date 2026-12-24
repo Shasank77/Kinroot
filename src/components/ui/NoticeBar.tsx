@@ -8,7 +8,9 @@ import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 
-/** The short message from showNotice(), above the tab bar. */
+const SIDE_GAP = 56;
+
+/** The short message from showNotice(), over the page title, where it covers no buttons. */
 export function NoticeBar() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -23,9 +25,10 @@ export function NoticeBar() {
       style={{
         pointerEvents: 'none',
         position: 'absolute',
-        left: theme.spacing.lg,
-        right: theme.spacing.lg,
-        bottom: insets.bottom + 74,
+        // Leaves the back arrow in the corner clear.
+        left: SIDE_GAP,
+        right: SIDE_GAP,
+        top: insets.top + theme.spacing.sm,
         alignItems: 'center',
       }}>
       {message ? (

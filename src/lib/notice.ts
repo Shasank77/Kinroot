@@ -11,7 +11,7 @@ function set(message: string | null) {
   listeners.forEach((listener) => listener());
 }
 
-/** Shows a short message at the bottom of the app, such as "Dinner saved", for a few seconds. */
+/** Shows a short message at the top of the app, such as "Dinner saved", for a few seconds. */
 export function showNotice(message: string) {
   clearTimeout(timer);
   set(message);

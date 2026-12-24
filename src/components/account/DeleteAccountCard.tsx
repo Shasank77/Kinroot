@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, ErrorText } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText } from '@/components/ui';
 import { errorText, useAccountDeletionPreview, useDeleteMyAccount } from '@/data/hooks';
 import { deletionMessage } from '@/domain/account';
 import { useAuth } from '@/lib/auth';
@@ -30,7 +30,7 @@ export function DeleteAccountCard() {
 
   return (
     <Card>
-      <AppText variant="subtitle">Delete account</AppText>
+      <CardTitle>Delete account</CardTitle>
       <AppText muted>
         Deletes your profile and your own data straight away. Shared plans stay for the other adults in your household.
         If you’re the primary account holder, another adult takes over; if no other adult is left, the whole household is

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 
-import { AppText, Button, Card, TextField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, TextField } from '@/components/ui';
 import { errorText } from '@/data/hooks';
 import { isValidEmail, useAuth } from '@/lib/auth';
 import { useTheme } from '@/theme';
@@ -53,7 +53,7 @@ export function EmailCodeForm({
   if (sentTo) {
     return (
       <Card style={{ gap: theme.spacing.md }}>
-        <AppText variant="subtitle">Check your email</AppText>
+        <CardTitle>Check your email</CardTitle>
         <AppText muted>We sent a 6-digit code to {sentTo}.</AppText>
         <TextField
           label="Code"
@@ -103,7 +103,7 @@ export function EmailCodeForm({
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
-      <AppText variant="subtitle">{heading}</AppText>
+      <CardTitle>{heading}</CardTitle>
       {children}
       <TextField
         label="Email"

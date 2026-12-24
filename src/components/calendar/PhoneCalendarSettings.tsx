@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, ErrorText } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText } from '@/components/ui';
 import { errorText, usePhoneCalendars, usePhoneSettings, useSavePhoneSettings } from '@/data/hooks';
 import { askCalendarAccess, calendarAccess, phoneCalendarsSupported, type CalendarAccess } from '@/lib/phoneCalendar';
 import { useTheme } from '@/theme';
@@ -23,7 +23,7 @@ export function PhoneCalendarSettings() {
   if (!phoneCalendarsSupported) {
     return (
       <Card>
-        <AppText variant="subtitle">Phone calendars</AppText>
+        <CardTitle>Phone calendars</CardTitle>
         <AppText muted>Open Kinroot on your phone to show your Apple, Google or Outlook calendar events on Today.</AppText>
       </Card>
     );
@@ -42,7 +42,7 @@ export function PhoneCalendarSettings() {
 
   return (
     <Card>
-      <AppText variant="subtitle">Phone calendars</AppText>
+      <CardTitle>Phone calendars</CardTitle>
       <AppText muted>
         Show events from the calendars on this phone (Apple, and any Google or Outlook accounts added to it) on your Today
         timeline and brief. Only you see them, and they stay on this phone.

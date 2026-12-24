@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ErrorSpotsProvider, useErrorSpots } from '@/lib/revealError';
 import { isBackendReady } from '@/lib/supabase';
 import { useTheme } from '@/theme';
 
@@ -24,30 +25,34 @@ interface ScreenProps {
 /** A tab screen: title, optional subtitle and scrolling content, centred on wide web screens. */
 export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 720, children }: ScreenProps) {
   const theme = useTheme();
+  const { value, frame, scrollProps } = useErrorSpots();
   return (
     <SafeAreaView edges={title ? ['top'] : []} style={{ flex: 1, backgroundColor: theme.colours.background }}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          padding: theme.spacing.lg,
-          gap: theme.spacing.lg,
-          width: '100%',
-          maxWidth,
-          alignSelf: 'center',
-        }}>
-        {title ? (
-          <View style={{ gap: theme.spacing.xs }}>
-            {header ?? (
-              <AppText variant="display" accessibilityRole="header">
-                {title}
-              </AppText>
-            )}
-            {subtitle ? <AppText muted>{subtitle}</AppText> : null}
-          </View>
-        ) : null}
-        {isBackendReady ? <OfflineBanner /> : sampleNote ? <SampleDataNote /> : null}
-        {children}
-      </ScrollView>
+      <View ref={frame} style={{ flex: 1 }}>
+        <ScrollView
+          {...scrollProps}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            padding: theme.spacing.lg,
+            gap: theme.spacing.lg,
+            width: '100%',
+            maxWidth,
+            alignSelf: 'center',
+          }}>
+          {title ? (
+            <View style={{ gap: theme.spacing.xs }}>
+              {header ?? (
+                <AppText variant="display" accessibilityRole="header">
+                  {title}
+                </AppText>
+              )}
+              {subtitle ? <AppText muted>{subtitle}</AppText> : null}
+            </View>
+          ) : null}
+          {isBackendReady ? <OfflineBanner /> : sampleNote ? <SampleDataNote /> : null}
+          <ErrorSpotsProvider value={value}>{children}</ErrorSpotsProvider>
+        </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }

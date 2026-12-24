@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card } from '@/components/ui';
+import { CardTitle, AppText, Button, Card } from '@/components/ui';
 import { useMarkNoticesRead, useNotices } from '@/data/hooks';
 import { askToNotify, notifyStatus, type NotifyStatus } from '@/lib/notifications';
 import { registerForPush } from '@/lib/push';
@@ -23,7 +23,7 @@ export function NoticesCard() {
   const clear = () => markRead.mutate(notices.map((n) => n.id));
   return (
     <Card style={{ borderColor: theme.colours.primary }}>
-      <AppText variant="subtitle">New for you</AppText>
+      <CardTitle>New for you</CardTitle>
       {notices.map((notice) => (
         <View key={notice.id}>
           <AppText>{notice.title}</AppText>

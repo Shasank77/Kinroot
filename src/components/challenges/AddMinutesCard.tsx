@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, ErrorText, MemberChips, TextField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, MemberChips, TextField } from '@/components/ui';
 import { canShareMinutes, useAddChallengeMinutes } from '@/data/challenges';
 import { useHealthSettings, usePhoneHealthChoices, useSavePhoneHealthChoices } from '@/data/health';
 import { errorText, useMembers, useMyHousehold } from '@/data/hooks';
@@ -35,7 +35,7 @@ export function AddMinutesCard({ challenge, now }: { challenge: Challenge; now: 
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
-      <AppText variant="subtitle">Add active minutes</AppText>
+      <CardTitle>Add active minutes</CardTitle>
       {can(me, 'schedules', 'edit') ? (
         <MemberChips label="Who moved?" members={members} selected={[memberId]} mode="single" onChange={(ids) => setWho(ids[0] ?? memberId)} />
       ) : null}
@@ -76,7 +76,7 @@ function ShareSwitch() {
         accessibilityLabel="Add my active minutes by itself"
         value={choices.shareMinutes}
         onValueChange={(shareMinutes) => save.mutate({ shareMinutes })}
-        trackColor={{ true: theme.colours.primaryFill, false: theme.colours.border }}
+        trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
       />
     </View>
   );

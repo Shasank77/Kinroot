@@ -1,4 +1,4 @@
-import { AppText, Button, Card, ErrorText } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText } from '@/components/ui';
 import { errorText } from '@/data/hooks';
 import { useSaveHealthSettings } from '@/data/health';
 import { DEFAULT_HEALTH_SETTINGS } from '@/domain/health';
@@ -10,7 +10,7 @@ export function HealthIntro() {
   const save = useSaveHealthSettings();
   return (
     <Card style={{ gap: theme.spacing.md }}>
-      <AppText variant="subtitle">Health that fits around your day</AppText>
+      <CardTitle>Health that fits around your day</CardTitle>
       <AppText>
         Kinroot finds free time for a workout around your shifts and family plans, and suggests when to sleep.
       </AppText>

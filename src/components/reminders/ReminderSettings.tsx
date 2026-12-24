@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, ChoiceChips, ErrorText } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText } from '@/components/ui';
 import { errorText, useUpdateMember } from '@/data/hooks';
 import { useNotifyPermission, usePlannedReminders } from '@/data/reminders';
 import type { Member } from '@/data/types';
@@ -50,7 +50,7 @@ export function ReminderSettings({ me }: { me: Member }) {
 
   return (
     <Card>
-      <AppText variant="subtitle">Activity reminders</AppText>
+      <CardTitle>Activity reminders</CardTitle>
       <AppText muted>
         A notification before an activity or event starts or a task is due, apart from your brief. Unless whoever made it chose
         otherwise, they’re on for one-off plans you’re part of and off for ones that repeat. Open any plan to change yours.
