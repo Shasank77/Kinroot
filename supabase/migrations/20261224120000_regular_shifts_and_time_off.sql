@@ -335,7 +335,8 @@ begin
   if not exists (select 1 from public.members m where m.id = new.member_id and m.household_id = new.household_id) then
     raise exception 'Time off does not match its owner' using errcode = 'check_violation';
   end if;
-  if exists (select 1 from public.time_off t
+  -- Only for one's own: this runs before row-level security, so anyone else could tell the days off from the error.
+  if private.is_self(new.member_id) and exists (select 1 from public.time_off t
               where t.member_id = new.member_id and t.id <> new.id
                 and t.starts_on <= new.ends_on and t.ends_on >= new.starts_on) then
     raise exception 'You already have time off on some of these days. Change that one instead.' using errcode = 'P0001';

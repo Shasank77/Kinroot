@@ -1650,6 +1650,17 @@ select set_config('request.jwt.claim.sub', 'a8100000-0000-4000-8000-000000000003
 do $$ begin
   assert (select count(*) from public.household_time_off(current_setting('test.hr')::uuid, current_date, current_date + 60)) = 0, 'Una sees no one else''s time off';
 end $$;
+-- Nor can she tell from the refusal: it's the same on a day Rosa is off and on one she isn't.
+do $$ declare day date; begin
+  foreach day in array (select array[mon + 10, mon + 40] from public.t_days) loop
+    begin
+      insert into public.time_off (household_id, member_id, starts_on, ends_on)
+      values (current_setting('test.hr')::uuid, current_setting('test.rosa')::uuid, day, day);
+      raise exception 'expected Una not to plan time off for Rosa';
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
+end $$;
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
 do $$ begin
   assert (select count(*) from public.household_time_off(current_setting('test.hr')::uuid, current_date, current_date + 60)) = 0, 'nor does another household';
