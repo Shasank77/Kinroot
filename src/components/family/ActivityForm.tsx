@@ -49,7 +49,7 @@ export function ActivityForm({ isNew, initial, savedReminder, members, submitLab
         onChange={([memberId]) => update({ memberId: memberId ?? '', helperMemberId: draft.helperMemberId === memberId ? null : draft.helperMemberId })}
       />
       {errors.memberId ? <ErrorText>{errors.memberId}</ErrorText> : null}
-      <TextField label="Activity" value={draft.title} onChangeText={(title) => update({ title })} placeholder="Swimming lesson" error={errors.title} />
+      <TextField label="Activity" value={draft.title} onChangeText={(title) => update({ title })} maxLength={120} placeholder="Swimming lesson" error={errors.title} />
       <TextField label="Place (optional)" value={draft.place} onChangeText={(place) => update({ place })} />
       <DateField
         label="First date"

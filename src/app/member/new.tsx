@@ -6,12 +6,14 @@ import { nextFreeColour } from '@/domain/memberInput';
 import { finishForm } from '@/lib/leaveForm';
 
 export default function NewMemberScreen() {
-  const members = useMembers().data ?? [];
+  const members = useMembers();
   const add = useAddDependent();
+  // The form keeps its first values, so wait until the colours in use are known.
+  if (members.isLoading) return <Screen>{null}</Screen>;
   return (
     <Screen>
       <MemberForm
-        initial={{ name: '', kind: 'kid', colour: nextFreeColour(members.map((m) => m.colour)), birthday: '' }}
+        initial={{ name: '', kind: 'kid', colour: nextFreeColour((members.data ?? []).map((m) => m.colour)), birthday: '' }}
         kinds={['kid', 'teen', 'pet', 'other']}
         submitLabel="Add to household"
         busy={add.isPending}

@@ -15,6 +15,7 @@ import { useToday } from '@/lib/useNow';
 
 import { useQuietWindows } from './health';
 import {
+  useAllJobs,
   useIncome,
   useJobs,
   useMembers,
@@ -54,7 +55,8 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
   const tasks = useTasks();
   // The rest of the brief still shows if tasks can't be loaded.
   const taskList = tasks.data ?? (tasks.isError ? [] : undefined);
-  const jobs = useJobs();
+  const jobs = useAllJobs();
+  const activeJobs = useJobs().data;
   const jobList = isAdult ? jobs.data : [];
 
   // Work from the earliest pay period start, so income so far adds up.
@@ -75,7 +77,7 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
   let income: number | undefined;
   // A shift counts once it's over, not from the moment it starts.
   const finished = workList.filter((w) => new Date(w.endsAt) <= now);
-  if (tier !== 'free' && isAdult && periods.length > 0 && pays) {
+  if (tier !== 'free' && isAdult && pays && activeJobs) {
     income = periods.reduce(
       (sum, { job, period }) =>
         sum +
@@ -87,6 +89,8 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
         ).total,
       0,
     );
+    // Someone whose jobs are all archived, with nothing earned, has no income line.
+    if (activeJobs.length === 0 && income === 0) income = undefined;
   }
 
   const names = new Map(members.map((m) => [m.id, m.name]));

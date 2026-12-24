@@ -113,6 +113,7 @@ export default function ShoppingScreen() {
         <Card style={{ gap: theme.spacing.sm }}>
           <TextField
             label="Add an item"
+            maxLength={120}
             value={text}
             onChangeText={change}
             ref={box}
