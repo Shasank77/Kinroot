@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { DeleteAccountCard } from '@/components/account/DeleteAccountCard';
 import { LoadFailed } from '@/components/LoadFailed';
 import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
 import { errorText, useAcceptEmailInvite, useCreateHousehold, useHowILeft, useJoinHousehold, useMyHousehold, useMyInvites } from '@/data/hooks';
@@ -189,7 +190,10 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
         ) : null}
       </Card>
       {!sampleMode ? (
-        <Button label={`Not ${session?.user.email}? Sign out`} variant="secondary" onPress={signOut} />
+        <>
+          <Button label={`Not ${session?.user.email}? Sign out`} variant="secondary" onPress={signOut} />
+          <DeleteAccountCard />
+        </>
       ) : null}
     </Screen>
   );
