@@ -4,6 +4,7 @@ import { LocationCard } from '@/components/account/LocationCard';
 import { ManageUsersCard } from '@/components/account/ManageUsersCard';
 import { BriefSettings } from '@/components/brief/BriefSettings';
 import { PhoneCalendarSettings } from '@/components/calendar/PhoneCalendarSettings';
+import { HelpCard } from '@/components/help/HelpCard';
 import { PlansCard } from '@/components/plans/PlansCard';
 import { ReminderSettings } from '@/components/reminders/ReminderSettings';
 import { AppText, Button, Card, Screen } from '@/components/ui';
@@ -24,6 +25,7 @@ export default function MeScreen() {
           <Button label="Sign out" variant="secondary" onPress={signOut} />
         )}
       </Card>
+      <HelpCard />
       <ManageUsersCard />
       {me ? <BriefSettings key={me.id} me={me} /> : null}
       {me ? <ReminderSettings key={`reminders-${me.id}`} me={me} /> : null}

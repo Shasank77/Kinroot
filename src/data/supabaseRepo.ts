@@ -390,6 +390,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
         display_name: input.displayName.trim(),
         tz: input.timeZone,
         household_state: input.state,
+        household_country: input.country,
       });
       if (error) throw friendly(error);
       return data as string;

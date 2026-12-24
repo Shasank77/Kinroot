@@ -65,6 +65,7 @@ export default function WelcomeScreen() {
           </View>
         ))}
       </View>
+      <Button label="Help" variant="secondary" onPress={() => router.push('/help')} />
       {sampleMode ? (
         <Card style={{ gap: theme.spacing.md }}>
           <AppText variant="subtitle">Accounts aren’t connected yet</AppText>

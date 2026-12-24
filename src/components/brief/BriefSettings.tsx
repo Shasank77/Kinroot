@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { useState } from 'react';
 
 import { AppText, Button, Card, ChoiceChips, ErrorText, TimeField } from '@/components/ui';
 import { errorText, useUpdateMember } from '@/data/hooks';
+import { useNotifyPermission } from '@/data/reminders';
 import type { Member } from '@/data/types';
 import { formatTime, parseTime } from '@/domain/time';
-import { askToNotify, notifyStatus, type NotifyStatus } from '@/lib/notifications';
+import type { NotifyStatus } from '@/lib/notifications';
 import { useTheme } from '@/theme';
 
 type OnOff = 'on' | 'off';
@@ -25,12 +25,8 @@ export function BriefSettings({ me }: { me: Member }) {
   const [morning, setMorning] = useState(formatTime(me.briefTime));
   const [evening, setEvening] = useState(me.eveningBriefTime ? formatTime(me.eveningBriefTime) : '');
   const [errors, setErrors] = useState<{ morning?: string; evening?: string }>({});
-  const [status, setStatus] = useState<NotifyStatus>(Platform.OS === 'web' ? 'unsupported' : 'not-asked');
+  const { status, ask } = useNotifyPermission();
   const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    notifyStatus().then(setStatus).catch(() => undefined);
-  }, []);
 
   const save = async () => {
     const morningTime = parseTime(morning);
@@ -49,10 +45,10 @@ export function BriefSettings({ me }: { me: Member }) {
     setMorning(formatTime(morningTime));
     setEvening(eveningTime ? formatTime(eveningTime) : '');
     setSaved(true);
-    if (onOff === 'on') setStatus(await askToNotify());
+    if (onOff === 'on') await ask();
   };
 
-  const note = onOff === 'on' ? STATUS_TEXT[status] : null;
+  const note = onOff === 'on' && status ? STATUS_TEXT[status] : null;
 
   return (
     <Card>

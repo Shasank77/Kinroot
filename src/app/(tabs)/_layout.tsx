@@ -3,6 +3,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TourCard } from '@/components/help/TourCard';
 import { LoadFailed } from '@/components/LoadFailed';
 import { useBriefNotifications } from '@/data/brief';
 import { useSyncChallengeMinutes } from '@/data/challenges';
@@ -64,32 +65,35 @@ export default function TabLayout() {
   const wide = width >= 1024;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarPosition: wide ? 'left' : 'bottom',
-        tabBarVariant: wide ? 'material' : 'uikit',
-        tabBarActiveTintColor: theme.colours.primary,
-        tabBarInactiveTintColor: theme.colours.tabInactive,
-        tabBarStyle: {
-          backgroundColor: theme.colours.surface,
-          borderColor: theme.colours.border,
-          // The default bar is too short for the label's font, and cuts the bottom off letters like y.
-          ...(wide ? null : { height: TAB_BAR_HEIGHT + insets.bottom }),
-        },
-        tabBarLabelStyle: { fontFamily: theme.type.caption.fontFamily, ...(wide ? null : { fontSize: 11, lineHeight: 16 }) },
-      }}>
-      {TABS.map((tab) => (
-        <Tabs.Screen
-          key={tab.name}
-          name={tab.name}
-          options={{
-            title: tab.title,
-            href: shown.has(tab.name) ? undefined : null,
-            tabBarIcon: ({ color }) => <SymbolView name={tab.icon} tintColor={color} size={24} />,
-          }}
-        />
-      ))}
-    </Tabs>
+    <View style={{ flex: 1 }}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarPosition: wide ? 'left' : 'bottom',
+          tabBarVariant: wide ? 'material' : 'uikit',
+          tabBarActiveTintColor: theme.colours.primary,
+          tabBarInactiveTintColor: theme.colours.tabInactive,
+          tabBarStyle: {
+            backgroundColor: theme.colours.surface,
+            borderColor: theme.colours.border,
+            // The default bar is too short for the label's font, and cuts the bottom off letters like y.
+            ...(wide ? null : { height: TAB_BAR_HEIGHT + insets.bottom }),
+          },
+          tabBarLabelStyle: { fontFamily: theme.type.caption.fontFamily, ...(wide ? null : { fontSize: 11, lineHeight: 16 }) },
+        }}>
+        {TABS.map((tab) => (
+          <Tabs.Screen
+            key={tab.name}
+            name={tab.name}
+            options={{
+              title: tab.title,
+              href: shown.has(tab.name) ? undefined : null,
+              tabBarIcon: ({ color }) => <SymbolView name={tab.icon} tintColor={color} size={24} />,
+            }}
+          />
+        ))}
+      </Tabs>
+      <TourCard bottom={wide ? theme.spacing.xl : TAB_BAR_HEIGHT + insets.bottom + theme.spacing.md} />
+    </View>
   );
 }

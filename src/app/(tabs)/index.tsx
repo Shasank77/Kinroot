@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { BriefCard } from '@/components/brief/BriefCard';
 import { TasksCard } from '@/components/family/TasksCard';
+import { GetStartedCard } from '@/components/help/GetStartedCard';
 import { NoticesCard } from '@/components/notices/NoticesCard';
 import { TimelineList } from '@/components/calendar/TimelineList';
 import { AppText, Button, Card, ChoiceChips, ErrorText, MemberChips, Screen } from '@/components/ui';
@@ -53,6 +54,7 @@ export default function TodayScreen() {
   return (
     <Screen title="Today">
       <NoticesCard />
+      <GetStartedCard />
       {familyHidden ? <TasksCard /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.xs }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>

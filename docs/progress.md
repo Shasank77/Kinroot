@@ -2,6 +2,18 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 24 Dec 2026: help and first-time setup
+
+**Done**
+- Help page (`src/app/help.tsx`, words in `src/domain/help.ts`). It also opens signed out, for people who can't sign in. Its contact form opens the person's email app, so it needs no server; messages go to `SUPPORT_EMAIL` in `src/lib/links.ts` until Kinroot has its own site.
+- Quick tour over the real tabs (`src/domain/tour.ts`). The open tab decides the step, and tabs a person can't see are left out. It starts after making or joining a household, and from Help.
+- "Get started" list on Today (`src/domain/getStarted.ts`). What someone skips is saved on that device only.
+- Household setup saves the country through `create_household`, which already took one, so there is no migration.
+
+**Not covered**
+- Changing a household's country or state after setup. Me > Location and currency changes only that person's own income view.
+- Public holidays outside Australia.
+
 ## 24 Dec 2026: bugs from the test report
 
 **Done**
