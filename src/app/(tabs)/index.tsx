@@ -126,6 +126,12 @@ export default function TodayScreen() {
               onOpenTask={(id) => router.push({ pathname: '/task/[id]', params: { id } })}
               onOpenRoutine={can(me, 'routines', 'edit') ? (id) => router.push({ pathname: '/routine/[id]', params: { id } }) : undefined}
               onOpenTimeOff={me ? { memberId: me.id, open: (id) => router.push({ pathname: '/time-off/[id]', params: { id } }) } : undefined}
+              // One day already has the button under it.
+              onAddEvent={
+                view === 'week' && day.date >= today && can(me, 'calendar', 'edit')
+                  ? () => router.push({ pathname: '/event/new', params: { date: toDateText(day.date) } })
+                  : undefined
+              }
               emptyText={isToday ? 'Nothing planned today.' : 'Nothing planned.'}
             />
           </Card>

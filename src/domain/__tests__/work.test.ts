@@ -1,4 +1,4 @@
-import { copyEntriesForward, entryHours, formatHours, overlappingEntry, payPeriodFor, summariseHours, type Job, type WorkEntry } from '../work';
+import { copyEntriesForward, entryHours, formatHours, overlappingEntry, payPeriodFor, splitHours, summariseHours, type Job, type WorkEntry } from '../work';
 
 const d = (y: number, m: number, day: number, h = 0, min = 0) => new Date(y, m - 1, day, h, min);
 
@@ -37,6 +37,15 @@ describe('work hours', () => {
       { jobId: 'cafe', hours: 3.5, entries: 1 },
     ]);
     expect(summariseHours(entries, d(2026, 12, 21), d(2026, 12, 28)).entries).toBe(3);
+  });
+
+  it('splits hours into work that is done and work still to come', () => {
+    const entries = [
+      entry({ id: 'over', startsAt: d(2026, 12, 24, 7).toISOString(), endsAt: d(2026, 12, 24, 9).toISOString() }),
+      entry({ id: 'going', startsAt: d(2026, 12, 24, 10).toISOString(), endsAt: d(2026, 12, 24, 14).toISOString() }),
+      entry({ id: 'ticked', startsAt: d(2026, 12, 24, 15).toISOString(), endsAt: d(2026, 12, 24, 16).toISOString(), status: 'done' }),
+    ];
+    expect(splitHours(entries, d(2026, 12, 24), d(2026, 12, 25), d(2026, 12, 24, 12))).toEqual({ soFar: 3, planned: 4 });
   });
 
   it('formats hours', () => {

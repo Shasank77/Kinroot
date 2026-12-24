@@ -25,12 +25,14 @@ interface TaxEstimateProps {
   weekEnd: Date;
   /** Pay for the week on screen, before tax. */
   weekPay: number;
+  /** Whether some of that pay is for work still to come. */
+  weekHasPlanned: boolean;
 }
 
 const ONLY_NOTE = 'Taxable income and after-tax income are only available for Australia and the United States for now.';
 
 /** Taxable income, tax and after-tax income for the tax year, at the person's current pace. */
-export function TaxEstimate({ weekEnd, weekPay }: TaxEstimateProps) {
+export function TaxEstimate({ weekEnd, weekPay, weekHasPlanned }: TaxEstimateProps) {
   const theme = useTheme();
   const { country: place, currency, settings } = useMoney();
   const [editing, setEditing] = useState(false);
@@ -55,7 +57,7 @@ export function TaxEstimate({ weekEnd, weekPay }: TaxEstimateProps) {
   }
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <Figures country={country} currency={currency} details={settings} weekEnd={weekEnd} weekPay={weekPay} />
+      <Figures country={country} currency={currency} details={settings} weekEnd={weekEnd} weekPay={weekPay} weekHasPlanned={weekHasPlanned} />
       {editing ? (
         <TaxDetailsForm country={country} details={settings} onDone={() => setEditing(false)} />
       ) : (
@@ -71,7 +73,7 @@ interface FiguresProps extends TaxEstimateProps {
   details: TaxDetails;
 }
 
-function Figures({ country, currency, details, weekEnd, weekPay }: FiguresProps) {
+function Figures({ country, currency, details, weekEnd, weekPay, weekHasPlanned }: FiguresProps) {
   const theme = useTheme();
   const now = new Date();
   const year = taxYearFor(now, country);
@@ -104,8 +106,8 @@ function Figures({ country, currency, details, weekEnd, weekPay }: FiguresProps)
       <Row label="Estimated income after tax" value={money(estimate.afterTax)} strong />
       <AppText variant="caption" muted>
         Tax is about {Math.round(estimate.averageRate * 100)}% of your gross income
-        {weekPay > 0 ? `, so this week is about ${money(weekPay * (1 - estimate.averageRate))} after tax` : ''}.
-        {forecast ? ` Logged so far this tax year: ${money(forecast.soFar)}.` : ''}
+        {weekPay > 0 ? `, so this week is about ${money(weekPay * (1 - estimate.averageRate))} after tax${weekHasPlanned ? ', planned work included' : ''}` : ''}.
+        {forecast ? ` Earned so far this tax year: ${money(forecast.soFar)}.` : ''}
       </AppText>
       {estimate.ratesYear !== year.startYear ? (
         <AppText variant="caption" muted>

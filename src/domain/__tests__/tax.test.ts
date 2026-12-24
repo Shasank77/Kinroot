@@ -88,7 +88,8 @@ describe('full-year forecast', () => {
   const weekEnd = new Date(2026, 11, 28);
   const now = new Date(2026, 11, 23, 12);
   const jobs = [{ id: 'e', kind: 'employer' }, { id: 'c', kind: 'client' }] as Job[];
-  const entry = (id: string, day: Date) => ({ id, startsAt: day.toISOString() }) as WorkEntry;
+  const entry = (id: string, day: Date, hours = 1) =>
+    ({ id, startsAt: day.toISOString(), endsAt: new Date(day.getTime() + hours * 3_600_000).toISOString() }) as WorkEntry;
   const pay = (entryId: string, jobId: string, amount: number) => ({ entryId, jobId, amount, hours: 1 });
 
   it('carries the weekly average to the end of the tax year', () => {
@@ -98,6 +99,11 @@ describe('full-year forecast', () => {
     expect(f.soFar).toBe(1_400);
     expect(f.fullYear.employer).toBeCloseTo(800 * weeks);
     expect(f.fullYear.client).toBeCloseTo(200 * weeks);
+  });
+
+  it('counts a shift as earned once it is over, not when it starts', () => {
+    const f = forecastPay([pay('1', 'e', 300)], [entry('1', new Date(2026, 11, 23, 9), 8)], jobs, year, weekEnd, now)!;
+    expect(f.soFar).toBe(0);
   });
 
   it('ignores work outside the tax year and gives nothing without work', () => {

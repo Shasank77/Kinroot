@@ -16,7 +16,7 @@
  * Day-rate and fixed-price work pays the entry's amount, or the job's rate.
  */
 import { toDateText } from './eventInput';
-import { entryHours, type Job, type WorkEntry } from './work';
+import { entryHours, isWorked, type Job, type WorkEntry } from './work';
 
 export type RateRuleKind = 'saturday' | 'sunday' | 'weekend' | 'afternoon' | 'night' | 'public_holiday' | 'overtime';
 
@@ -173,11 +173,9 @@ export function totalIncome(pays: EntryPay[], entries: WorkEntry[], from: Date, 
   return { total: round(total), byJob };
 }
 
-/** One job's pay in a pay period, split into work that's over and work still to come. Together they are the period's total on Work. */
+/** Pay for entries that start within the period, split into work that's done and work still to come. */
 export function periodIncome(pays: EntryPay[], entries: WorkEntry[], period: { start: Date; end: Date }, now: Date): { soFar: number; planned: number } {
-  // A shift counts once it's over, not from the moment it starts.
-  const finished = entries.filter((e) => new Date(e.endsAt) <= now);
-  const soFar = totalIncome(pays, finished, period.start, period.end).total;
+  const soFar = totalIncome(pays, entries.filter((e) => isWorked(e, now)), period.start, period.end).total;
   return { soFar, planned: round(totalIncome(pays, entries, period.start, period.end).total - soFar) };
 }
 

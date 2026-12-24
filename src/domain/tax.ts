@@ -13,7 +13,7 @@
  */
 import type { EntryPay } from './pay';
 import { addDays } from './recurrence';
-import type { Job, WorkEntry } from './work';
+import { isWorked, type Job, type WorkEntry } from './work';
 
 export type TaxCountry = 'AU' | 'US';
 export type UsFilingStatus = 'single' | 'married' | 'head';
@@ -104,7 +104,7 @@ export interface YearPay {
 }
 
 export interface PayForecast {
-  /** Pay for work logged from the start of the tax year up to now. */
+  /** Pay for work done since the start of the tax year. */
   soFar: number;
   fullYear: YearPay;
 }
@@ -117,6 +117,7 @@ export interface PayForecast {
  */
 export function forecastPay(pays: EntryPay[], entries: WorkEntry[], jobs: Job[], year: TaxYear, weekEnd: Date, now: Date): PayForecast | null {
   const startById = new Map(entries.map((e) => [e.id, new Date(e.startsAt)]));
+  const worked = new Set(entries.filter((e) => isWorked(e, now)).map((e) => e.id));
   const kindById = new Map(jobs.map((j) => [j.id, j.kind]));
   const until = weekEnd < year.end ? weekEnd : year.end;
   const logged: YearPay = { employer: 0, client: 0 };
@@ -128,7 +129,7 @@ export function forecastPay(pays: EntryPay[], entries: WorkEntry[], jobs: Job[],
     const kind = kindById.get(pay.jobId);
     if (!start || !kind || start < year.start || start >= until) continue;
     logged[kind] += pay.amount;
-    if (start <= now) soFar += pay.amount;
+    if (worked.has(pay.entryId)) soFar += pay.amount;
     if (!first || start < first) first = start;
   }
   if (!first) return null;
