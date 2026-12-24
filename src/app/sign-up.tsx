@@ -11,6 +11,7 @@ export default function SignUpScreen() {
   return (
     <Screen sampleNote={false}>
       <EmailCodeForm
+        page="sign-up"
         heading="Create your account"
         createAccount
         finishLabel="Create account"

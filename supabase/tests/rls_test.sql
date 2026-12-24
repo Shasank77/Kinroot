@@ -1340,6 +1340,19 @@ do $$ begin
   end;
 end $$;
 
+-- People who join get a colour no one else in the household has.
+reset role;
+insert into public.members (household_id, name, kind, colour)
+  values (:'hz', 'Amber kid', 'kid', '#F59E0B'), (:'hz', 'Teal kid', 'kid', '#0F766E');
+insert into auth.users (id, email) values ('f5555555-5555-4555-8555-555555555555', 'yan@example.com');
+insert into public.members (household_id, user_id, name, kind)
+  values (:'hz', 'f5555555-5555-4555-8555-555555555555', 'Yan', 'adult');
+do $$ begin
+  assert (select colour from public.members where name = 'Zed') = '#0F766E', 'the first person gets the first colour';
+  assert (select colour from public.members where name = 'Teal kid') = '#0F766E', 'a colour picked for a child is kept';
+  assert (select colour from public.members where name = 'Yan') = '#F97362', 'someone who joins gets a free colour';
+end $$;
+
 -- Every table has row-level security, and signed-out visitors have no rights.
 reset role;
 do $$ begin

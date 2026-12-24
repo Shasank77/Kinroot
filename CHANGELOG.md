@@ -11,6 +11,10 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Security review before release: unused invites stop working when the person who made them is removed or their permissions change, the server alone picks invite codes (stronger ones) and their 7 days, and 10 wrong codes a day is the limit. Someone who was removed can't edit their old details, and their work times leave the timeline. Nobody else can delete a signed-in person's jobs and pay. The jobs limit also applies when an archived job is brought back. Signed-out visitors have no rights on any table. Android no longer copies the app's saved data to Google's backup, and signing out works offline (24 Dec 2026).
 
 ### Fixed
+- On an iPhone, opened from the Home Screen, the tab bar and the end of each page stay clear of the home bar (24 Dec 2026).
+- If the phone restarts Kinroot while someone reads their email, the page for the sign-in code comes back, so they don't need a new code (24 Dec 2026).
+- People who join a household get a colour no one else there has. Before, everyone who joined had the same one (24 Dec 2026).
+- The web app no longer says your phone gets the brief, because only the phone app sends reminders (24 Dec 2026).
 - Saving a form with something missing moves to the first missed field and puts the cursor in it. Before, the message could be off the screen, so the button seemed to do nothing (24 Dec 2026).
 - Messages such as "Cafe added" show at the top of the page, so they no longer cover the main button (24 Dec 2026).
 - Text boxes, tick boxes, options and switches have outlines that are easier to see, in light and dark mode (24 Dec 2026).
@@ -49,6 +53,8 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- An invitation message has the web address and the steps for an iPhone, and you see it before you share it (24 Dec 2026).
+- In an iPhone's browser, the first page says to add Kinroot to the Home Screen before signing in (24 Dec 2026).
 - The quick tour sits above the page instead of over it, so it covers nothing it describes. On the web, Escape closes it (24 Dec 2026).
 - The job form keeps weekend, holiday, night and overtime rates behind "Add extra rates" (24 Dec 2026).
 - Steps on the Get started list have an arrow instead of an empty tick box, because tapping one opens a page (24 Dec 2026).

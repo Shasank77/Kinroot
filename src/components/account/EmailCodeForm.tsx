@@ -1,12 +1,16 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { AppText, Button, Card, CardTitle, TextField } from '@/components/ui';
 import { errorText } from '@/data/hooks';
+import type { CodePage } from '@/domain/signIn';
 import { isValidEmail, useAuth } from '@/lib/auth';
+import { clearSentCode, readSentCode, saveSentCode } from '@/lib/sentCode';
 import { useTheme } from '@/theme';
 
 interface EmailCodeFormProps {
   heading: string;
+  /** The page this form is on, to come back to if the app restarts before the code is typed. */
+  page: CodePage;
   /** True on the pages that make a new account when the email has none. */
   createAccount: boolean;
   /** The label on the button that finishes signing in. */
@@ -22,6 +26,7 @@ interface EmailCodeFormProps {
 /** Asks for an email, sends a 6-digit code to it, then checks the code. The root layout moves on once signed in. */
 export function EmailCodeForm({
   heading,
+  page,
   createAccount,
   finishLabel,
   children,
@@ -36,6 +41,16 @@ export function EmailCodeForm({
   const [resent, setResent] = useState(false);
   const [busy, setBusy] = useState<'send' | 'verify' | null>(null);
   const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    let active = true;
+    readSentCode().then((sent) => {
+      if (active && sent?.page === page) setSentTo((current) => current ?? sent.email);
+    });
+    return () => {
+      active = false;
+    };
+  }, [page]);
 
   async function run(kind: 'send' | 'verify', action: () => Promise<void>) {
     setBusy(kind);
@@ -71,7 +86,12 @@ export function EmailCodeForm({
           label={finishLabel}
           loading={busy === 'verify'}
           disabled={code.length !== 6 || busy !== null}
-          onPress={() => run('verify', () => verifyCode(sentTo, code))}
+          onPress={() => 
+            run('verify', async () => {
+              await verifyCode(sentTo, code);
+              await clearSentCode();
+            })
+          }
         />
         <Button
           label="Send a new code"
@@ -81,6 +101,7 @@ export function EmailCodeForm({
           onPress={() =>
             run('send', async () => {
               await sendCode(sentTo, { createAccount });
+              await saveSentCode({ page, email: sentTo });
               setCode('');
               setResent(true);
             })
@@ -91,6 +112,7 @@ export function EmailCodeForm({
           variant="secondary"
           disabled={busy !== null}
           onPress={() => {
+            clearSentCode();
             setSentTo(null);
             setCode('');
             setError(undefined);
@@ -124,6 +146,7 @@ export function EmailCodeForm({
             const address = email.trim();
             await beforeSend?.(address);
             await sendCode(address, { createAccount });
+            await saveSentCode({ page, email: address });
             setSentTo(address);
           })
         }

@@ -5,6 +5,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { NoticeBar } from '@/components/ui';
 import { RepoProvider } from '@/data/RepoProvider';
@@ -39,11 +40,15 @@ export default function RootLayout() {
 
   if (!loaded) return null;
   return (
-    <AuthProvider>
-      <RepoProvider>
-        <RootNavigation />
-      </RepoProvider>
-    </AuthProvider>
+    // Expo Router's own provider always answers zero on the web, which would put the tab bar's
+    // labels under an iPhone's home bar when Kinroot is opened from the Home Screen.
+    <SafeAreaProvider>
+      <AuthProvider>
+        <RepoProvider>
+          <RootNavigation />
+        </RepoProvider>
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }
 

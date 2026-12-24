@@ -1,6 +1,7 @@
+import { useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorSpotsProvider, useErrorSpots } from '@/lib/revealError';
 import { isBackendReady } from '@/lib/supabase';
@@ -25,6 +26,9 @@ interface ScreenProps {
 /** A tab screen: title, optional subtitle and scrolling content, centred on wide web screens. */
 export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 720, children }: ScreenProps) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  // The tab bar already keeps the tabs clear of a phone's home bar.
+  const inTabs = useSegments()[0] === '(tabs)';
   const { value, frame, scrollProps } = useErrorSpots();
   return (
     <SafeAreaView edges={title ? ['top'] : []} style={{ flex: 1, backgroundColor: theme.colours.background }}>
@@ -34,6 +38,7 @@ export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: theme.spacing.lg,
+            paddingBottom: theme.spacing.lg + (inTabs ? 0 : insets.bottom),
             gap: theme.spacing.lg,
             width: '100%',
             maxWidth,
