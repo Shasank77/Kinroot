@@ -1,4 +1,4 @@
-import { estimateEntries, rateAt, totalIncome, type RateRule } from '../pay';
+import { estimateEntries, periodIncome, rateAt, totalIncome, type RateRule } from '../pay';
 import type { Job, WorkEntry } from '../work';
 
 const d = (y: number, m: number, day: number, h = 0, min = 0) => new Date(y, m - 1, day, h, min);
@@ -104,5 +104,18 @@ describe('estimates', () => {
     const week = totalIncome(pays, entries, d(2026, 12, 21), d(2026, 12, 28));
     expect(week.total).toBe(440);
     expect(week.byJob.get('site')).toBe(320);
+  });
+
+  it('splits a pay period into work that is over and work still to come', () => {
+    const entries = [
+      entry('done', d(2026, 12, 22, 9), d(2026, 12, 22, 13)), // $120
+      entry('now', d(2026, 12, 23, 9), d(2026, 12, 23, 13)), // $120, still going
+      entry('later', d(2026, 12, 24, 9), d(2026, 12, 24, 11)), // $60
+      entry('next period', d(2026, 12, 29, 9), d(2026, 12, 29, 13)),
+    ];
+    const pays = estimateEntries(entries, [cafe], byJob, holidays);
+    const period = { start: d(2026, 12, 21), end: d(2026, 12, 28) };
+    expect(periodIncome(pays, entries, period, d(2026, 12, 23, 10))).toEqual({ soFar: 120, planned: 180 });
+    expect(totalIncome(pays, entries, period.start, period.end).total).toBe(300);
   });
 });
