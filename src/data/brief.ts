@@ -6,7 +6,7 @@ import { muteDuringSleep } from '@/domain/health';
 import { totalIncome } from '@/domain/pay';
 import { PLANS } from '@/domain/plans';
 import { addDays } from '@/domain/recurrence';
-import { tasksForBrief } from '@/domain/tasks';
+import { othersTasksDue, tasksForBrief } from '@/domain/tasks';
 import { groupByDay } from '@/domain/timeline';
 import { payPeriodFor } from '@/domain/work';
 import { currencySymbol } from '@/domain/moneySettings';
@@ -110,6 +110,7 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
         items: day.items,
         routines: routinesForDay(routines, day.date),
         tasks: tasksForBrief(taskList, me.id, day.date, readEachDay || daysFromToday === 0),
+        othersTasks: readEachDay ? undefined : othersTasksDue(taskList, me.id, day.date),
         myWork: workList.filter((w) => {
           const start = new Date(w.startsAt);
           return start >= day.date && start < dayEnd;

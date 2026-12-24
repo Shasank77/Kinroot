@@ -12,20 +12,27 @@ interface TimelineListProps {
   onOpenEvent(id: string): void;
   onOpenActivity?: (id: string) => void;
   onOpenWorkout?: (id: string) => void;
+  onOpenTask?: (id: string) => void;
+  /** Left out for people who can't change routines. */
+  onOpenRoutine?: (id: string) => void;
   emptyText?: string;
 }
 
-export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivity, onOpenWorkout, emptyText = 'Nothing planned.' }: TimelineListProps) {
+export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivity, onOpenWorkout, onOpenTask, onOpenRoutine, emptyText = 'Nothing planned.' }: TimelineListProps) {
   const theme = useTheme();
   if (items.length === 0) return <AppText muted>{emptyText}</AppText>;
   return (
     <View style={{ gap: theme.spacing.sm }}>
       {items.map((item) => {
         const names = item.memberIds.map(memberName).filter(Boolean) as string[];
-        const { time, detail: span } = timeOnDay(item, day);
+        const { time: clock, detail: span } = timeOnDay(item, day);
+        // A task or routine without a time can be done at any point in the day.
+        const time = item.allDay && (item.kind === 'task' || item.kind === 'routine') ? 'Any time' : clock;
         const detail = [
           span,
-          item.kind === 'event' && names.length ? names.join(', ') : null,
+          item.kind === 'task' ? (item.done ? 'Task done' : item.late ? 'Late task' : 'Task') : null,
+          item.kind === 'routine' ? `Routine, ${item.steps === 1 ? '1 step' : `${item.steps} steps`}` : null,
+          (item.kind === 'event' || item.kind === 'task') && names.length ? names.join(', ') : null,
           item.kind === 'activity' && item.helperId ? `${memberName(item.helperId) ?? 'Someone'} helps` : null,
           item.kind === 'phone' ? item.source : null,
           item.kind === 'workout' ? 'Only you see this' : null,
@@ -40,7 +47,9 @@ export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivi
               {time.replace(/ (?=[ap]m$)/, '\u00a0')}
             </AppText>
             <View style={{ flex: 1 }}>
-              <AppText>{item.title}</AppText>
+              <AppText muted={item.done} style={item.done ? { textDecorationLine: 'line-through' } : undefined}>
+                {item.title}
+              </AppText>
               {detail ? (
                 <AppText variant="caption" muted>
                   {detail}
@@ -55,7 +64,11 @@ export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivi
             ? () => onOpenActivity(item.activityId!)
             : item.workoutId && onOpenWorkout
               ? () => onOpenWorkout(item.workoutId!)
-              : null;
+              : item.taskId && onOpenTask
+                ? () => onOpenTask(item.taskId!)
+                : item.routineId && onOpenRoutine
+                  ? () => onOpenRoutine(item.routineId!)
+                  : null;
         return open ? (
           <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.title}, ${time}`} onPress={open}>
             {content}
