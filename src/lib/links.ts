@@ -4,7 +4,7 @@ import { Linking, Platform } from 'react-native';
 /** Kinroot's pages on the Gurk Studio site. Google Play asks for both. */
 export const PRIVACY_POLICY_URL = 'https://gurkstudio.com.au/kinroot/privacy/';
 export const DELETE_ACCOUNT_URL = 'https://gurkstudio.com.au/kinroot/delete-account/';
-export const SUPPORT_EMAIL = 'gurkstudio@gmail.com';
+export const SUPPORT_EMAIL = 'shasank.ghimire1@gmail.com';
 
 /** Opens a page in the in-app browser, or a new tab on the web. */
 export function openPage(url: string): Promise<unknown> {
