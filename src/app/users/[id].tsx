@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
+import { LevelBadge } from '@/components/account/LevelBadge';
 import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useSetMemberPermissions, useTransferPrimary } from '@/data/hooks';
 import {
@@ -96,9 +97,12 @@ export default function UserPermissionsScreen() {
                 options={levelsFor(info).map((level) => ({ value: level, label: LEVEL_LABELS[level] }))}
               />
             ) : (
-              <AppText>
-                {info.label}: {LEVEL_LABELS[permissions[info.area]]}
-              </AppText>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md }}>
+                <AppText variant="subtitle" style={{ flex: 1 }}>
+                  {info.label}
+                </AppText>
+                <LevelBadge level={permissions[info.area]} />
+              </View>
             )}
             <AppText variant="caption" muted>
               {info.levels[permissions[info.area]]}

@@ -169,6 +169,14 @@ export function totalIncome(pays: EntryPay[], entries: WorkEntry[], from: Date, 
   return { total: round(total), byJob };
 }
 
+/** One job's pay in a pay period, split into work that's over and work still to come. Together they are the period's total on Work. */
+export function periodIncome(pays: EntryPay[], entries: WorkEntry[], period: { start: Date; end: Date }, now: Date): { soFar: number; planned: number } {
+  // A shift counts once it's over, not from the moment it starts.
+  const finished = entries.filter((e) => new Date(e.endsAt) <= now);
+  const soFar = totalIncome(pays, finished, period.start, period.end).total;
+  return { soFar, planned: round(totalIncome(pays, entries, period.start, period.end).total - soFar) };
+}
+
 function round(n: number): number {
   return Math.round(n * 100) / 100;
 }

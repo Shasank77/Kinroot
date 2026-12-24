@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
+import { joinNames } from '@/domain/tasks';
 import { timeOnDay, type TimelineItem } from '@/domain/timeline';
 import { useTheme } from '@/theme';
 
@@ -27,6 +28,8 @@ export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivi
     <View style={{ gap: theme.spacing.sm }}>
       {items.map((item) => {
         const names = item.memberIds.map(memberName).filter(Boolean) as string[];
+        // A routine's first person is whose it is; the rest help with its steps.
+        const helpers = item.memberIds.slice(1).map(memberName).filter(Boolean) as string[];
         const { time: clock, detail: span } = timeOnDay(item, day);
         // A task or routine without a time can be done at any point in the day.
         const time = item.allDay && (item.kind === 'task' || item.kind === 'routine') ? 'Any time' : clock;
@@ -34,6 +37,7 @@ export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivi
           span,
           item.kind === 'task' ? (item.done ? 'Task done' : item.late ? 'Late task' : 'Task') : null,
           item.kind === 'routine' ? `Routine, ${item.steps === 1 ? '1 step' : `${item.steps} steps`}` : null,
+          item.kind === 'routine' && helpers.length ? `${joinNames(helpers)} ${helpers.length === 1 ? 'helps' : 'help'}` : null,
           (item.kind === 'event' || item.kind === 'task') && names.length ? names.join(', ') : null,
           item.kind === 'activity' && item.helperId ? `${memberName(item.helperId) ?? 'Someone'} helps` : null,
           item.kind === 'phone' ? item.source : null,

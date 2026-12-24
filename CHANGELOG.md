@@ -12,7 +12,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - Security review before release: unused invites stop working when the person who made them is removed or their permissions change, the server alone picks invite codes (stronger ones) and their 7 days, and 10 wrong codes a day is the limit. Someone who was removed can't edit their old details, and their work times leave the timeline. Nobody else can delete a signed-in person's jobs and pay. The jobs limit also applies when an archived job is brought back. Signed-out visitors have no rights on any table. Android no longer copies the app's saved data to Google's backup, and signing out works offline (24 Dec 2026).
 
 ### Fixed
-- Today shows the family’s tasks and routines with the other plans, for a day and a week, whoever they are given to, and the brief lists other people’s tasks under Household plans. The week brief keeps some of every kind of plan, so a week of shifts no longer hides family events. Picking a person under Whose plans keeps events for the whole household (25 Dec 2026).
+- Today shows the family’s tasks and routines with the other plans, for a day and a week, whoever they are given to. The brief is personal: your work and tasks, what you do or help with, and what is for the whole household; other people’s plans are only in the list under it. The week brief keeps some of every kind, so a week of shifts no longer hides the rest. Whose plans starts with Everyone, shown as chosen until you pick a person, and picking a person keeps events for the whole household (25 Dec 2026).
 - "Share invite" becomes "Copy invite" in browsers that can't open a share sheet, where the button did nothing (24 Dec 2026).
 - On the narrowest phones, all colours fit, start and end times aren't cut off, and "No limit" no longer runs together on Plans. Routine step times show in full on every phone (24 Dec 2026).
 - Publish web app moves the main web address to the new version again when Expo leaves it behind, and says so when the Supabase address has something extra on the end (24 Dec 2026).
@@ -70,6 +70,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- The brief's "Income so far" also says how much more is planned from shifts still to come this pay period, so a shift you just added shows up. The two add up to the total on Work (25 Dec 2026).
+- What you can see and do shows each area's level as a badge with its own icon, so Edit and View are easy to tell apart (25 Dec 2026).
+- Small text is a little larger everywhere, and lighter in dark mode, so descriptions are easier to read (25 Dec 2026).
 - Small polish: Today shows the date, "Highlight in Coming up" is only asked for birthdays and yearly events, the work form says when a shift ends the next day, amounts keep their cents, and wording and apostrophes match across the app. Deleting an account from the set-up page is a plain button (24 Dec 2026).
 - The first page no longer shows a sample morning brief. The brief shows on Today, after signing in (24 Dec 2026).
 - When two people edit the same plan, the second is told what changed and asked before replacing it. It used to replace it without a word (24 Dec 2026).

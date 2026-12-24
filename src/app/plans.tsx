@@ -52,7 +52,7 @@ export default function PlansScreen() {
           </AppText>
         ) : null}
         {offerUntil ? (
-          <AppText>Every feature is free for everyone until {longDate(offerUntil)}, whichever plan you choose.</AppText>
+          <AppText>{`Every feature is free for everyone until ${longDate(offerUntil)}, whichever plan you choose.`}</AppText>
         ) : null}
       </Card>
 

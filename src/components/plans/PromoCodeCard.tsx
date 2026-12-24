@@ -31,7 +31,7 @@ export function PromoCodeCard({ promo }: { promo: PromoGrant | null }) {
       <CardTitle>Promo code</CardTitle>
       {promo ? (
         <AppText variant="caption" colour={theme.colours.primary}>
-          Your promo code gives you {PLANS[promo.plan].name} from {longDate(promo.startsAt)} to {longDate(promo.endsAt)}.
+          {`Your promo code gives you ${PLANS[promo.plan].name} from ${longDate(promo.startsAt)} to ${longDate(promo.endsAt)}.`}
         </AppText>
       ) : (
         <>

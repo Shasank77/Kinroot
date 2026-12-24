@@ -1,3 +1,4 @@
+import { buildBrief } from '../brief';
 import { nextUp } from '../nextUp';
 import { estimateEntries } from '../pay';
 import { groupByDay } from '../timeline';
@@ -40,6 +41,13 @@ describe('time off', () => {
     const later = entry('b', null, { startsAt: d(12, 28, 9).toISOString(), endsAt: d(12, 28, 17).toISOString() });
     const { next } = nextUp(d(12, 26), { meId: 'sam', work: [entry('a', 'paid'), later], jobs: [job], items: [] });
     expect(next?.workId).toBe('b');
+  });
+
+  it('is in the person’s own brief, and only in the list for others', () => {
+    const items = timeOffToItems([bali], people, d(12, 23), d(12, 24));
+    const base = { tier: 'free' as const, names: new Map(), day: d(12, 23), items, routines: [], tasks: [], myWork: [], jobs: [], upcoming: [], shoppingToBuy: 0 };
+    expect(buildBrief({ ...base, meId: 'sam' }).sections).toEqual([{ heading: 'Your plans', lines: ['All day: Sam is on holiday: Bali'] }]);
+    expect(buildBrief({ ...base, meId: 'priya' }).sections).toEqual([]);
   });
 
   it('checks the form', () => {

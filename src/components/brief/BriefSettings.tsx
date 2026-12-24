@@ -53,7 +53,7 @@ export function BriefSettings({ me }: { me: Member }) {
   return (
     <Card>
       <CardTitle>Morning brief</CardTitle>
-      <AppText muted>Your day in one short read: your work, the household’s plans and who you’re helping.</AppText>
+      <AppText muted>Your day in one short read: your work, tasks and plans, and who you’re helping.</AppText>
       <ChoiceChips<OnOff>
         label="Phone reminders"
         value={onOff}
