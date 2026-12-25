@@ -103,6 +103,13 @@ export function validateEventDraft(draft: EventDraft): EventDraftErrors {
   return errors;
 }
 
+/** When a plan being typed in starts and ends, or null while its date or times are wrong. */
+export function draftTime({ date, startTime, endTime }: Pick<EventDraft, 'date' | 'startTime' | 'endTime'>): { start: Date; end: Date | null } | null {
+  const day = parseDate(date);
+  if (!day || !TIME.test(startTime) || (endTime && !(TIME.test(endTime) && endFits(startTime, endTime)))) return null;
+  return { start: atTime(day, startTime), end: endTime ? endAt(day, startTime, endTime) : null };
+}
+
 /** Turns a valid draft into the stored event, in the phone's time zone. */
 export function draftToEvent(draft: EventDraft): EventInput {
   const day = parseDate(draft.date)!;

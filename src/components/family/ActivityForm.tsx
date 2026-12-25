@@ -1,11 +1,12 @@
 import { useState } from 'react';
 
+import { ClashNote } from '@/components/calendar/ClashNote';
 import { TimeRangeFields } from '@/components/calendar/TimeRangeFields';
 import { NO_REMINDER_EDITS, PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
 import { Button, Card, ChoiceChips, DateField, ErrorText, MemberChips, TextField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { validateActivityDraft, type ActivityDraft, type ActivityDraftErrors } from '@/domain/activityInput';
-import type { RepeatChoice } from '@/domain/eventInput';
+import { draftTime, type RepeatChoice } from '@/domain/eventInput';
 import type { FormSource } from '@/domain/editing';
 import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
 import { useDraft } from '@/lib/draft';
@@ -81,6 +82,11 @@ export function ActivityForm({ isNew, initial, version, target, savedReminder, m
         selected={draft.helperMemberId ? [draft.helperMemberId] : []}
         mode="single"
         onChange={([helperMemberId]) => update({ helperMemberId: helperMemberId ?? null })}
+      />
+      <ClashNote
+        time={draftTime(draft)}
+        memberIds={[draft.memberId, draft.helperMemberId].filter((id) => !!id) as string[]}
+        isOwn={(item) => !!target && 'activityId' in target && item.activityId === target.activityId}
       />
       <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} placeholder="Bring goggles" />
       <PlanReminderPicker state={reminder} />

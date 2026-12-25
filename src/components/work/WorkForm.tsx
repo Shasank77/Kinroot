@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Switch, View } from 'react-native';
 
+import { ClashNote } from '@/components/calendar/ClashNote';
 import { TIME_COLUMN } from '@/components/calendar/TimeRangeFields';
 import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
-import { useMoney, useWorkEntries } from '@/data/hooks';
+import { ShiftPreview } from '@/components/work/ShiftPreview';
+import { useMoney, useMyHousehold, useWorkEntries } from '@/data/hooks';
 import { currencySymbol } from '@/domain/moneySettings';
 import { endsNextDay, parseDate } from '@/domain/eventInput';
 import { addDays } from '@/domain/recurrence';
@@ -44,6 +46,11 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
   const day = parseDate(draft.date) ?? today;
   const nearby = useWorkEntries(addDays(day, -1), addDays(day, 2));
   const [overlap, setOverlap] = useState<string>();
+  const me = useMyHousehold().data?.me;
+  const own = nearby.data?.find((e) => e.id === entryId);
+  const others = useMemo(() => (nearby.data ?? []).filter((e) => e.id !== entryId), [nearby.data, entryId]);
+  // What would be saved, once the form has nothing wrong in it.
+  const input = useMemo(() => (Object.keys(validateWorkDraft(draft)).length ? null : workDraftToInput(draft)), [draft]);
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
@@ -113,6 +120,15 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
           keyboardType="decimal-pad"
           error={errors.fixedAmount}
           hint={earningsVary(job) ? 'What you’re paid after the app’s fees, tips included. Leave empty until you know.' : undefined}
+        />
+      ) : null}
+      {/* A shift that is off isn't worked, so it has no pay to work out and nothing to clash with. */}
+      {input && job?.payType === 'hourly' && !own?.off ? <ShiftPreview input={input} job={job} others={others} /> : null}
+      {me && !own?.off ? (
+        <ClashNote
+          time={input ? { start: new Date(input.startsAt), end: new Date(input.endsAt) } : null}
+          memberIds={[me.id]}
+          isOwn={(item) => item.kind === 'work' && item.memberIds.includes(me.id) && item.start.getTime() === new Date(own?.startsAt ?? 0).getTime()}
         />
       ) : null}
       <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} />

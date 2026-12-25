@@ -103,6 +103,7 @@ export const PLAN_COMPARISON: ComparisonRow[] = [
   { label: 'Shared shopping list', values: everyPlan(() => true) },
   { label: 'Morning brief', values: everyPlan((p) => (p.tier === 'free' ? 'Basic' : 'Full')) },
   { label: 'Income estimate', values: everyPlan((p) => p.tier !== 'free') },
+  { label: 'Warning when plans clash', values: everyPlan((p) => p.tier === 'pro') },
   { label: 'Workouts, energy and habits', values: everyPlan(() => true) },
   { label: 'Sleep window around shifts', values: everyPlan((p) => p.tier !== 'free') },
   { label: 'Steps and sleep from your phone', values: everyPlan((p) => p.tier === 'pro') },

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
+import { ClashNote } from '@/components/calendar/ClashNote';
 import { TimeRangeFields } from '@/components/calendar/TimeRangeFields';
 import { NO_REMINDER_EDITS, PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, MemberChips, TextField } from '@/components/ui';
-import { validateEventDraft, withType, type EventDraft, type EventDraftErrors, type RepeatChoice } from '@/domain/eventInput';
+import { draftTime, validateEventDraft, withType, type EventDraft, type EventDraftErrors, type RepeatChoice } from '@/domain/eventInput';
 import type { FormSource } from '@/domain/editing';
 import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
 import { isMine, type EventType } from '@/domain/timeline';
@@ -99,6 +100,13 @@ export function EventForm({ isNew, initial, version, target, savedReminder, memb
         selected={draft.memberIds}
         onChange={(memberIds) => update({ memberIds })}
       />
+      {draft.allDay ? null : (
+        <ClashNote
+          time={draftTime(draft)}
+          memberIds={draft.memberIds.length ? draft.memberIds : members.map((m) => m.id)}
+          isOwn={(item) => !!target && 'eventId' in target && item.eventId === target.eventId}
+        />
+      )}
       {/* Coming up on the Family page lists only birthdays and yearly events. */}
       {draft.type === 'birthday' || draft.repeat === 'yearly' ? (
         <ChoiceChips

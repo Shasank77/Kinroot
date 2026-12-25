@@ -99,6 +99,8 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Adding or changing work, an event or an activity says what else is on at the same time, such as the helper being at work. It can still be saved. Part of Pro (26 Dec 2026).
+- The work form shows the hours and, on Plus, the estimated pay of an hourly shift while you pick its times, with your extra rates (26 Dec 2026).
 - Regular shifts, on the Work page: set the days and times once and Kinroot adds the shifts for about a year ahead, every week or every 2 to 4 weeks. You can change or delete one shift for that day only, and choose what happens on public holidays (25 Dec 2026).
 - Days off and holidays, on the Work page: planned shifts on those days no longer count, the family sees who is off on Today, and paid leave counts in expected pay at the base rate (25 Dec 2026).
 - Afternoon shift loading for hourly jobs, under Extra rates. Switch it on and it starts at 15% for the whole of a weekday shift that finishes after 6 pm and by midnight; you can change the rate and the times. It counts in expected pay and the tax estimate (25 Dec 2026).
