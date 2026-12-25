@@ -481,7 +481,7 @@ export function usePublicHolidays(from: Date, to: Date) {
 
 /** Estimated pay for each entry, once jobs, rates and holidays are loaded. */
 export function useIncome(entries: WorkEntry[] | undefined, from: Date, to: Date) {
-  return usePayFor(useAllJobs().data, entries, from, to).pays;
+  return usePayFor(useAllJobs().data, entries, from, to);
 }
 
 function usePayFor(jobs: Job[] | undefined, entries: WorkEntry[] | undefined, from: Date, to: Date) {
@@ -831,7 +831,8 @@ export function useShoppingList() {
     queryFn: () => repo.listShoppingItems(list!.id),
     enabled: !!list,
   });
-  return { list, items: items.data, isLoading: lists.isLoading || items.isLoading, error: lists.error ?? items.error };
+  const waiting = lists.data ? items : lists;
+  return { list, data: items.data, error: waiting.error, fetchStatus: waiting.fetchStatus };
 }
 
 export function useShoppingActions(listId: string | undefined) {
@@ -901,12 +902,16 @@ export function useUpcoming() {
     queryFn: () => repo.listEvents(household!.id, startOfDay(new Date()), addDays(startOfDay(new Date()), 31)),
     enabled: !!household,
   });
-  if (!members.data || !events.data) return undefined;
-  return upcoming(
-    members.data.map((m) => ({ id: m.id, name: m.name, colour: m.colour, birthday: m.birthday })),
-    events.data,
-    new Date(),
-  );
+  const waiting = members.data ? events : members;
+  const data =
+    members.data && events.data
+      ? upcoming(
+          members.data.map((m) => ({ id: m.id, name: m.name, colour: m.colour, birthday: m.birthday })),
+          events.data,
+          new Date(),
+        )
+      : undefined;
+  return { data, error: waiting.error, fetchStatus: waiting.fetchStatus };
 }
 
 /** Which phone calendars to show, saved on this phone only. */
