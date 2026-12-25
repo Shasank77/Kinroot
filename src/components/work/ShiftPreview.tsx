@@ -27,7 +27,7 @@ export function ShiftPreview({ input, job, others }: ShiftPreviewProps) {
   );
   const entries = useMemo(() => [...others, shift], [others, shift]);
   const day = startOfDay(new Date(input.startsAt));
-  const pay = useIncome(showPay ? entries : undefined, addDays(day, -1), addDays(day, 2))?.find((p) => p.entryId === DRAFT_ID);
+  const pay = useIncome(showPay ? entries : undefined, addDays(day, -1), addDays(day, 2)).pays?.find((p) => p.entryId === DRAFT_ID);
   const hours = entryHours(shift);
   const extra = !!pay && pay.amount - job.baseRate * hours > 0.01;
   return (
