@@ -1,4 +1,4 @@
-import { buildBrief, buildWeekBrief, planBriefNotifications, shortenBrief, type BriefInput } from '../brief';
+import { buildBrief, buildWeekBrief, planBriefNotifications, shortenBrief, type Brief, type BriefInput } from '../brief';
 import type { BriefTask } from '../tasks';
 
 const d = (h: number, m = 0) => new Date(2026, 11, 23, h, m);
@@ -337,12 +337,12 @@ describe('the short brief on Today', () => {
   const lines = (n: number, name: string) => Array.from({ length: n }, (_, i) => `${name} ${i + 1}`);
 
   test('a brief with few lines stays whole', () => {
-    const brief = { headline: '', sections: [{ heading: 'Your work', lines: lines(2, 'shift') }, { heading: 'Shopping', lines: lines(1, 'item') }] };
+    const brief: Brief = { headline: '', sections: [{ heading: 'Your work', lines: lines(2, 'shift') }, { heading: 'Shopping', lines: lines(1, 'item') }] };
     expect(shortenBrief(brief)).toEqual({ sections: brief.sections, hidden: 0 });
   });
 
   test('tasks and helping come first, and the rest is counted', () => {
-    const brief = {
+    const brief: Brief = {
       headline: '',
       sections: [
         { heading: 'Your work', lines: lines(2, 'shift') },
@@ -360,12 +360,12 @@ describe('the short brief on Today', () => {
   });
 
   test('with no tasks, helping or birthdays it starts with the day itself', () => {
-    const brief = { headline: '', sections: [{ heading: 'Your work', lines: lines(6, 'shift') }] };
+    const brief: Brief = { headline: '', sections: [{ heading: 'Your work', lines: lines(6, 'shift') }] };
     expect(shortenBrief(brief)).toEqual({ sections: [{ heading: 'Your work', lines: lines(4, 'shift') }], hidden: 2 });
   });
 
   test('a week full of shifts still shows the family’s plans', () => {
-    const brief = {
+    const brief: Brief = {
       headline: '',
       sections: [
         { heading: 'Your work', lines: lines(6, 'shift') },
@@ -383,7 +383,7 @@ describe('the short brief on Today', () => {
   });
 
   test('a week with tasks keeps the family’s plans too', () => {
-    const brief = {
+    const brief: Brief = {
       headline: '',
       sections: [
         { heading: 'Your work', lines: lines(5, 'shift') },

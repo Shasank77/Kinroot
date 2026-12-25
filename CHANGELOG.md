@@ -73,6 +73,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- Work shows hours and pay for work that's done in large figures, with what's still planned in small text under them, so planned pay no longer looks earned. Work you've ticked as worked counts straight away, on Work and in the brief (25 Dec 2026).
+- On Today, days with nothing planned in Week have an "Add event" link, and workouts and phone calendar events carry a lock because only you see them. The brief has a small icon beside each heading (25 Dec 2026).
+- Free time for a workout points out one suggested slot, the soonest one that doesn't leave the kids without an adult (25 Dec 2026).
 - The brief's "Income so far" also says how much more is planned from shifts still to come this pay period, so a shift you just added shows up. The two add up to the total on Work (25 Dec 2026).
 - What you can see and do shows each area's level as a badge with its own icon, so Edit and View are easy to tell apart (25 Dec 2026).
 - Small text is a little larger everywhere, and lighter in dark mode, so descriptions are easier to read (25 Dec 2026).

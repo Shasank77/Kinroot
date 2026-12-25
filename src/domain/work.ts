@@ -178,6 +178,19 @@ export function summariseHours(entries: WorkEntry[], from: Date, to: Date): Hour
   return { totalHours, entries: count, byJob: [...byJob.values()].sort((a, b) => b.hours - a.hours) };
 }
 
+/** Work counts once it's over, or once the person has ticked it as worked, and not from the moment it starts. */
+export function isWorked(entry: Pick<WorkEntry, 'status' | 'endsAt'>, now: Date): boolean {
+  return entry.status === 'done' || new Date(entry.endsAt) <= now;
+}
+
+/** Hours for entries that start within [from, to), split into work that's done and work still to come. */
+export function splitHours(entries: WorkEntry[], from: Date, to: Date, now: Date): { soFar: number; planned: number } {
+  return {
+    soFar: summariseHours(entries.filter((e) => isWorked(e, now)), from, to).totalHours,
+    planned: summariseHours(entries.filter((e) => !isWorked(e, now)), from, to).totalHours,
+  };
+}
+
 /** Entries that "copy last week" moves on. Regular shifts are there already, and days off were for that week. */
 export function copyableEntries(entries: WorkEntry[]): WorkEntry[] {
   return workedOnly(entries).filter((e) => !e.regularShiftId);

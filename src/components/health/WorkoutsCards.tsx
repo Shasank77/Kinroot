@@ -13,6 +13,7 @@ import {
   workoutMinutes,
   type HealthSettings,
   type Workout,
+  type WorkoutGap,
 } from '@/domain/health';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { joinNames } from '@/domain/tasks';
@@ -43,6 +44,10 @@ export function GapsCard({ now, settings }: { now: Date; settings: HealthSetting
       ? findWorkoutGaps(now, from, DAYS, { busy, sleep, workouts: workouts.data, energyToday: energy }).slice(0, SHOWN)
       : undefined;
 
+  const awayDuring = (gap: WorkoutGap) => (me ? adultsAwayDuring(gap, timeline.items ?? [], members, me.id) : null);
+  // The soonest one that doesn't leave the kids without an adult, or else the soonest.
+  const best = gaps?.find((gap) => !awayDuring(gap)) ?? gaps?.[0];
+
   return (
     <Card style={{ gap: theme.spacing.md }}>
       <View>
@@ -59,11 +64,22 @@ export function GapsCard({ now, settings }: { now: Date; settings: HealthSetting
         <AppText muted>No free gaps on days without a workout this week.</AppText>
       ) : (
         gaps.map((gap) => {
-          const away = adultsAwayDuring(gap, timeline.items ?? [], members, me.id);
+          const away = awayDuring(gap);
+          const suggested = gap === best;
           const when = `${formatDayLabel(gap.start, now)}, ${formatClock(gap.start)}`;
           return (
-            <View key={gap.start.getTime()} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+            <View
+              key={gap.start.getTime()}
+              style={[
+                { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+                suggested ? { borderWidth: 1, borderColor: theme.colours.primary, borderRadius: theme.radii.md, padding: theme.spacing.md } : null,
+              ]}>
               <View style={{ flex: 1 }}>
+                {suggested ? (
+                  <AppText variant="caption" colour={theme.colours.primary}>
+                    Suggested
+                  </AppText>
+                ) : null}
                 <AppText>{when}</AppText>
                 <AppText variant="caption" muted>
                   {gap.minutes} min · {gap.title}
@@ -77,7 +93,7 @@ export function GapsCard({ now, settings }: { now: Date; settings: HealthSetting
               <Button
                 label="Add"
                 accessibilityLabel={`Add a ${gap.minutes} minute workout, ${when}`}
-                variant="secondary"
+                variant={suggested ? 'primary' : 'secondary'}
                 disabled={save.isPending}
                 onPress={() =>
                   save.mutate({

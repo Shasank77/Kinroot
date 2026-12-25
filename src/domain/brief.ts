@@ -41,20 +41,28 @@ export interface BriefInput {
 }
 
 export interface BriefSection {
-  heading: string;
+  heading: BriefHeading;
   lines: string[];
 }
 
 const HEADINGS = {
+  work: 'Your work',
   tasks: 'Your tasks',
+  calendar: 'Your calendar',
+  workouts: 'Your workouts',
+  plans: 'Your plans',
   helping: 'You are helping with',
   birthdays: 'Birthdays',
   birthdaysToday: 'Birthdays today',
   birthdaysSoon: 'Birthdays and events this week',
+  income: 'Income so far',
+  shopping: 'Shopping',
 } as const;
 
+export type BriefHeading = (typeof HEADINGS)[keyof typeof HEADINGS];
+
 /** What needs doing first; the rest of the day is on the timeline under the brief. */
-const SHORT_ORDER: string[] = [HEADINGS.tasks, HEADINGS.helping, HEADINGS.birthdays, HEADINGS.birthdaysToday, HEADINGS.birthdaysSoon];
+const SHORT_ORDER: BriefHeading[] = [HEADINGS.tasks, HEADINGS.helping, HEADINGS.birthdays, HEADINGS.birthdaysToday, HEADINGS.birthdaysSoon];
 
 /**
  * The brief cut down to a few lines: tasks, then who to help, then
@@ -213,12 +221,12 @@ function extraSections(input: Pick<BriefInput, 'tier' | 'incomeThisPeriod' | 'in
     const money = (amount: number) => `${input.incomeSymbol ?? 'A$'}${amount.toFixed(0)}`;
     const planned = Math.round(input.incomePlanned ?? 0) > 0 ? ` (${money(input.incomePlanned!)} more planned)` : '';
     sections.push({
-      heading: 'Income so far',
+      heading: HEADINGS.income,
       lines: [`About ${money(input.incomeThisPeriod)}${planned} this pay period, before tax.`],
     });
   }
   if (input.shoppingToBuy > 0) {
-    sections.push({ heading: 'Shopping', lines: [`${plural(input.shoppingToBuy, 'item')} on the list.`] });
+    sections.push({ heading: HEADINGS.shopping, lines: [`${plural(input.shoppingToBuy, 'item')} on the list.`] });
   }
   return sections;
 }
@@ -229,11 +237,11 @@ export function buildBrief(input: BriefInput): Brief {
   const { work, tasks, phone, workouts, plans, helping, birthdays } = dayEntries(input);
   const sections: BriefSection[] = [];
 
-  if (work.length) sections.push({ heading: 'Your work', lines: work.map(dayLine) });
+  if (work.length) sections.push({ heading: HEADINGS.work, lines: work.map(dayLine) });
   if (tasks.length) sections.push({ heading: HEADINGS.tasks, lines: tasks.map(dayLine) });
-  if (phone.length) sections.push({ heading: 'Your calendar', lines: phone.map(dayLine) });
-  if (workouts.length) sections.push({ heading: 'Your workouts', lines: workouts.map(dayLine) });
-  if (plans.length) sections.push({ heading: 'Your plans', lines: plans.map(dayLine) });
+  if (phone.length) sections.push({ heading: HEADINGS.calendar, lines: phone.map(dayLine) });
+  if (workouts.length) sections.push({ heading: HEADINGS.workouts, lines: workouts.map(dayLine) });
+  if (plans.length) sections.push({ heading: HEADINGS.plans, lines: plans.map(dayLine) });
   if (helping.length) sections.push({ heading: HEADINGS.helping, lines: helping.map(dayLine) });
 
   const soon = full && onTheDay ? input.upcoming.filter((u) => u.daysAway > 0 && u.daysAway <= 7) : [];
@@ -315,11 +323,11 @@ export function buildWeekBrief(days: { date: Date; input: BriefInput }[]): Brief
   const birthdays = collect('birthdays');
 
   const sections: BriefSection[] = [
-    { heading: 'Your work', lines: work.lines },
+    { heading: HEADINGS.work, lines: work.lines },
     { heading: HEADINGS.tasks, lines: tasks.lines },
-    { heading: 'Your calendar', lines: phone.lines },
-    { heading: 'Your workouts', lines: workouts.lines },
-    { heading: 'Your plans', lines: plans.lines },
+    { heading: HEADINGS.calendar, lines: phone.lines },
+    { heading: HEADINGS.workouts, lines: workouts.lines },
+    { heading: HEADINGS.plans, lines: plans.lines },
     { heading: HEADINGS.helping, lines: helping.lines },
     { heading: HEADINGS.birthdays, lines: birthdays.lines },
     ...days.flatMap((d) => extraSections(d.input)),

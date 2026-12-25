@@ -9,7 +9,7 @@ import { TaxEstimate } from '@/components/work/TaxEstimateCard';
 import { TimeOffCard } from '@/components/work/TimeOffCard';
 import { errorText, useAddWork, useAllJobs, useIncome, useJobs, useMoney, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
-import { isPaidLeave, totalIncome } from '@/domain/pay';
+import { isPaidLeave, periodIncome } from '@/domain/pay';
 import { canAddJob, planIncludes } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { taxCountryOf } from '@/domain/tax';
@@ -22,14 +22,16 @@ import {
   entryHours,
   formatHours,
   isAppWork,
+  isWorked,
   JOB_CHOICE_LABELS,
   jobChoice,
   payPeriodFor,
   payTypeLabel,
+  splitHours,
   summariseHours,
 } from '@/domain/work';
 import { formatMoney } from '@/domain/workInput';
-import { useToday } from '@/lib/useNow';
+import { useNow, useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 /** Monday of the week that holds the day. */
@@ -45,6 +47,8 @@ export default function WorkScreen() {
   const jobs = useJobs();
   const allJobs = useAllJobs().data ?? jobs.data ?? [];
   const today = useToday();
+  // So a shift moves from planned to done while the page is open.
+  const now = useNow();
   // Null follows this week, so the page moves on when a new week starts.
   const [pickedWeek, setPickedWeek] = useState<Date | null>(null);
   const week = pickedWeek ?? weekStart(today);
@@ -83,11 +87,13 @@ export default function WorkScreen() {
   );
   // Archived jobs take no new work, so they aren't copied.
   const lastWeek = copyableEntries(entries).filter((e) => active.has(e.jobId) && new Date(e.startsAt) >= addDays(week, -7) && new Date(e.startsAt) < week);
-  const todaySummary = summariseHours(entries, today, addDays(today, 1));
-  const weekSummary = summariseHours(entries, week, weekEnd);
+  const todayHours = splitHours(entries, today, addDays(today, 1), now);
+  const weekHours = splitHours(entries, week, weekEnd, now);
   const jobCount = jobs.data?.length ?? 0;
   const isThisWeek = week.getTime() === weekStart(today).getTime();
-  const weekPay = totalIncome(pays ?? [], entries, week, weekEnd).total;
+  const todayPay = periodIncome(pays ?? [], entries, { start: today, end: addDays(today, 1) }, now);
+  const weekPay = periodIncome(pays ?? [], entries, { start: week, end: weekEnd }, now);
+  const money = (amount: number) => formatMoney(amount, currency);
 
   return (
     <Screen title="Work" subtitle="Jobs, clients, hours and income">
@@ -96,12 +102,12 @@ export default function WorkScreen() {
       <Card>
         <CardTitle>Hours</CardTitle>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
-          <Stat label="Today" value={formatHours(todaySummary.totalHours)} />
-          <Stat label={week.getTime() === weekStart(today).getTime() ? 'This week' : 'That week'} value={formatHours(weekSummary.totalHours)} />
+          <Stat label="Today" amount={todayHours} format={formatHours} />
+          <Stat label={isThisWeek ? 'This week' : 'That week'} amount={weekHours} format={formatHours} />
         </View>
         {periods.map(({ job, period }) => (
           <AppText key={job.id} variant="caption" muted>
-            {job.name}: {formatHours(summariseHours(entries.filter((e) => e.jobId === job.id), period.start, period.end).totalHours)} this
+            {job.name}: {soFarText(splitHours(entries.filter((e) => e.jobId === job.id), period.start, period.end, now), formatHours)} this
             pay period ({formatDayLabel(period.start)} to {formatDayLabel(addDays(period.end, -1))})
           </AppText>
         ))}
@@ -130,7 +136,7 @@ export default function WorkScreen() {
           const estimate = payById.get(entry.id);
           // Earnings that differ each time are asked for, not shown as $0.
           const noEarnings = !!job && earningsVary(job) && entry.fixedAmount === null;
-          const askEarnings = noEarnings && !entry.off && (entry.status === 'done' || new Date(entry.endsAt) < new Date());
+          const askEarnings = noEarnings && !entry.off && isWorked(entry, now);
           const paidLeave = !!job && isPaidLeave(entry, job);
           const amount = noEarnings || (entry.off && !paidLeave) ? null : estimate !== undefined ? formatMoney(estimate, currency) : entry.fixedAmount !== null ? formatMoney(entry.fixedAmount, currency) : null;
           return (
@@ -153,6 +159,7 @@ export default function WorkScreen() {
                 {amount ? <AppText variant="caption" muted>{amount}</AppText> : null}
                 {askEarnings ? <AppText variant="caption" colour={theme.colours.primary}>Add earnings</AppText> : null}
                 {entry.status === 'done' ? <AppText variant="caption" colour={theme.colours.success}>Worked</AppText> : null}
+                {!entry.off && !isWorked(entry, now) ? <AppText variant="caption" muted>Planned</AppText> : null}
               </View>
             </Pressable>
           );
@@ -221,19 +228,19 @@ export default function WorkScreen() {
           <AppText muted>Working it out…</AppText>
         ) : (
           <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
-              <Stat label="Gross today" value={formatMoney(totalIncome(pays, entries, today, addDays(today, 1)).total, currency)} />
-              <Stat label={isThisWeek ? 'Gross this week' : 'Gross that week'} value={formatMoney(weekPay, currency)} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.lg, rowGap: theme.spacing.sm }}>
+              <Stat label="Gross today" amount={todayPay} format={money} />
+              <Stat label={isThisWeek ? 'Gross this week' : 'Gross that week'} amount={weekPay} format={money} />
             </View>
             {periods.map(({ job, period }) => (
               <AppText key={job.id} variant="caption" muted>
-                {job.name}: {formatMoney(totalIncome(pays.filter((p) => p.jobId === job.id), entries, period.start, period.end).total, currency)} this pay period
+                {job.name}: {soFarText(periodIncome(pays.filter((p) => p.jobId === job.id), entries, period, now), money)} this pay period
               </AppText>
             ))}
             <AppText variant="caption" muted>
-              Gross income, before tax, from your rates and the hours logged. Check your payslip for what you are actually paid.
+              Gross income, before tax, from your rates and the hours logged. Planned work counts once it’s over. Check your payslip for what you are actually paid.
             </AppText>
-            <TaxEstimate weekEnd={addDays(weekStart(today), 7)} weekPay={isThisWeek ? weekPay : 0} />
+            <TaxEstimate weekEnd={addDays(weekStart(today), 7)} weekPay={isThisWeek ? weekPay.soFar + weekPay.planned : 0} weekHasPlanned={weekPay.planned > 0} />
           </>
         )}
       </Card>
@@ -241,16 +248,31 @@ export default function WorkScreen() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+interface Split {
+  soFar: number;
+  planned: number;
+}
+
+function soFarText({ soFar, planned }: Split, format: (n: number) => string): string {
+  return planned > 0 ? `${format(soFar)} so far, ${format(planned)} more planned` : format(soFar);
+}
+
+/** What's done in large figures, and what's still planned in small grey text under it. */
+function Stat({ label, amount, format }: { label: string; amount: Split; format: (n: number) => string }) {
   const theme = useTheme();
   return (
     <View>
       <AppText variant="display" colour={theme.colours.primary}>
-        {value}
+        {format(amount.soFar)}
       </AppText>
       <AppText variant="caption" muted>
         {label}
       </AppText>
+      {amount.planned > 0 ? (
+        <AppText variant="caption" muted>
+          {`${format(amount.planned)} more planned`}
+        </AppText>
+      ) : null}
     </View>
   );
 }
