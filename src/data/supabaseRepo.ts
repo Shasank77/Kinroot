@@ -428,6 +428,9 @@ export function friendly(error: PostgrestError | { message: string; code?: strin
   return new FriendlyError('Something went wrong. Check your connection and try again.');
 }
 
+/** True when an address holds something that can't be an id, so there is nothing to find. */
+const isBadId = (error: { code?: string }) => error.code === '22P02';
+
 const DELETED = 'Someone deleted this, so it can’t be changed any more.';
 
 // Error codes that Kinroot's own database checks raise, each with a message written for the person using the app.
@@ -680,7 +683,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
 
     async getEvent(id) {
       const { data, error } = await client.from('events').select(EVENT_COLUMNS).eq('id', id).maybeSingle();
-      if (error) throw friendly(error);
+      if (error && !isBadId(error)) throw friendly(error);
       return data ? toEvent(data as EventRow) : null;
     },
 
@@ -1162,7 +1165,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
 
     async getWorkout(id) {
       const { data, error } = await client.from('workouts').select(WORKOUT_COLUMNS).eq('id', id).maybeSingle();
-      if (error) throw friendly(error);
+      if (error && !isBadId(error)) throw friendly(error);
       return data ? toWorkout(data as WorkoutRow) : null;
     },
 

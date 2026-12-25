@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { WorkForm } from '@/components/work/WorkForm';
+import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useAllJobs, useDeleteWork, useJobs, useUpdateWork, useWorkAnyway, useWorkEntries } from '@/data/hooks';
 import { parseDate } from '@/domain/eventInput';
@@ -25,11 +26,7 @@ export default function EditWorkScreen() {
   const entry = entries.data?.find((e) => e.id === id);
 
   if (!entry || !jobs.data || !allJobs.data) {
-    return (
-      <Screen>
-        <AppText muted>{entries.isLoading || jobs.isLoading || allJobs.isLoading ? 'Loading…' : 'This work entry no longer exists.'}</AppText>
-      </Screen>
-    );
+    return <MissingItem needs={[entries, jobs, allJobs]} gone="This work entry no longer exists." />;
   }
 
   const job = allJobs.data.find((j) => j.id === entry.jobId);

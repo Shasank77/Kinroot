@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { JobForm } from '@/components/work/JobForm';
+import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useArchiveJob, useJobs, useMoney, useRateRules, useSaveJob } from '@/data/hooks';
 import { jobDraftToInput, jobToDraft, ratesToRules, rulesToRates } from '@/domain/workInput';
@@ -19,11 +20,7 @@ export default function EditJobScreen() {
   const rates = useRateRules(id ? [id] : []);
 
   if (!job || !rates.data || !settings) {
-    return (
-      <Screen>
-        <AppText muted>{jobs.isLoading || rates.isLoading || !settings ? 'Loading…' : 'This job is no longer in your list.'}</AppText>
-      </Screen>
-    );
+    return <MissingItem needs={[jobs, rates]} waiting={!settings} gone="This job is no longer in your list." />;
   }
 
   return (

@@ -13,7 +13,7 @@ import { isPaidLeave, periodIncome } from '@/domain/pay';
 import { canAddJob, planIncludes } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { taxCountryOf } from '@/domain/tax';
-import { formatClock, formatDayLabel } from '@/domain/timeline';
+import { formatClock, formatDay, formatDayLabel } from '@/domain/timeline';
 import {
   copyableEntries,
   copyEntriesForward,
@@ -108,7 +108,7 @@ export default function WorkScreen() {
         {periods.map(({ job, period }) => (
           <AppText key={job.id} variant="caption" muted>
             {job.name}: {soFarText(splitHours(entries.filter((e) => e.jobId === job.id), period.start, period.end, now), formatHours)} this
-            pay period ({formatDayLabel(period.start)} to {formatDayLabel(addDays(period.end, -1))})
+            pay period ({formatDay(period.start)} to {formatDay(addDays(period.end, -1))})
           </AppText>
         ))}
       </Card>
@@ -118,7 +118,7 @@ export default function WorkScreen() {
           <AppText colour={theme.colours.primary}>‹ Earlier</AppText>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setPickedWeek(null)}>
-          <CardTitle>Week of {formatDayLabel(week)}</CardTitle>
+          <CardTitle>Week of {formatDay(week)}</CardTitle>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Later week" onPress={() => goToWeek(addDays(week, 7))} style={{ minHeight: 44, justifyContent: 'center' }}>
           <AppText colour={theme.colours.primary}>Later ›</AppText>

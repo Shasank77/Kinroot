@@ -7,7 +7,7 @@ import { parseDate, toDateText } from './eventInput';
 import { describeDays } from './family';
 import { addDays, startOfDay } from './recurrence';
 import { formatTime, parseTime } from './time';
-import { formatDayLabel } from './timeline';
+import { formatDayInSentence } from './timeline';
 import { usualEntryKind, type Job, type WorkEntryInput, type WorkEntryKind } from './work';
 
 /** What happens to a regular shift on a public holiday. The last two are days off. */
@@ -78,8 +78,8 @@ export function regularShiftNotes(shift: RegularShift, today: Date): string | nu
   const ends = shift.endsOn ? parseDate(shift.endsOn) : null;
   const notes = [
     shift.everyWeeks > 1 ? `Every ${shift.everyWeeks} weeks` : null,
-    starts && starts > today ? `from ${formatDayLabel(starts, today)}` : null,
-    ends ? (ends < today ? 'finished' : `until ${formatDayLabel(ends, today)}`) : null,
+    starts && starts > today ? `from ${formatDayInSentence(starts, today)}` : null,
+    ends ? (ends < today ? 'finished' : `until ${formatDayInSentence(ends, today)}`) : null,
   ].filter(Boolean);
   const text = notes.join(' · ');
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;

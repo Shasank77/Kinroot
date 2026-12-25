@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
+import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { RegularShiftForm } from '@/components/work/RegularShiftForm';
 import { errorText, useAllJobs, useDeleteRegularShift, useJobs, useRegularShifts, useSaveRegularShift } from '@/data/hooks';
@@ -12,18 +13,14 @@ export default function EditRegularShiftScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const shifts = useRegularShifts();
-  const jobs = useJobs().data;
-  const allJobs = useAllJobs().data;
+  const jobs = useJobs();
+  const allJobs = useAllJobs();
   const save = useSaveRegularShift();
   const remove = useDeleteRegularShift();
   const shift = shifts.data?.find((s) => s.id === id);
 
-  if (!shift || !jobs || !allJobs) {
-    return (
-      <Screen>
-        <AppText muted>{shifts.isLoading || !jobs || !allJobs ? 'Loading…' : 'These regular shifts no longer exist.'}</AppText>
-      </Screen>
-    );
+  if (!shift || !jobs.data || !allJobs.data) {
+    return <MissingItem needs={[shifts, jobs, allJobs]} gone="These regular shifts no longer exist." />;
   }
 
   return (
@@ -32,13 +29,13 @@ export default function EditRegularShiftScreen() {
         editing
         initial={regularShiftToDraft(shift)}
         // Its own job stays a choice after it's archived.
-        jobs={allJobs.filter((j) => j.id === shift.jobId || jobs.some((active) => active.id === j.id))}
+        jobs={allJobs.data.filter((j) => j.id === shift.jobId || jobs.data.some((active) => active.id === j.id))}
         submitLabel="Save"
         busy={save.isPending}
         serverError={errorText(save.error)}
         onSubmit={(draft) =>
           save.mutate(
-            { id: shift.id, input: draftToRegularShift(draft, allJobs.find((j) => j.id === draft.jobId)) },
+            { id: shift.id, input: draftToRegularShift(draft, allJobs.data?.find((j) => j.id === draft.jobId)) },
             { onSuccess: () => finishForm('Regular shifts saved') },
           )
         }

@@ -4,7 +4,7 @@ import { parseDate, toDateText } from './eventInput';
 import type { MemberKind } from './members';
 import type { ReminderSetting } from './reminders';
 import { formatTime, parseTime } from './time';
-import { formatDayLabel } from './timeline';
+import { formatDayInSentence } from './timeline';
 
 export interface FamilyTask {
   id: string;
@@ -103,7 +103,7 @@ export function isOverdue(task: FamilyTask, now: Date): boolean {
 export function describeDue(task: FamilyTask, now: Date): string {
   const day = task.dueOn ? parseDate(task.dueOn) : null;
   if (!day) return 'Any time';
-  const label = formatDayLabel(day, now).replace(/^(Today|Tomorrow|Yesterday)$/, (word) => word.toLowerCase());
+  const label = formatDayInSentence(day, now);
   return `${isOverdue(task, now) ? 'Was due' : 'Due'} ${label}${task.dueTime ? ` at ${formatTime(task.dueTime)}` : ''}`;
 }
 

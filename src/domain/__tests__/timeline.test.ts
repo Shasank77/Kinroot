@@ -1,4 +1,4 @@
-import { buildTimeline, filterByMember, formatClock, eventStart, formatDayLabel, formatDayRange, formatLongDate, groupByDay, timeOnDay, type CalendarEvent } from '../timeline';
+import { buildTimeline, filterByMember, formatClock, eventStart, formatDay, formatDayInSentence, formatDayLabel, formatDayRange, formatLongDate, groupByDay, timeOnDay, type CalendarEvent } from '../timeline';
 
 const d = (y: number, m: number, day: number, h = 0, min = 0) => new Date(y, m - 1, day, h, min);
 const iso = (date: Date) => date.toISOString();
@@ -166,5 +166,14 @@ describe('timeOnDay', () => {
       detail: 'until 10:00 am',
     });
     expect(timeOnDay({ start: d(2026, 12, 31, 20), end: d(2027, 1, 1), allDay: false }, d(2026, 12, 31)).detail).toBe('until 12:00 am');
+  });
+});
+
+describe('day names', () => {
+  it('keeps plain dates for weeks and pay periods, and small letters inside a sentence', () => {
+    const today = new Date(2026, 11, 26);
+    expect(formatDay(today)).toBe('Sat 26 Dec');
+    expect(formatDayInSentence(new Date(2026, 11, 27), today)).toBe('tomorrow');
+    expect(formatDayInSentence(new Date(2026, 11, 29), today)).toBe('Tue 29 Dec');
   });
 });
