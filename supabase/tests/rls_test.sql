@@ -1770,6 +1770,40 @@ end $$;
 drop table public.t_days;
 update public.app_settings set free_access_until = now() - interval '1 day';
 
+-- Plans no phone can read are refused, also straight from the API, and an unknown time zone doesn't stop shifts.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+do $$
+declare
+  hid uuid := (select id from public.households limit 1);
+  before text;
+  bad text;
+begin
+  foreach bad in array array['FREQ=MONTHLY;INTERVAL=99999999', 'FREQ=DAILY;INTERVAL=1E999', 'FREQ=DAILY;INTERVAL=0', 'nonsense'] loop
+    begin
+      insert into public.events (household_id, title, starts_at, repeat_rule) values (hid, 'Bad', now(), bad);
+      raise exception 'expected the repeat % to be refused', bad;
+    exception when check_violation then null;
+    end;
+  end loop;
+  begin
+    insert into public.events (household_id, title, starts_at) values (hid, 'Bad', 'infinity');
+    raise exception 'expected an endless date to be refused';
+  exception when check_violation then null;
+  end;
+  insert into public.events (household_id, title, starts_at, repeat_rule)
+  values (hid, 'Fine', now(), 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH;UNTIL=20270630;COUNT=9');
+  select time_zone into before from public.households where id = hid;
+  update public.households set time_zone = 'Nope/Nowhere' where id = hid;
+  assert (select time_zone from public.households where id = hid) = before, 'an unknown time zone is ignored';
+  update public.households set time_zone = 'Asia/Kathmandu' where id = hid;
+  assert (select time_zone from public.households where id = hid) = 'Asia/Kathmandu', 'a known one is kept';
+  insert into public.shopping_items (household_id, list_id, name, added_by)
+  select hid, l.id, 'Signed', '99999999-9999-9999-9999-999999999999' from public.shopping_lists l where l.household_id = hid limit 1;
+  assert not exists (select 1 from public.shopping_items where name = 'Signed' and added_by is distinct from private.my_member_id(hid)),
+    'an item carries the name of the person who added it';
+end $$;
+
 -- Every table has row-level security, and signed-out visitors have no rights.
 reset role;
 do $$ begin

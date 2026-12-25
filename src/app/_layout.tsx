@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { PageTitle } from '@/components/PageTitle';
 import { NoticeBar } from '@/components/ui';
 import { RepoProvider } from '@/data/RepoProvider';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -75,10 +76,12 @@ function RootNavigation() {
       }}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       {/* Without a back title, the arrow is named after the page before it, which can be a code name like "(tabs)". */}
-      <Stack screenOptions={{ headerBackTitle: 'Back', headerTitleStyle: { fontFamily: theme.type.title.fontFamily } }}>
+      <Stack
+        screenOptions={{ headerBackTitle: 'Back', headerTitleStyle: { fontFamily: theme.type.title.fontFamily } }}
+        screenLayout={({ children, options }) => <PageTitle title={options.title}>{children}</PageTitle>}>
         {/* Signed out, only the login pages exist, so any link lands on the welcome page. */}
         <Stack.Protected guard={!inside} redirectTo={{ name: '(tabs)' }}>
-          <Stack.Screen name="welcome" options={{ headerShown: false }} />
+          <Stack.Screen name="welcome" options={{ title: 'Welcome', headerShown: false }} />
           <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
           <Stack.Screen name="sign-up" options={{ title: 'Create an account' }} />
           <Stack.Screen name="join" options={{ title: 'Join with an invitation code' }} />
@@ -87,7 +90,7 @@ function RootNavigation() {
         <Stack.Screen name="help" options={{ title: 'Help' }} />
         <Stack.Protected guard={inside} redirectTo={{ name: 'welcome' }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+          <Stack.Screen name="onboarding" options={{ title: 'Set up your household', headerShown: false }} />
           <Stack.Screen name="member/new" options={{ title: 'Add someone', presentation: 'modal' }} />
           <Stack.Screen name="member/[id]" options={{ title: 'Edit' }} />
           <Stack.Screen name="users/index" options={{ title: 'Manage users' }} />

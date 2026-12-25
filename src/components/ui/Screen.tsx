@@ -32,7 +32,7 @@ export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 
   const { value, frame, scrollProps } = useErrorSpots();
   return (
     <SafeAreaView edges={title ? ['top'] : []} style={{ flex: 1, backgroundColor: theme.colours.background }}>
-      <View ref={frame} style={{ flex: 1 }}>
+      <View ref={frame} role="main" style={{ flex: 1 }}>
         <ScrollView
           {...scrollProps}
           keyboardShouldPersistTaps="handled"
