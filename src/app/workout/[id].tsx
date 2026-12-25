@@ -1,7 +1,8 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { WorkoutForm } from '@/components/health/WorkoutForm';
-import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
+import { MissingItem } from '@/components/MissingItem';
+import { Button, Card, ErrorText, Screen } from '@/components/ui';
 import { useDeleteWorkout, useSaveWorkout, useWorkout } from '@/data/health';
 import { errorText } from '@/data/hooks';
 import { draftToWorkout, workoutToDraft } from '@/domain/workoutInput';
@@ -15,11 +16,7 @@ export default function EditWorkoutScreen() {
   const remove = useDeleteWorkout();
 
   if (!workout.data) {
-    return (
-      <Screen>
-        <AppText muted>{workout.error ? errorText(workout.error) : workout.data === null ? 'This workout no longer exists.' : 'Loading…'}</AppText>
-      </Screen>
-    );
+    return <MissingItem needs={[workout]} gone="This workout no longer exists." />;
   }
 
   const value = workout.data;

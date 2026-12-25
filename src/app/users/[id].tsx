@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { LevelBadge } from '@/components/account/LevelBadge';
+import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useSetMemberPermissions, useTransferPrimary } from '@/data/hooks';
 import {
@@ -30,11 +31,7 @@ export default function UserPermissionsScreen() {
   const member = members.data?.find((m) => m.id === id);
 
   if (!member) {
-    return (
-      <Screen>
-        <AppText muted>{members.isLoading || !mine ? 'Loading…' : 'This person is no longer in the household.'}</AppText>
-      </Screen>
-    );
+    return <MissingItem needs={[members]} gone="This person is no longer in the household." />;
   }
 
   const isMe = member.id === mine?.me.id;

@@ -3,6 +3,7 @@ import { can } from '@/domain/access';
 
 import { EventForm } from '@/components/calendar/EventForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
+import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteEvent, useEvent, useMembers, useMyHousehold, useSaveEvent } from '@/data/hooks';
 import { changedParts } from '@/domain/editing';
@@ -24,11 +25,7 @@ export default function EditEventScreen() {
   const remove = useDeleteEvent();
 
   if (!event.data) {
-    return (
-      <Screen>
-        <AppText muted>{event.isLoading ? 'Loading…' : 'This event no longer exists.'}</AppText>
-      </Screen>
-    );
+    return <MissingItem needs={[event]} gone="This event no longer exists." />;
   }
 
   const value = event.data;

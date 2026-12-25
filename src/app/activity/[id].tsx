@@ -3,6 +3,7 @@ import { can } from '@/domain/access';
 
 import { ActivityForm } from '@/components/family/ActivityForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
+import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { errorText, useActivities, useDeleteActivity, useMembers, useMyHousehold, usePeople, useSaveActivity } from '@/data/hooks';
 import { ACTIVITY_PARTS, activityDraftToInput, activityToDraft } from '@/domain/activityInput';
@@ -25,11 +26,7 @@ export default function EditActivityScreen() {
   const activity = activities.data?.find((a) => a.id === id);
 
   if (!activity) {
-    return (
-      <Screen>
-        <AppText muted>{activities.isLoading ? 'Loading…' : 'This activity no longer exists.'}</AppText>
-      </Screen>
-    );
+    return <MissingItem needs={[activities]} gone="This activity no longer exists." />;
   }
 
   const canEdit = can(me, 'schedules', 'edit');

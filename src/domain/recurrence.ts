@@ -16,6 +16,9 @@ export interface RepeatRule {
   count?: number;
 }
 
+/** Longest gap between repeats. Anything above it isn't a rule Kinroot wrote. */
+const MAX_INTERVAL = 999;
+
 const DAY_CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 
 export function parseRule(text: string | null | undefined): RepeatRule | null {
@@ -30,7 +33,8 @@ export function parseRule(text: string | null | undefined): RepeatRule | null {
   );
   const freq = parts.FREQ as Frequency;
   if (!['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(freq)) return null;
-  const rule: RepeatRule = { freq, interval: Math.max(1, Number(parts.INTERVAL) || 1) };
+  const interval = Math.floor(Number(parts.INTERVAL));
+  const rule: RepeatRule = { freq, interval: interval >= 1 && interval <= MAX_INTERVAL ? interval : 1 };
   if (parts.BYDAY) {
     const days = parts.BYDAY.split(',').map((d: string) => DAY_CODES.indexOf(d.slice(-2))).filter((d: number) => d >= 0);
     if (days.length) rule.byDay = [...new Set<number>(days)].sort((a, b) => a - b);
@@ -71,6 +75,8 @@ const MAX_OCCURRENCES = 1000;
  * event happens once. An occurrence counts if it overlaps the window.
  */
 export function occurrences(start: Date, durationMs: number, rule: RepeatRule | null, from: Date, to: Date): Date[] {
+  // An unreadable date would never reach the end of the window.
+  if (Number.isNaN(start.getTime()) || Number.isNaN(durationMs)) return [];
   const overlaps = (s: Date) => s.getTime() < to.getTime() && s.getTime() + Math.max(durationMs, 1) > from.getTime();
   if (!rule) return overlaps(start) ? [start] : [];
 

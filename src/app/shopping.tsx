@@ -1,6 +1,7 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, View, type TextInput } from 'react-native';
 
+import { LoadState } from '@/components/LoadState';
 import { AppText, Button, Card, ErrorText, Screen, TextField } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useShoppingActions, useShoppingList } from '@/data/hooks';
 import { can } from '@/domain/access';
@@ -9,7 +10,8 @@ import { useTheme } from '@/theme';
 
 export default function ShoppingScreen() {
   const theme = useTheme();
-  const { list, items, isLoading, error } = useShoppingList();
+  const shopping = useShoppingList();
+  const { list, data: items } = shopping;
   const actions = useShoppingActions(list?.id);
   const members = new Map((useMembers().data ?? []).map((m) => [m.id, m]));
   const me = useMyHousehold().data?.me;
@@ -140,18 +142,16 @@ export default function ShoppingScreen() {
           ) : (
             <Button label="Add" disabled={!parsed || !list} onPress={submit} />
           )}
-          {actions.add.error || actions.setQuantity.error || actions.toggle.error || error ? (
+          {actions.add.error || actions.setQuantity.error || actions.toggle.error ? (
             <ErrorText>
-              {errorText(actions.add.error ?? actions.setQuantity.error ?? actions.toggle.error ?? error)}
+              {errorText(actions.add.error ?? actions.setQuantity.error ?? actions.toggle.error)}
             </ErrorText>
           ) : null}
         </Card>
-      ) : error ? (
-        <ErrorText variant="body">{errorText(error)}</ErrorText>
       ) : null}
 
-      {isLoading ? <AppText muted>Loading…</AppText> : null}
-      {!isLoading && grouped.toBuy.length === 0 ? <AppText muted>{canEdit ? 'Nothing to buy. Add items above.' : 'Nothing to buy.'}</AppText> : null}
+      <LoadState of={[shopping]} />
+      {items && grouped.toBuy.length === 0 ? <AppText muted>{canEdit ? 'Nothing to buy. Add items above.' : 'Nothing to buy.'}</AppText> : null}
       {grouped.toBuy.map((group) => (
         <Card key={group.aisle}>
           <AppText variant="caption" muted>

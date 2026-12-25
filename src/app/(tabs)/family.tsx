@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { RoutineCard } from '@/components/family/RoutineCard';
 import { TasksCard } from '@/components/family/TasksCard';
+import { LoadState } from '@/components/LoadState';
 import { AppText, Avatar, AvatarStack, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import {
   errorText,
@@ -41,14 +42,15 @@ export default function FamilyScreen() {
   const todays = routinesForDay(routines.data ?? [], today);
   const others = (routines.data ?? []).filter((r) => !todays.includes(r));
   const shopping = useShoppingList();
-  const toBuy = (shopping.items ?? []).filter((i) => !i.checkedAt);
-  const soon = useUpcoming();
+  const toBuy = (shopping.data ?? []).filter((i) => !i.checkedAt);
+  const upcoming = useUpcoming();
+  const soon = upcoming.data;
 
   return (
     <Screen title="Family" subtitle={mine ? mine.household.name : 'Schedules, routines, events and shopping'}>
       <Card>
         <CardTitle>Household</CardTitle>
-        {members.isLoading ? <AppText muted>Loading…</AppText> : null}
+        <LoadState of={[members]} />
         {members.data?.map((member) => (
           <Pressable
             key={member.id}
@@ -77,8 +79,8 @@ export default function FamilyScreen() {
       {can(me, 'routines', 'own') ? (
         <>
           <AppText variant="title">Today’s routines</AppText>
-          {routines.isLoading ? <AppText muted>Loading…</AppText> : null}
-          {!routines.isLoading && todays.length === 0 ? <AppText muted>No routines today.</AppText> : null}
+          <LoadState of={[routines]} />
+          {routines.data && todays.length === 0 ? <AppText muted>No routines today.</AppText> : null}
           {toggle.error ? <ErrorText variant="body">{errorText(toggle.error)}</ErrorText> : null}
           {todays.map((routine) => (
             <RoutineCard
@@ -105,8 +107,8 @@ export default function FamilyScreen() {
       {can(me, 'schedules', 'own') ? (
         <Card>
           <CardTitle>Activities</CardTitle>
-          {activities.isLoading ? <AppText muted>Loading…</AppText> : null}
-          {!activities.isLoading && (activities.data ?? []).length === 0 ? (
+          <LoadState of={[activities]} />
+          {activities.data?.length === 0 ? (
             <AppText muted>
               {can(me, 'schedules', 'edit')
                 ? 'Add activities like swimming, sport or school pick-ups, and who helps with each.'
@@ -146,19 +148,20 @@ export default function FamilyScreen() {
         <Pressable accessibilityRole="button" accessibilityHint="Opens the shopping list" onPress={() => router.push('/shopping')}>
           <Card>
             <CardTitle>Shopping list</CardTitle>
-            <AppText muted>
-              {shopping.isLoading
-                ? 'Loading…'
-                : toBuy.length === 0
+            <LoadState of={[shopping]} />
+            {shopping.data ? (
+              <AppText muted>
+                {toBuy.length === 0
                   ? 'Nothing to buy.'
                   : `${toBuy.slice(0, 3).map((i) => i.name).join(', ')}${toBuy.length > 3 ? ` and ${toBuy.length - 3} more` : ''}`}
-            </AppText>
+              </AppText>
+            ) : null}
           </Card>
         </Pressable>
       ) : null}
       <Card>
         <CardTitle>Coming up</CardTitle>
-        {!soon ? <AppText muted>Loading…</AppText> : null}
+        <LoadState of={[upcoming]} />
         {soon && soon.length === 0 ? (
           <AppText muted>No birthdays or yearly events in the next 30 days. Add birthdays on each person’s details.</AppText>
         ) : null}

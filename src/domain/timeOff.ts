@@ -1,7 +1,7 @@
 /** Days off and holidays. Planned shifts on those days aren't worked, and the family sees who is off. */
 import { parseDate, toDateText } from './eventInput';
 import { addDays, startOfDay } from './recurrence';
-import { formatDayLabel, type TimelineItem } from './timeline';
+import { formatDayInSentence, formatDayLabel, type TimelineItem } from './timeline';
 
 export type TimeOffKind = 'day_off' | 'holiday';
 
@@ -62,7 +62,7 @@ export function describeTimeOffDates(off: Pick<FamilyTimeOff, 'startsOn' | 'ends
   const start = parseDate(off.startsOn)!;
   const end = parseDate(off.endsOn)!;
   if (off.startsOn === off.endsOn) return formatDayLabel(start, today);
-  return `${formatDayLabel(start, today)} to ${formatDayLabel(end, today)} (${daysBetween(start, end) + 1} days)`;
+  return `${formatDayLabel(start, today)} to ${formatDayInSentence(end, today)} (${daysBetween(start, end) + 1} days)`;
 }
 
 export interface TimeOffDraft {

@@ -42,14 +42,14 @@ export default function TodayScreen() {
   const days = view === 'day' ? 1 : 7;
   const from = view === 'day' ? anchor : addDays(anchor, -((anchor.getDay() + 6) % 7)); // weeks start on Monday
   const to = addDays(from, days);
-  const brief = useBrief(view, from);
+  const { brief, error: briefError } = useBrief(view, from);
   const timeline = useTimeline(from, to);
   const people = usePeople();
   const names = useMemo(() => new Map((people ?? []).map((p) => [p.id, p.name])), [people]);
   const tasks = useTasks();
   const routines = useRoutines();
   // The rest of the plans still show if tasks or routines can't be loaded.
-  const familyError = tasks.error ?? routines.error;
+  const familyError = tasks.error ?? routines.error ?? (brief ? null : briefError);
   const everything = withFamilyPlans(
     timeline.items ?? [],
     { tasks: tasks.data ?? [], routines: routines.data ?? [], people: people ?? [] },
@@ -91,7 +91,7 @@ export default function TodayScreen() {
         />
       </View>
 
-      {brief || !timeline.error ? (
+      {brief || !briefError ? (
         <BriefCard
           title={isToday ? 'MORNING BRIEF' : view === 'day' ? 'DAY BRIEF' : 'WEEK BRIEF'}
           view={view}

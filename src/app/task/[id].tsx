@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { TaskForm } from '@/components/family/TaskForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
+import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteTask, useMembers, useMyHousehold, useSaveTask, useTasks } from '@/data/hooks';
 import { changedParts } from '@/domain/editing';
@@ -15,19 +16,14 @@ export default function EditTaskScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMyHousehold().data?.me;
-  const members = useMembers().data;
+  const members = useMembers();
   const tasks = useTasks();
   const save = useSaveTask();
   const remove = useDeleteTask();
   const task = tasks.data?.find((t) => t.id === id);
 
-  if (!me || !members || !task) {
-    const waiting = !me || !members || tasks.isLoading;
-    return (
-      <Screen>
-        <AppText muted>{waiting ? 'Loading…' : 'This task no longer exists.'}</AppText>
-      </Screen>
-    );
+  if (!me || !members.data || !task) {
+    return <MissingItem needs={[members, tasks]} gone="This task no longer exists." />;
   }
 
   if (!canEditTask(task, me)) {
@@ -52,7 +48,7 @@ export default function EditTaskScreen() {
   }
 
   // Leaves out anyone who has left the household since.
-  const toDraft = (t: FamilyTask) => taskToDraft({ ...t, memberIds: t.memberIds.filter((m) => members.some((x) => x.id === m)) }, new Date());
+  const toDraft = (t: FamilyTask) => taskToDraft({ ...t, memberIds: t.memberIds.filter((m) => members.data.some((x) => x.id === m)) }, new Date());
   return (
     <Screen>
       <TaskForm
@@ -60,7 +56,7 @@ export default function EditTaskScreen() {
         version={task.updatedAt}
         target={task.doneAt ? undefined : { taskId: task.id }}
         savedReminder={task.reminder}
-        members={members}
+        members={members.data}
         canAssign={canEditTasks(me)}
         submitLabel="Save"
         busy={save.isPending}

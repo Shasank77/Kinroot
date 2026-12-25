@@ -2,7 +2,8 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { RoutineForm } from '@/components/family/RoutineForm';
 import { NoAccess } from '@/components/NoAccess';
-import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
+import { MissingItem } from '@/components/MissingItem';
+import { Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteRoutine, useMembers, useMyHousehold, useRoutines, useSaveRoutine } from '@/data/hooks';
 import { can } from '@/domain/access';
 import { changedParts } from '@/domain/editing';
@@ -23,11 +24,7 @@ export default function EditRoutineScreen() {
   const routine = routines.data?.find((r) => r.id === id);
 
   if (!routine) {
-    return (
-      <Screen>
-        <AppText muted>{routines.isLoading ? 'Loading…' : 'This routine no longer exists.'}</AppText>
-      </Screen>
-    );
+    return <MissingItem needs={[routines]} gone="This routine no longer exists." />;
   }
 
   if (!can(me, 'routines', 'edit')) return <NoAccess title={routine.name} text="You can see this routine on the Family page, but not change it." />;

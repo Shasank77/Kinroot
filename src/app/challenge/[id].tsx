@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { AddMinutesCard } from '@/components/challenges/AddMinutesCard';
 import { ChallengeForm } from '@/components/challenges/ChallengeForm';
 import { ChallengeProgress } from '@/components/challenges/ChallengeProgress';
+import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { useChallenges, useDeleteChallenge, useDeleteChallengeMinutes, useSaveChallenge } from '@/data/challenges';
 import { errorText, useMembers, useMyHousehold } from '@/data/hooks';
@@ -32,11 +33,7 @@ export default function ChallengeScreen() {
   const challenge = challenges.data?.find((c) => c.id === id);
 
   if (!challenge || !me) {
-    return (
-      <Screen>
-        <AppText muted>{challenges.error ? errorText(challenges.error) : challenges.data ? 'This challenge has gone.' : 'Loading…'}</AppText>
-      </Screen>
-    );
+    return <MissingItem needs={[challenges]} gone="This challenge has gone." />;
   }
 
   const canEdit = can(me, 'schedules', 'edit');

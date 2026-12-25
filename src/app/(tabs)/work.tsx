@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { LoadState } from '@/components/LoadState';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen, TierBadge } from '@/components/ui';
 import { NextUpCard } from '@/components/work/NextUpCard';
 import { RegularShiftsCard } from '@/components/work/RegularShiftsCard';
@@ -13,7 +14,7 @@ import { isPaidLeave, periodIncome } from '@/domain/pay';
 import { canAddJob, planIncludes } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { taxCountryOf } from '@/domain/tax';
-import { formatClock, formatDayLabel } from '@/domain/timeline';
+import { formatClock, formatDay, formatDayLabel } from '@/domain/timeline';
 import {
   copyableEntries,
   copyEntriesForward,
@@ -45,7 +46,8 @@ export default function WorkScreen() {
   const me = useMyHousehold().data?.me;
   const plan = useMyPlan().data ?? 'free';
   const jobs = useJobs();
-  const allJobs = useAllJobs().data ?? jobs.data ?? [];
+  const everyJob = useAllJobs();
+  const allJobs = everyJob.data ?? jobs.data ?? [];
   const today = useToday();
   // So a shift moves from planned to done while the page is open.
   const now = useNow();
@@ -62,7 +64,7 @@ export default function WorkScreen() {
   const work = useWorkEntries(loadFrom, loadTo);
   const add = useAddWork();
   const showIncome = planIncludes(plan, 'plus');
-  const pays = useIncome(showIncome ? work.data : undefined, loadFrom, loadTo);
+  const { pays, error: payError } = useIncome(showIncome ? work.data : undefined, loadFrom, loadTo);
   const { country, currency } = useMoney();
   const showTax = taxCountryOf(country) !== null;
   const payById = new Map((pays ?? []).map((p) => [p.entryId, p.amount]));
@@ -101,14 +103,17 @@ export default function WorkScreen() {
 
       <Card>
         <CardTitle>Hours</CardTitle>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
-          <Stat label="Today" amount={todayHours} format={formatHours} />
-          <Stat label={isThisWeek ? 'This week' : 'That week'} amount={weekHours} format={formatHours} />
-        </View>
-        {periods.map(({ job, period }) => (
+        <LoadState of={[work]} />
+        {work.data ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
+            <Stat label="Today" amount={todayHours} format={formatHours} />
+            <Stat label={isThisWeek ? 'This week' : 'That week'} amount={weekHours} format={formatHours} />
+          </View>
+        ) : null}
+        {(work.data ? periods : []).map(({ job, period }) => (
           <AppText key={job.id} variant="caption" muted>
             {job.name}: {soFarText(splitHours(entries.filter((e) => e.jobId === job.id), period.start, period.end, now), formatHours)} this
-            pay period ({formatDayLabel(period.start)} to {formatDayLabel(addDays(period.end, -1))})
+            pay period ({formatDay(period.start)} to {formatDay(addDays(period.end, -1))})
           </AppText>
         ))}
       </Card>
@@ -118,7 +123,7 @@ export default function WorkScreen() {
           <AppText colour={theme.colours.primary}>‹ Earlier</AppText>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setPickedWeek(null)}>
-          <CardTitle>Week of {formatDayLabel(week)}</CardTitle>
+          <CardTitle>Week of {formatDay(week)}</CardTitle>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Later week" onPress={() => goToWeek(addDays(week, 7))} style={{ minHeight: 44, justifyContent: 'center' }}>
           <AppText colour={theme.colours.primary}>Later ›</AppText>
@@ -127,10 +132,9 @@ export default function WorkScreen() {
 
       <Card>
         <CardTitle>Work log</CardTitle>
-        {work.error ? <ErrorText variant="body">{errorText(work.error)}</ErrorText> : null}
-        {work.isLoading ? <AppText muted>Loading…</AppText> : null}
-        {!work.isLoading && thisWeek.length === 0 ? <AppText muted>Nothing logged this week.</AppText> : null}
-        {thisWeek.map((entry) => {
+        <LoadState of={[work, everyJob]} />
+        {work.data && thisWeek.length === 0 ? <AppText muted>Nothing logged this week.</AppText> : null}
+        {(everyJob.data ? thisWeek : []).map((entry) => {
           const job = jobById.get(entry.jobId);
           const start = new Date(entry.startsAt);
           const estimate = payById.get(entry.id);
@@ -188,7 +192,8 @@ export default function WorkScreen() {
 
       <Card>
         <CardTitle>Jobs and clients</CardTitle>
-        {jobCount === 0 && !jobs.isLoading ? <AppText muted>Add a job to start logging work: an employer, a client, rideshare, delivery or freelance work.</AppText> : null}
+        <LoadState of={[jobs]} />
+        {jobs.data?.length === 0 ? <AppText muted>Add a job to start logging work: an employer, a client, rideshare, delivery or freelance work.</AppText> : null}
         {jobs.data?.map((job) => (
           <Pressable
             key={job.id}
@@ -225,7 +230,11 @@ export default function WorkScreen() {
         {!showIncome ? (
           <AppText muted>Plus shows your expected gross income, with weekend, afternoon, night and holiday rates. In Australia and the United States it also shows your estimated taxable income, tax and income after tax.</AppText>
         ) : !pays ? (
-          <AppText muted>Working it out…</AppText>
+          work.error || everyJob.error || payError ? (
+            <ErrorText variant="body">{errorText(work.error ?? everyJob.error ?? payError)}</ErrorText>
+          ) : (
+            <AppText muted>Working it out…</AppText>
+          )
         ) : (
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.lg, rowGap: theme.spacing.sm }}>
