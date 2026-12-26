@@ -130,8 +130,8 @@ export interface HouseholdRepo {
   updateMember(id: string, patch: MemberPatch): Promise<Member>;
   removeMember(id: string): Promise<void>;
   createInvite(householdId: string, kind: 'adult' | 'teen', memberId?: string, options?: InviteOptions): Promise<string>;
-  /** Sending invites is part of the Family plan (or the launch offer). */
-  canInvite(householdId: string): Promise<boolean>;
+  /** Whether the household's plan has room for another adult, and for another teen. */
+  inviteRoom(householdId: string): Promise<{ adults: boolean; teens: boolean }>;
   /** Invites made out to the signed-in person's email address. */
   myInvites(): Promise<EmailInvite[]>;
   /** How someone without a household left their last one: by choice, or removed by someone else. Null if they never had one. */

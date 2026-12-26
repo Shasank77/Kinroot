@@ -78,6 +78,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- Households share for free on every plan: up to 4 adults, and 2 kids or teens on Free. The Family plan has no limit on adults and gives Pro to up to 6 people. When the free launch offer ends, a bigger household keeps everyone (26 Dec 2026).
 - Today: tasks and today's routine steps can be ticked in the list. A ticked task stays until the end of the day, so a wrong tap can be undone. The brief folds away once read, plans for several people show their coloured circles, and the week starts at today with the earlier days folded (26 Dec 2026).
 - Me is a short list, and each line opens its own page. Location and currency are drop-down lists (26 Dec 2026).
 - Event, activity and task forms keep reminders, repeat and notes under More options, which says what is set (26 Dec 2026).

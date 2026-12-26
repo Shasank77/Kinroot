@@ -39,7 +39,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         question: 'How do I invite an adult or teen?',
         answer:
-          'Open Me, then Manage users, and tap Invite an adult or teen. Share the code with them yourself, because Kinroot doesn’t email it. Inviting people is part of the Family plan. The Plans page shows what is free at the moment.',
+          'Open Me, then Manage users, and tap Invite an adult or teen. Share the code with them yourself, because Kinroot doesn’t email it. Sharing is free for up to 4 adults and 2 kids or teens. The Plans page shows what each plan allows.',
       },
       {
         question: 'How do I choose what each person can see?',

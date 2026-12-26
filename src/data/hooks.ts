@@ -149,13 +149,13 @@ export function useCreateInvite() {
   });
 }
 
-/** Whether this household can send invites: the Family plan, or the launch offer. */
-export function useCanInvite() {
+/** Whether this household's plan has room to invite another adult or teen. */
+export function useInviteRoom() {
   const repo = useRepo();
   const household = useMyHousehold().data?.household;
   return useQuery({
-    queryKey: ['invites', 'allowed', household?.id],
-    queryFn: () => repo.canInvite(household!.id),
+    queryKey: ['invites', 'room', household?.id],
+    queryFn: () => repo.inviteRoom(household!.id),
     enabled: !!household,
   });
 }

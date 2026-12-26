@@ -575,10 +575,11 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       return (data as { code: string }).code;
     },
 
-    async canInvite(householdId) {
-      const { data, error } = await client.rpc('can_invite', { hid: householdId });
+    async inviteRoom(householdId) {
+      const { data, error } = await client.rpc('invite_room', { hid: householdId });
       if (error) throw friendly(error);
-      return data === true;
+      const row = (data as { adults: boolean; teens: boolean }[] | null)?.[0];
+      return { adults: row?.adults === true, teens: row?.teens === true };
     },
 
     async howILeft() {

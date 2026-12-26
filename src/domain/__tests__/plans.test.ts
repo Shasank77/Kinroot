@@ -2,8 +2,10 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 
 import {
+  canAddAdult,
   canAddDependent,
   canAddJob,
+  canAddKidOrTeen,
   FAMILY_MAX_PEOPLE,
   formatPrice,
   freeAccessActive,
@@ -50,6 +52,16 @@ describe('plans', () => {
     expect(canAddDependent('family', 40)).toBe(true);
   });
 
+  it('lets 4 adults and 2 kids or teens share for free', () => {
+    expect(canAddAdult('free', 3)).toBe(true);
+    expect(canAddAdult('free', 4)).toBe(false);
+    expect(canAddAdult('pro', 4)).toBe(false);
+    expect(canAddAdult('family', 4)).toBe(true);
+    expect(canAddKidOrTeen('free', 1)).toBe(true);
+    expect(canAddKidOrTeen('free', 2)).toBe(false);
+    expect(canAddKidOrTeen('plus', 2)).toBe(true);
+  });
+
   it('gives Family members Pro features', () => {
     expect(planIncludes('family', 'pro')).toBe(true);
     expect(planIncludes('plus', 'pro')).toBe(false);
@@ -81,6 +93,12 @@ describe('plans', () => {
       expect(jobs === 'null' ? null : Number(jobs)).toBe(limits.maxJobs);
       expect(dependents === 'null' ? null : Number(dependents)).toBe(limits.maxDependents);
     }
+    const sharing = readFileSync(
+      join(__dirname, '../../../supabase/migrations/20261226120000_free_sharing.sql'),
+      'utf8',
+    );
+    expect(sharing).toContain(`set max_adults = ${PLANS.free.limits.maxAdults} where plan in ('free', 'plus', 'pro')`);
+    expect(sharing).toContain(`set max_kids_teens = ${PLANS.free.limits.maxKidsTeens} where plan = 'free'`);
   });
 });
 
@@ -138,7 +156,9 @@ describe('plans page', () => {
   it('compares the same limits the app enforces', () => {
     const row = (label: string) => PLAN_COMPARISON.find((r) => r.label === label)?.values;
     expect(row('Jobs and clients')).toEqual({ free: '1', plus: '5', pro: 'No limit', family: 'No limit' });
-    expect(row('Dependents and pets')).toEqual({ free: '3', plus: '6', pro: 'No limit', family: 'No limit' });
+    expect(row('Adults sharing the household')).toEqual({ free: '4', plus: '4', pro: '4', family: 'No limit' });
+    expect(row('Kids and teens')).toEqual({ free: '2', plus: '6', pro: 'No limit', family: 'No limit' });
+    expect(row('All dependents and pets')).toEqual({ free: '3', plus: '6', pro: 'No limit', family: 'No limit' });
     expect(row('Income estimate')).toEqual({ free: false, plus: true, pro: true, family: true });
   });
 });
