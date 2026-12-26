@@ -23,6 +23,7 @@ const shift = (partial: Partial<RegularShiftInput> = {}): RegularShiftInput => (
   endTime: '17:00',
   breakMinutes: 30,
   publicHolidays: 'work',
+  roster: null,
   ...partial,
 });
 const days = (s: RegularShiftInput, from: Date, to: Date) => regularDays(s, from, to).map(toDateText);

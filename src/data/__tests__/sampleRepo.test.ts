@@ -129,6 +129,7 @@ describe('sample regular shifts and time off', () => {
     endTime: '06:00',
     breakMinutes: 0,
     publicHolidays: 'work' as const,
+    roster: null,
   };
   const day = (n: number) => addDays(startOfDay(new Date()), n);
   const text = (n: number) => toDateText(day(n));

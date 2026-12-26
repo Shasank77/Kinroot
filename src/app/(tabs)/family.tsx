@@ -3,6 +3,7 @@ import { can, canTickStep } from '@/domain/access';
 import { Pressable, View } from 'react-native';
 
 import { AddButton } from '@/components/AddButton';
+import { DaysOffCard } from '@/components/family/DaysOffCard';
 import { RoutineCard } from '@/components/family/RoutineCard';
 import { TasksCard } from '@/components/family/TasksCard';
 import { LoadState } from '@/components/LoadState';
@@ -133,6 +134,7 @@ export default function FamilyScreen() {
           </Card>
         </Pressable>
       ) : null}
+      <DaysOffCard />
       <Card>
         <CardTitle>Coming up</CardTitle>
         <LoadState of={[upcoming]} />

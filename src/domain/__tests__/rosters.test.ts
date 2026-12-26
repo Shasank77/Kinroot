@@ -1,0 +1,97 @@
+import { dayRanges, sharedDaysOff, whoIsOff } from '../daysOff';
+import { toDateText } from '../eventInput';
+import { draftToRegularShift, describeRegularShift, newRegularShiftDraft, regularDays, regularEntry, regularShiftToDraft, validateRegularShift } from '../regularShifts';
+import { clashingShifts, describeCycle, nextRosterDay, nextRoundStart, ROSTER_PRESETS, rosterDayOn } from '../rosters';
+import type { Job } from '../work';
+
+const d = (y: number, m: number, day: number) => new Date(y, m - 1, day);
+const job = { id: 'j1', kind: 'employer' } as Job;
+const draft = { ...newRegularShiftDraft(d(2026, 12, 28), job), repeats: 'roster' as const, cycle: 'DDNNOOOO' };
+
+describe('rotating rosters', () => {
+  it('repeat from day 1, across months and daylight saving', () => {
+    const shift = draftToRegularShift(draft, job);
+    expect(regularDays(shift, d(2026, 12, 1), d(2027, 1, 8)).map(toDateText)).toEqual([
+      '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08',
+    ]);
+    // 160 days is 20 rounds, past the end of daylight saving on 4 April.
+    expect(rosterDayOn('DDNNOOOO', d(2026, 12, 28), d(2027, 6, 6))).toBe('D');
+    expect(rosterDayOn('DDNNOOOO', d(2026, 12, 28), d(2027, 6, 5))).toBe('O');
+  });
+
+  it('use the times of each kind of shift', () => {
+    const shift = draftToRegularShift(draft, job);
+    expect(new Date(regularEntry(shift, d(2026, 12, 29)).startsAt)).toEqual(new Date(2026, 11, 29, 7));
+    const night = regularEntry(shift, d(2026, 12, 30));
+    expect([new Date(night.startsAt), new Date(night.endsAt)]).toEqual([new Date(2026, 11, 30, 19), new Date(2026, 11, 31, 7)]);
+  });
+
+  it('come back into the form as they were saved', () => {
+    const nights = draftToRegularShift({ ...draft, cycle: 'NNOO', times: { ...draft.times, N: { start: '22:00', end: '06:00' } } }, job);
+    expect(nights).toMatchObject({ startTime: '22:00', endTime: '06:00', everyWeeks: 1, roster: { cycle: 'NNOO', times: { N: { start: '22:00' } } } });
+    const back = regularShiftToDraft({ ...nights, id: 'r', memberId: 'm' });
+    expect(draftToRegularShift(back, job)).toEqual(nights);
+    expect(draftToRegularShift({ ...back, repeats: 'weekly', days: [1] }, job).roster).toBeNull();
+  });
+
+  it('are described in words', () => {
+    expect(ROSTER_PRESETS.map((p) => p.label)).toEqual([
+      '4 on, 4 off', '2 days, 2 nights, 4 off', '4 days, 4 off, 4 nights, 4 off', '7 on, 7 off', '8 on, 6 off', '14 on, 7 off', '2, 2, 3 rotation',
+    ]);
+    expect(describeCycle('DDOODDDOODDOOO')).toBe('14-day roster');
+    expect(describeCycle('DAO')).toBe('1 day, 1 afternoon, 1 off');
+    expect(describeRegularShift(draftToRegularShift({ ...draft, cycle: 'DDDDOOOO' }, job))).toBe('4 on, 4 off, 7:00 am to 7:00 pm');
+  });
+
+  it('know when the next round starts', () => {
+    expect(nextRoundStart('DDOO', d(2026, 12, 28), d(2026, 12, 20))).toEqual(d(2026, 12, 28));
+    expect(nextRoundStart('DDOO', d(2026, 12, 28), d(2027, 1, 1))).toEqual(d(2027, 1, 1));
+    expect(nextRoundStart('DDOO', d(2026, 12, 28), d(2027, 1, 2))).toEqual(d(2027, 1, 5));
+  });
+
+  it('check the form', () => {
+    expect(validateRegularShift(draft)).toEqual({});
+    expect(validateRegularShift({ ...draft, cycle: '' }).cycle).toMatch(/Pick a pattern/);
+    expect(validateRegularShift({ ...draft, cycle: 'OOO' }).cycle).toMatch(/at least one day/);
+    expect(validateRegularShift({ ...draft, times: { ...draft.times, N: { start: '', end: '07:00' } } }).times).toMatch(/Pick a start/);
+    expect(validateRegularShift({ ...draft, breakMinutes: '720' }).breakMinutes).toMatch(/shorter/);
+    // The last night runs into the first day when there are no days off between.
+    expect(clashingShifts('DN', { D: { start: '06:00', end: '18:00' }, N: { start: '19:00', end: '07:00' } })).toEqual(['N', 'D']);
+    expect(validateRegularShift({ ...draft, cycle: 'NDO', times: { ...draft.times, D: { start: '06:00', end: '18:00' } } }).times).toBe(
+      'Your night shift ends after the next day’s day shift starts.',
+    );
+    expect([nextRosterDay('O'), nextRosterDay('N')]).toEqual(['D', 'O']);
+  });
+});
+
+describe('days off together', () => {
+  const work = (memberId: string, day: Date, from = 9, hours = 8) => ({
+    memberId,
+    startsAt: new Date(day.getFullYear(), day.getMonth(), day.getDate(), from).toISOString(),
+    endsAt: new Date(day.getFullYear(), day.getMonth(), day.getDate(), from + hours).toISOString(),
+  });
+  const mon = d(2026, 12, 28);
+
+  it('are free for everyone, and a night shift takes the next morning too', () => {
+    const sam = [work('sam', mon), work('sam', d(2026, 12, 30), 22), work('sam', d(2027, 1, 8))];
+    const priya = [work('priya', d(2026, 12, 29)), work('priya', d(2027, 1, 6))];
+    const { memberIds, days } = sharedDaysOff([...sam, ...priya], mon, 28);
+    expect(memberIds).toEqual(['sam', 'priya']);
+    // Nothing after Priya's last known shift on 6 January.
+    expect(dayRanges(days)).toEqual(['Fri 1 Jan to Tue 5 Jan']);
+  });
+
+  it('leave out someone whose shifts aren’t known, and a shift ending at midnight keeps the next day free', () => {
+    const sam = [work('sam', mon, 16, 8), work('sam', d(2027, 1, 5))];
+    const { memberIds, days } = sharedDaysOff([...sam, work('leo', mon)], mon, 28);
+    expect(memberIds).toEqual(['sam']);
+    expect(dayRanges(days)).toEqual(['Tue 29 Dec to Mon 4 Jan']);
+    expect(sharedDaysOff([], mon, 28)).toEqual({ memberIds: [], days: [] });
+  });
+
+  it('are said in a sentence', () => {
+    expect(whoIsOff(['You', 'Priya'])).toBe('You and Priya are both off');
+    expect(whoIsOff(['Sam', 'Priya', 'Leo'])).toBe('Sam, Priya and Leo are all off');
+    expect(whoIsOff(['Priya'])).toBe('Priya is off');
+  });
+});

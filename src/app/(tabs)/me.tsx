@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { usePlanStatus } from '@/components/plans/usePlanStatus';
+import { longDate, usePlanStatus } from '@/components/plans/usePlanStatus';
 import { Card, CardTitle, LinkRow, Screen } from '@/components/ui';
 import { useMoney, useMyHousehold } from '@/data/hooks';
 import { can, isPrimaryHolder } from '@/domain/access';
@@ -73,7 +73,7 @@ export default function MeScreen() {
           <LinkRow
             icon={{ ios: 'creditcard', android: 'credit_card', web: 'credit_card' }}
             title="Your plan"
-            detail={plan.ready ? `${PLANS[plan.plan].name}${plan.note ? `, ${plan.note}` : ''}` : undefined}
+            detail={plan.ready ? `${PLANS[plan.plan].name}${plan.note ? `, ${plan.note}` : ''}${plan.offerUntil ? `. Everything is free until ${longDate(plan.offerUntil)}` : ''}` : undefined}
             onPress={() => router.push('/plans')}
           />
         </Card>

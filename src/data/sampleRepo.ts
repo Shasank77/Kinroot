@@ -806,7 +806,8 @@ function sampleEvents(today: Date): CalendarEvent[] {
 function sampleBusy(today: Date): BusyBlock[] {
   const day = startOfDay(today);
   // Sam's work comes from the sample work log; this is Priya's, which Sam cannot see in detail.
-  return [
-    { memberId: 'm2', startsAt: at(addDays(day, 1), 9), endsAt: at(addDays(day, 1), 15), colour: '#8B5CF6' },
-  ];
+  // She works tomorrow, then Monday to Thursday, far enough ahead to show the days they're off together.
+  return Array.from({ length: 60 }, (_, i) => addDays(day, i + 1))
+    .filter((date, i) => i === 0 || (date.getDay() >= 1 && date.getDay() <= 4))
+    .map((date) => ({ memberId: 'm2', startsAt: at(date, 9), endsAt: at(date, 15), colour: '#8B5CF6' }));
 }

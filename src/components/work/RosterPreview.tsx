@@ -1,0 +1,166 @@
+import { useMemo } from 'react';
+import { View } from 'react-native';
+
+import { useNamesFor } from '@/components/family/useNamesFor';
+import { AppText, Card, CardTitle } from '@/components/ui';
+import { useBusyBlocks, useIncome, useMembers, useMoney, useMyHousehold, useMyPlan, usePublicHolidays, useTimeOff, useWorkEntries } from '@/data/hooks';
+import { can } from '@/domain/access';
+import { dayRanges, LOOK_AHEAD_DAYS, sharedDaysOff, whoIsOff } from '@/domain/daysOff';
+import { parseDate, toDateText } from '@/domain/eventInput';
+import { totalIncome } from '@/domain/pay';
+import { planIncludes } from '@/domain/plans';
+import { addDays, startOfDay } from '@/domain/recurrence';
+import { regularDays, regularEntry, type RegularShiftInput } from '@/domain/regularShifts';
+import { nextRoundStart, ROSTER_DAY_LABELS, rosterDayOn, ROSTER_SHIFT_LABELS, shiftsIn, type Roster } from '@/domain/rosters';
+import { coversDay } from '@/domain/timeOff';
+import { formatDay, formatDayRange, formatLongDate } from '@/domain/timeline';
+import { formatHours, summariseHours, workedOnly, type Job, type WorkEntry } from '@/domain/work';
+import { formatMoney } from '@/domain/workInput';
+import { useToday } from '@/lib/useNow';
+import { useTheme } from '@/theme';
+
+import { RosterSquare } from './RosterSquare';
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKS = 5;
+const PAY_DAYS = 28;
+
+interface RosterPreviewProps {
+  input: RegularShiftInput & { roster: Roster };
+  job: Job;
+  /** The saved roster being changed, whose shifts this one replaces. */
+  shiftId?: string;
+}
+
+/** The next month of a roster before it's saved, with its hours, its pay and the days the family is off together. */
+export function RosterPreview({ input, job, shiftId }: RosterPreviewProps) {
+  const theme = useTheme();
+  const today = useToday();
+  const me = useMyHousehold().data?.me;
+  const { currency } = useMoney();
+  const showPay = planIncludes(useMyPlan().data ?? 'free', 'plus') && job.baseRate > 0;
+  const { cycle } = input.roster;
+
+  const firstDay = parseDate(input.startsOn)!;
+  const from = firstDay > today ? firstDay : today;
+  const monday = addDays(from, -((from.getDay() + 6) % 7));
+  const lookTo = addDays(from, LOOK_AHEAD_DAYS);
+  const round = { start: nextRoundStart(cycle, firstDay, from), end: addDays(nextRoundStart(cycle, firstDay, from), cycle.length) };
+  const month = { start: from, end: addDays(from, PAY_DAYS) };
+
+  const timeOff = useTimeOff(today).data;
+  const holidays = usePublicHolidays(from, addDays(from, 2 * LOOK_AHEAD_DAYS)).data;
+  const fromTime = from.getTime();
+  const shifts = useMemo<WorkEntry[]>(() => {
+    const start = new Date(fromTime);
+    return regularDays(input, start, addDays(start, 2 * LOOK_AHEAD_DAYS)).map((day) => {
+      const holiday = input.publicHolidays !== 'work' && !!holidays?.has(toDateText(day));
+      const off = timeOff?.find((t) => coversDay(t, day));
+      return {
+        ...regularEntry(input, day),
+        id: toDateText(day),
+        memberId: job.memberId,
+        off: holiday ? (input.publicHolidays as 'paid' | 'unpaid') : off ? (off.paid ? 'paid' : 'unpaid') : null,
+      };
+    });
+  }, [input, fromTime, holidays, timeOff, job.memberId]);
+
+  // Pay is worked out minute by minute, so only for the days that are shown.
+  const payEnd = Math.max(round.end.getTime(), month.end.getTime());
+  const paid = useMemo(() => shifts.filter((s) => new Date(s.startsAt).getTime() < payEnd), [shifts, payEnd]);
+  const { pays } = useIncome(showPay ? paid : undefined, from, new Date(payEnd));
+  const summary = ({ start, end }: { start: Date; end: Date }) => {
+    const { entries, totalHours } = summariseHours(shifts, start, end);
+    const pay = pays ? `, about ${formatMoney(totalIncome(pays, shifts, start, end).total, currency)} before tax` : '';
+    return `${entries} ${entries === 1 ? 'shift' : 'shifts'}, ${formatHours(totalHours)}${pay}`;
+  };
+
+  // The person's shifts from this roster, their other work, and what the rest of the household has on.
+  const ownWork = useWorkEntries(addDays(from, -1), lookTo).data;
+  const household = useBusyBlocks(addDays(from, -1), lookTo).data;
+  const shared = useMemo(() => {
+    if (!ownWork || !household || !me) return null;
+    const others = household.filter((b) => b.memberId !== me.id);
+    const mine = [...workedOnly(shifts), ...workedOnly(ownWork).filter((w) => !shiftId || w.regularShiftId !== shiftId)];
+    const found = sharedDaysOff([...mine, ...others], new Date(fromTime), WEEKS * 7);
+    return found.memberIds.includes(me.id) && found.memberIds.length > 1 ? found : null;
+  }, [ownWork, household, me, shifts, shiftId, fromTime]);
+  const names = useNamesFor(shared?.memberIds ?? []);
+  const sharedDays = new Set(shared?.days.map((d) => d.getTime()));
+  const soon = (shared?.days ?? []).filter((d) => d < month.end);
+  const otherAdults = (useMembers().data ?? []).some((m) => m.kind === 'adult' && m.id !== me?.id);
+
+  const offOn = new Set(shifts.filter((s) => s.off).map((s) => s.id));
+  const lastDay = input.endsOn ? parseDate(input.endsOn) : null;
+  const single = shiftsIn(cycle).length === 1;
+  const dayOf = (date: Date) => {
+    if (date < firstDay || (lastDay && date > lastDay)) return null;
+    return offOn.has(toDateText(date)) ? 'O' : rosterDayOn(cycle, firstDay, date);
+  };
+
+  return (
+    <Card style={{ gap: theme.spacing.md }}>
+      <CardTitle>{from.getTime() === today.getTime() ? 'Your next month' : `The month from ${formatDay(from)}`}</CardTitle>
+      <View style={{ gap: theme.spacing.xs }}>
+        <View aria-hidden style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
+          {WEEKDAYS.map((name) => (
+            <AppText key={name} variant="caption" muted numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
+              {name}
+            </AppText>
+          ))}
+        </View>
+        {Array.from({ length: WEEKS }, (_, week) => (
+          <View key={week} style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
+            {Array.from({ length: 7 }, (_, i) => startOfDay(addDays(monday, week * 7 + i))).map((date) => {
+              const day = dayOf(date);
+              const together = sharedDays.has(date.getTime());
+              const label = !day ? '' : day === 'O' ? ROSTER_DAY_LABELS.O : single ? 'On' : ROSTER_DAY_LABELS[day];
+              const spoken = !day ? 'not on this roster' : day === 'O' ? 'off' : ROSTER_SHIFT_LABELS[day].toLowerCase();
+              return (
+                <View
+                  key={date.getTime()}
+                  accessible
+                  accessibilityRole="image"
+                  accessibilityLabel={`${formatLongDate(date)}, ${spoken}${together ? ', shared day off' : ''}`}
+                  style={{ flex: 1 }}>
+                  <RosterSquare day={day} number={date.getDate()} label={label} shared={together} />
+                </View>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+
+      {shared ? (
+        <View>
+          <AppText variant="subtitle">
+            {soon.length
+              ? `${whoIsOff(names)} on ${soon.length} ${soon.length === 1 ? 'day' : 'days'} in these 4 weeks`
+              : 'No shared days off in these 4 weeks'}
+          </AppText>
+          {soon.length ? <AppText muted>{`${dayRanges(soon).join(', ')}. They have a thicker edge above.`}</AppText> : null}
+        </View>
+      ) : otherAdults && can(me, 'workTimes', 'view') ? (
+        <AppText variant="caption" muted>
+          Once others in your household add their shifts, the days you’re all off show here.
+        </AppText>
+      ) : null}
+
+      <View style={{ gap: theme.spacing.xs }}>
+        <AppText variant="caption" muted>
+          {`One rotation, ${formatDayRange(round.start, addDays(round.end, -1))}`}
+        </AppText>
+        <AppText variant="subtitle">{summary(round)}</AppText>
+        <AppText variant="caption" muted>
+          {`4 weeks, ${formatDayRange(month.start, addDays(month.end, -1))}`}
+        </AppText>
+        <AppText variant="subtitle">{summary(month)}</AppText>
+        {pays && job.payType === 'hourly' ? (
+          <AppText variant="caption" muted>
+            {`This uses the job’s own rates, extra rates included.${cycle.length % 7 ? ' Weekends fall on different days each time, so rotations can pay differently.' : ''}`}
+          </AppText>
+        ) : null}
+      </View>
+    </Card>
+  );
+}

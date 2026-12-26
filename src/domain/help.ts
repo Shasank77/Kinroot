@@ -106,6 +106,11 @@ export const HELP_TOPICS: HelpTopic[] = [
           'No. Open Work and tap Regular shifts, then choose the days and times. Kinroot adds them for about a year ahead and keeps going until you stop them. You can still open one shift to change or delete it for that day only.',
       },
       {
+        question: 'I work a rotating roster, such as 4 on, 4 off. Can Kinroot add it?',
+        answer:
+          'Yes. Open Work, tap Regular shifts and choose Rotating roster. Pick a pattern or make your own, set the times, and choose day 1. Before you save, you see the next month and its hours, and your expected pay if your plan includes the income estimate. It also marks the days you and others in your household are off together, if you can see their work times. Family shows those days too.',
+      },
+      {
         question: 'How do I plan a day off or a holiday?',
         answer:
           'Open Work and tap Days off and holidays, then choose the dates. Your planned shifts on those days no longer count, and family members who can see your work times or the calendar see that you are off. If your plans change, open the time off and cancel it, and the shifts come back.',
@@ -161,6 +166,11 @@ export const HELP_TOPICS: HelpTopic[] = [
         question: 'Does Kinroot work offline?',
         answer:
           'Yes, for looking. Kinroot opens and shows what was last saved on your phone or in your browser. Changes you make are sent when you are back online, as long as you keep Kinroot open.',
+      },
+      {
+        question: 'What stays free after the launch offer?',
+        answer:
+          'Open Me and tap Your plan. It shows the day the offer ends, what stays free after it, and what needs a paid plan. What you have already added stays.',
       },
       {
         question: 'How do I delete my account?',

@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Kinroot",
   "short_name": "Kinroot",
-  "description": "Your household's day in one place.",
+  "description": "Your shifts, your pay and the kids' day, in one plan.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
