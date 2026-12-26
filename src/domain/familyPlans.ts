@@ -22,7 +22,8 @@ function atTime(day: Date, time: string | null): Date {
 
 /**
  * Each task on the day it's due. An open task with no date, or one that was
- * due before the days shown, is under today, so it isn't lost.
+ * due before the days shown, is under today, so it isn't lost. It stays there,
+ * ticked, for the rest of the day it's done, so a wrong tap can be undone.
  */
 export function tasksToItems(tasks: FamilyTask[], people: { id: string; colour: string }[], { from, days, today }: Range): TimelineItem[] {
   const to = addDays(from, days);
@@ -33,7 +34,9 @@ export function tasksToItems(tasks: FamilyTask[], people: { id: string; colour: 
     const done = !!task.doneAt;
     const late = !done && !!due && due < today;
     const onDue = !!due && shows(due);
-    if (!onDue && (done || (due && !late) || !shows(today))) return [];
+    const doneToday = done && startOfDay(new Date(task.doneAt!)).getTime() === today.getTime();
+    const isPast = !due || due < today;
+    if (!onDue && ((done && !doneToday) || !isPast || !shows(today))) return [];
     const time = onDue ? task.dueTime : null;
     return [
       {

@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
 
 import { ClashNote } from '@/components/calendar/ClashNote';
 import { TimeRangeFields } from '@/components/calendar/TimeRangeFields';
-import { NO_REMINDER_EDITS, PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, MemberChips, TextField } from '@/components/ui';
+import { NO_REMINDER_EDITS, PlanReminderPicker, reminderHasError, reminderSummary, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
+import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, SwitchRow, TextField } from '@/components/ui';
 import { draftTime, validateEventDraft, withType, type EventDraft, type EventDraftErrors, type RepeatChoice } from '@/domain/eventInput';
 import type { FormSource } from '@/domain/editing';
 import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
@@ -81,19 +80,10 @@ export function EventForm({ isNew, initial, version, target, savedReminder, memb
         onChange={(date) => update({ date })}
         error={errors.date}
       />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-        <AppText>All day</AppText>
-        <Switch
-          accessibilityLabel="All day"
-          value={draft.allDay}
-          onValueChange={(allDay) => update({ allDay })}
-          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
-        />
-      </View>
+      <SwitchRow label="All day" value={draft.allDay} onChange={(allDay) => update({ allDay })} />
       {draft.allDay ? null : (
         <TimeRangeFields startTime={draft.startTime} endTime={draft.endTime} errors={errors} onChange={update} />
       )}
-      <ChoiceChips label="Repeats" value={draft.repeat} onChange={(repeat) => update({ repeat })} options={REPEATS} />
       <MemberChips
         label="Who is it for? Pick nobody for the whole household."
         members={members}
@@ -107,26 +97,32 @@ export function EventForm({ isNew, initial, version, target, savedReminder, memb
           isOwn={(item) => !!target && 'eventId' in target && item.eventId === target.eventId}
         />
       )}
-      {/* Coming up on the Family page lists only birthdays and yearly events. */}
-      {draft.type === 'birthday' || draft.repeat === 'yearly' ? (
-        <ChoiceChips
-          label="Highlight in Coming up"
-          value={String(draft.remindDaysBefore)}
-          onChange={(value) => update({ remindDaysBefore: Number(value) })}
-          options={[
-            { value: '0', label: 'On the day' },
-            { value: '1', label: 'A day before' },
-            { value: '7', label: 'A week before' },
-          ]}
-        />
-      ) : null}
-      {draft.allDay ? (
-        <AppText variant="caption" muted>
-          All-day plans show in your brief. Add a start time to get a reminder.
-        </AppText>
-      ) : (
-        <PlanReminderPicker state={reminder} />
-      )}
+      <Disclosure
+        label="More options"
+        summary={[REPEATS.find((r) => r.value === draft.repeat)?.label, draft.allDay ? null : reminderSummary(reminder)].filter(Boolean).join(' · ')}
+        forceOpen={!draft.allDay && reminderHasError(reminder)}>
+        <ChoiceChips label="Repeats" value={draft.repeat} onChange={(repeat) => update({ repeat })} options={REPEATS} />
+        {/* Coming up on the Family page lists only birthdays and yearly events. */}
+        {draft.type === 'birthday' || draft.repeat === 'yearly' ? (
+          <ChoiceChips
+            label="Highlight in Coming up"
+            value={String(draft.remindDaysBefore)}
+            onChange={(value) => update({ remindDaysBefore: Number(value) })}
+            options={[
+              { value: '0', label: 'On the day' },
+              { value: '1', label: 'A day before' },
+              { value: '7', label: 'A week before' },
+            ]}
+          />
+        ) : null}
+        {draft.allDay ? (
+          <AppText variant="caption" muted>
+            All-day plans show in your brief. Add a start time to get a reminder.
+          </AppText>
+        ) : (
+          <PlanReminderPicker state={reminder} />
+        )}
+      </Disclosure>
       {serverError ? (
         <ErrorText>
           {serverError}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, TierBadge, TimeField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, SwitchRow, TierBadge, TimeField } from '@/components/ui';
 import { useSaveHealthSettings, useSleepWindows } from '@/data/health';
 import { errorText, useMyPlan } from '@/data/hooks';
 import { describeWindow, formatLength, nextSleep, type HealthSettings } from '@/domain/health';
@@ -74,20 +74,12 @@ export function SleepCard({ now, settings }: { now: Date; settings: HealthSettin
               ))}
             </View>
           ) : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md, minHeight: 44 }}>
-            <View style={{ flex: 1 }}>
-              <AppText>Mute alerts while I sleep</AppText>
-              <AppText variant="caption" muted>
-                Task alerts wait on Today, and the morning brief comes when you wake. Reminders you set yourself still come.
-              </AppText>
-            </View>
-            <Switch
-              accessibilityLabel="Mute alerts while I sleep"
-              value={settings.muteWhileAsleep}
-              onValueChange={(muteWhileAsleep) => save.mutate({ ...settings, muteWhileAsleep })}
-              trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
-            />
-          </View>
+          <SwitchRow
+            label="Mute alerts while I sleep"
+            hint="Task alerts wait on Today, and the morning brief comes when you wake. Reminders you set yourself still come."
+            value={settings.muteWhileAsleep}
+            onChange={(muteWhileAsleep) => save.mutate({ ...settings, muteWhileAsleep })}
+          />
           <ChoiceChips
             label="Sleep I want"
             value={String(settings.sleepMinutes)}

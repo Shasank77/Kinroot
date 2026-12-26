@@ -139,3 +139,15 @@ describe('family plans on Today', () => {
     expect(plans(monday, 7, { routines: [{ ...daily, active: false }] }).flatMap((d) => d.items)).toEqual([]);
   });
 });
+
+test('a task with no date that was ticked today stays under today, ticked, and is gone the day after', () => {
+  const ticked = task({ dueOn: null, doneAt: at(23, 8) });
+  const late = task({ id: 'late', dueOn: '2026-12-20', doneAt: at(23, 9) });
+  const show = (day: Date) =>
+    withFamilyPlans([], { tasks: [ticked, late], routines: [], people }, { from: day, days: 1, today: day }).map((i) => [i.taskId, i.done]);
+  expect(show(today)).toEqual([
+    ['t', true],
+    ['late', true],
+  ]);
+  expect(show(addDays(today, 1))).toEqual([]);
+});

@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, View, type TextInput } from 'react-native';
 
@@ -20,6 +21,8 @@ export default function ShoppingScreen() {
   const grouped = groupForShopping(items ?? []);
 
   const box = useRef<ComponentRef<typeof TextInput>>(null);
+  // Opened from the plus button, so it's ready to type in.
+  const { add: adding } = useLocalSearchParams<{ add?: string }>();
   /** Asking whether to raise the number, because the item is already on the list. */
   const [asking, setAsking] = useState(false);
   const parsed = parseQuickAdd(text);
@@ -119,6 +122,7 @@ export default function ShoppingScreen() {
             value={text}
             onChangeText={change}
             ref={box}
+            autoFocus={!!adding}
             blurOnSubmit={false}
             placeholder="2 milk"
             returnKeyType="done"

@@ -148,7 +148,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
           userId: 'sample-user',
           name: input.displayName.trim(),
           kind: 'adult',
-          colour: '#0F766E',
+          colour: '#8B5CF6',
           birthday: null,
           briefTime: '06:00',
           briefEnabled: true,
@@ -279,7 +279,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         memberId: w.memberId,
         startsAt: w.startsAt,
         endsAt: w.endsAt,
-        colour: members.find((m) => m.id === w.memberId)?.colour ?? '#0F766E',
+        colour: members.find((m) => m.id === w.memberId)?.colour ?? '#64748B',
       }));
       return [...fromWork, ...busy];
     },

@@ -154,6 +154,17 @@ export function usePlanReminder(plan: {
 /** Put this as the `saved` values of useUnsavedGuard next to `edits`. */
 export const NO_REMINDER_EDITS = [null, null];
 
+/** What the reminder is set to, for a form that keeps it folded away. */
+export function reminderSummary({ draft }: ReturnType<typeof usePlanReminder>): string {
+  if (!draft.enabled) return 'No reminder';
+  return draft.choice === 'usual' ? 'Reminder on' : draft.choice === 'custom' ? 'Reminder at your own time' : `Reminder ${formatMinutes(Number(draft.choice))} before`;
+}
+
+/** Something in the reminder needs fixing, so it can't stay folded away. */
+export function reminderHasError(state: ReturnType<typeof usePlanReminder>): boolean {
+  return !!state.error || !!state.own?.error;
+}
+
 export function PlanReminderPicker({ state }: { state: ReturnType<typeof usePlanReminder> }) {
   const { draft, own } = state;
   return (

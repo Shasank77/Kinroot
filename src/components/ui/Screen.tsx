@@ -20,11 +20,16 @@ interface ScreenProps {
   sampleNote?: boolean;
   /** How wide the content may get on a computer. */
   maxWidth?: number;
+  /** Stays in the corner while the page scrolls, such as the plus button. */
+  floating?: ReactNode;
   children: ReactNode;
 }
 
+/** Room at the end of the page, so what floats never covers the last row. */
+const FLOATING_SPACE = 72;
+
 /** A tab screen: title, optional subtitle and scrolling content, centred on wide web screens. */
-export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 720, children }: ScreenProps) {
+export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 720, floating, children }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   // The tab bar already keeps the tabs clear of a phone's home bar.
@@ -38,7 +43,7 @@ export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: theme.spacing.lg,
-            paddingBottom: theme.spacing.lg + (inTabs ? 0 : insets.bottom),
+            paddingBottom: theme.spacing.lg + (inTabs ? 0 : insets.bottom) + (floating ? FLOATING_SPACE : 0),
             gap: theme.spacing.lg,
             width: '100%',
             maxWidth,
@@ -57,6 +62,7 @@ export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 
           {isBackendReady ? <OfflineBanner /> : sampleNote ? <SampleDataNote /> : null}
           <ErrorSpotsProvider value={value}>{children}</ErrorSpotsProvider>
         </ScrollView>
+        {floating}
       </View>
     </SafeAreaView>
   );

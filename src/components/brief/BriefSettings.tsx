@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText, TimeField } from '@/components/ui';
 import { errorText, useUpdateMember } from '@/data/hooks';
 import { useNotifyPermission } from '@/data/reminders';
 import type { Member } from '@/data/types';
@@ -17,7 +17,7 @@ const STATUS_TEXT: Record<NotifyStatus, string | null> = {
   unsupported: 'On the web the brief shows on Today. The phone app sends it as a notification.',
 };
 
-/** Me tab: when the morning brief comes, and the optional evening look at tomorrow. */
+/** Settings: when the morning brief comes, and the optional evening look at tomorrow. */
 export function BriefSettings({ me }: { me: Member }) {
   const theme = useTheme();
   const update = useUpdateMember();
@@ -52,7 +52,6 @@ export function BriefSettings({ me }: { me: Member }) {
 
   return (
     <Card>
-      <CardTitle>Morning brief</CardTitle>
       <AppText muted>Your day in one short read: your work, tasks and plans, and who you’re helping.</AppText>
       <ChoiceChips<OnOff>
         label="Phone reminders"

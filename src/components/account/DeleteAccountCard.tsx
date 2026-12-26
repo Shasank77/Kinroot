@@ -7,7 +7,7 @@ import { DELETE_ACCOUNT_URL, openPage } from '@/lib/links';
 import { useIsOnline } from '@/lib/online';
 
 /**
- * Me tab: delete your account and data for good (needed for the app stores too).
+ * Settings: delete your account and data for good (needed for the app stores too).
  * On the set-up page, for someone in no household, it's only the button, so it doesn't draw a new person's eye.
  */
 export function DeleteAccountCard() {

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { memberColours, useTheme } from '@/theme';
@@ -5,21 +6,25 @@ import { memberColours, useTheme } from '@/theme';
 import { AppText } from './AppText';
 
 /** Read out by screen readers, in the order of memberColours. */
-const COLOUR_NAMES = ['Teal', 'Amber', 'Coral', 'Violet', 'Sky blue', 'Green'];
+const COLOUR_NAMES = ['Violet', 'Amber', 'Coral', 'Sky blue', 'Green', 'Pink'];
 
 export function ColourPicker({ value, onChange }: { value: string; onChange(colour: string): void }) {
   const theme = useTheme();
+  // A colour from an older version that is no longer offered still shows, so saving doesn't change it.
+  const offered: readonly string[] = memberColours;
+  const [first] = useState(value);
+  const colours = offered.some((c) => c.toUpperCase() === first.toUpperCase()) ? offered : [...offered, first];
   return (
     <View style={{ gap: theme.spacing.xs }}>
       <AppText variant="caption">Colour</AppText>
       <View accessibilityRole="radiogroup" accessibilityLabel="Colour" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        {memberColours.map((colour, index) => {
+        {colours.map((colour, index) => {
           const selected = colour.toUpperCase() === value.toUpperCase();
           return (
             <Pressable
               key={colour}
               accessibilityRole="radio"
-              accessibilityLabel={COLOUR_NAMES[index]}
+              accessibilityLabel={COLOUR_NAMES[index] ?? 'The colour from before'}
               aria-checked={selected}
               onPress={() => onChange(colour)}
               style={{

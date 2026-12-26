@@ -2,8 +2,8 @@ import { useState } from 'react';
 
 import { ClashNote } from '@/components/calendar/ClashNote';
 import { TimeRangeFields } from '@/components/calendar/TimeRangeFields';
-import { NO_REMINDER_EDITS, PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { Button, Card, ChoiceChips, DateField, ErrorText, MemberChips, TextField } from '@/components/ui';
+import { NO_REMINDER_EDITS, PlanReminderPicker, reminderHasError, reminderSummary, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
+import { Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, TextField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { validateActivityDraft, type ActivityDraft, type ActivityDraftErrors } from '@/domain/activityInput';
 import { draftTime, type RepeatChoice } from '@/domain/eventInput';
@@ -30,6 +30,12 @@ interface ActivityFormProps {
   serverError?: string;
   onSubmit(draft: ActivityDraft, reminder: PlanReminderChoice, source: FormSource<ActivityDraft>): void;
 }
+
+const REPEATS: { value: RepeatChoice; label: string }[] = [
+  { value: 'none', label: 'Once' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'daily', label: 'Daily' },
+];
 
 export function ActivityForm({ isNew, initial, version, target, savedReminder, members, submitLabel, busy, serverError, onSubmit }: ActivityFormProps) {
   const theme = useTheme();
@@ -66,16 +72,6 @@ export function ActivityForm({ isNew, initial, version, target, savedReminder, m
         error={errors.date}
       />
       <TimeRangeFields startTime={draft.startTime} endTime={draft.endTime} errors={errors} onChange={update} />
-      <ChoiceChips<RepeatChoice>
-        label="Repeats"
-        value={draft.repeat}
-        onChange={(repeat) => update({ repeat })}
-        options={[
-          { value: 'none', label: 'Once' },
-          { value: 'weekly', label: 'Weekly' },
-          { value: 'daily', label: 'Daily' },
-        ]}
-      />
       <MemberChips
         label="Who helps?"
         members={helpers}
@@ -88,8 +84,19 @@ export function ActivityForm({ isNew, initial, version, target, savedReminder, m
         memberIds={[draft.memberId, draft.helperMemberId].filter((id) => !!id) as string[]}
         isOwn={(item) => !!target && 'activityId' in target && item.activityId === target.activityId}
       />
-      <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} placeholder="Bring goggles" />
-      <PlanReminderPicker state={reminder} />
+      <Disclosure
+        label="More options"
+        summary={[REPEATS.find((r) => r.value === draft.repeat)?.label, reminderSummary(reminder), draft.notes.trim() ? 'Notes added' : null].filter(Boolean).join(' · ')}
+        forceOpen={reminderHasError(reminder)}>
+        <ChoiceChips<RepeatChoice>
+          label="Repeats"
+          value={draft.repeat}
+          onChange={(repeat) => update({ repeat })}
+          options={REPEATS}
+        />
+        <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} placeholder="Bring goggles" />
+        <PlanReminderPicker state={reminder} />
+      </Disclosure>
       {serverError ? <ErrorText>{serverError}</ErrorText> : null}
       <Button
         label={submitLabel}

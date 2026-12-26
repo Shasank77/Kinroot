@@ -37,7 +37,7 @@ describe('member input', () => {
   });
 
   it('picks a colour nobody uses yet', () => {
-    expect(nextFreeColour([])).toBe('#0F766E');
-    expect(nextFreeColour(['#0f766e'])).toBe('#F59E0B');
+    expect(nextFreeColour([])).toBe('#8B5CF6');
+    expect(nextFreeColour(['#8b5cf6'])).toBe('#F59E0B');
   });
 });

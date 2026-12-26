@@ -73,12 +73,14 @@ export default function PlansScreen() {
           currency={currency}
           period={period}
           subscribed={subscribed}
+          now={status.plan}
+          nowNote={status.note}
           message={chosen === id ? notOpenYet : null}
           onChoose={() => setChosen(id)}
         />
       ))}
 
-      <PlanComparison subscribed={subscribed} />
+      <PlanComparison current={status.plan} />
       <PromoCodeCard promo={status.promo} />
     </Screen>
   );

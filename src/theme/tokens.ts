@@ -15,6 +15,7 @@ export const palette = {
   coral500: '#F97362',
   violet500: '#8B5CF6',
   sky500: '#0EA5E9',
+  pink700: '#BE185D',
   green700: '#15803D',
   green600: '#16A34A',
   red600: '#DC2626',
@@ -30,14 +31,14 @@ export const palette = {
   white: '#FFFFFF',
 } as const;
 
-/** Colours people can pick for a household member or a job. */
+/** Colours people can pick for a household member or a job. The brand's teal is left out, because it marks buttons and links. */
 export const memberColours = [
-  palette.teal700,
+  palette.violet500,
   palette.amber500,
   palette.coral500,
-  palette.violet500,
   palette.sky500,
   palette.green600,
+  palette.pink700,
 ] as const;
 
 export type ColourScheme = 'light' | 'dark';

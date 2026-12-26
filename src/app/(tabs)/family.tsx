@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { can, canTickStep } from '@/domain/access';
 import { Pressable, View } from 'react-native';
 
+import { AddButton } from '@/components/AddButton';
 import { RoutineCard } from '@/components/family/RoutineCard';
 import { TasksCard } from '@/components/family/TasksCard';
 import { LoadState } from '@/components/LoadState';
@@ -47,34 +48,7 @@ export default function FamilyScreen() {
   const soon = upcoming.data;
 
   return (
-    <Screen title="Family" subtitle={mine ? mine.household.name : 'Schedules, routines, events and shopping'}>
-      <Card>
-        <CardTitle>Household</CardTitle>
-        <LoadState of={[members]} />
-        {members.data?.map((member) => (
-          <Pressable
-            key={member.id}
-            accessibilityRole="button"
-            accessibilityHint="Opens their details"
-            onPress={() => router.push({ pathname: '/member/[id]', params: { id: member.id } })}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48 }}>
-            <Avatar name={member.name} colour={member.colour} />
-            <View style={{ flex: 1 }}>
-              <AppText>
-                {member.name}
-                {member.id === mine?.me.id ? ' (you)' : ''}
-              </AppText>
-              <AppText variant="caption" muted>
-                {kindLabel.get(member.kind)}
-                {member.kind === 'teen' && member.userId ? ' · has a login' : ''}
-              </AppText>
-            </View>
-          </Pressable>
-        ))}
-        {can(me, 'people', 'edit') ? (
-          <Button label="Manage users" variant="secondary" onPress={() => router.push('/users')} />
-        ) : null}
-      </Card>
+    <Screen title="Family" subtitle={mine ? mine.household.name : 'Schedules, routines, events and shopping'} floating={<AddButton />}>
       <TasksCard />
       {can(me, 'routines', 'own') ? (
         <>
@@ -181,6 +155,33 @@ export default function FamilyScreen() {
             </AppText>
           </View>
         ))}
+      </Card>
+      <Card>
+        <CardTitle>Household</CardTitle>
+        <LoadState of={[members]} />
+        {members.data?.map((member) => (
+          <Pressable
+            key={member.id}
+            accessibilityRole="button"
+            accessibilityHint="Opens their details"
+            onPress={() => router.push({ pathname: '/member/[id]', params: { id: member.id } })}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48 }}>
+            <Avatar name={member.name} colour={member.colour} />
+            <View style={{ flex: 1 }}>
+              <AppText>
+                {member.name}
+                {member.id === mine?.me.id ? ' (you)' : ''}
+              </AppText>
+              <AppText variant="caption" muted>
+                {kindLabel.get(member.kind)}
+                {member.kind === 'teen' && member.userId ? ' · has a login' : ''}
+              </AppText>
+            </View>
+          </Pressable>
+        ))}
+        {can(me, 'people', 'edit') ? (
+          <Button label="Manage users" variant="secondary" onPress={() => router.push('/users')} />
+        ) : null}
       </Card>
     </Screen>
   );

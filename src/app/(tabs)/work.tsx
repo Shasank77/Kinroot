@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
+import { AddButton } from '@/components/AddButton';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen, TierBadge } from '@/components/ui';
 import { NextUpCard } from '@/components/work/NextUpCard';
 import { RegularShiftsCard } from '@/components/work/RegularShiftsCard';
@@ -97,16 +98,67 @@ export default function WorkScreen() {
   const weekPay = periodIncome(pays ?? [], entries, { start: week, end: weekEnd }, now);
   const money = (amount: number) => formatMoney(amount, currency);
 
+  const jobsCard = (
+    <Card>
+      <CardTitle>Jobs and clients</CardTitle>
+      <LoadState of={[jobs]} />
+      {jobs.data?.length === 0 ? <AppText muted>Add a job to start logging work: an employer, a client, rideshare, delivery or freelance work.</AppText> : null}
+      {jobs.data?.map((job) => (
+        <Pressable
+          key={job.id}
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/job/[id]', params: { id: job.id } })}
+          style={{ flexDirection: 'row', gap: theme.spacing.md, alignItems: 'center', minHeight: 48 }}>
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: job.colour }} />
+          <View style={{ flex: 1 }}>
+            <AppText>{job.name}</AppText>
+            <AppText variant="caption" muted>
+              {JOB_CHOICE_LABELS[jobChoice(job)]} · {payTypeLabel(job)}
+              {job.baseRate ? ` · ${formatMoney(job.baseRate, currency)}${job.payType === 'hourly' ? ' an hour' : ''}` : ''}
+            </AppText>
+          </View>
+        </Pressable>
+      ))}
+      {canAddJob(plan, jobCount) ? (
+        <Button label="Add a job or client" variant={jobCount === 0 ? 'primary' : 'secondary'} onPress={() => router.push('/job/new')} />
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+          <TierBadge tier={plan === 'free' ? 'plus' : 'pro'} />
+          <AppText variant="caption" muted style={{ flex: 1 }}>
+            {plan === 'free' ? 'Plus allows up to 5 jobs or clients.' : 'Pro allows unlimited jobs and clients.'}
+          </AppText>
+        </View>
+      )}
+    </Card>
+  );
+
+  // Someone who never added a job has no hours or income to show yet.
+  if (everyJob.data?.length === 0) {
+    return (
+      <Screen title="Work" subtitle="Jobs, clients, hours and income" floating={<AddButton />}>
+        {jobsCard}
+        <TimeOffCard asksPaid={false} />
+      </Screen>
+    );
+  }
+
+  const nothing = (amount: Split) => amount.soFar === 0 && amount.planned === 0;
+
   return (
-    <Screen title="Work" subtitle="Jobs, clients, hours and income">
+    <Screen
+      title="Work"
+      subtitle="Jobs, clients, hours and income"
+      floating={<AddButton date={toDateText(isThisWeek ? today : week)} />}>
       <NextUpCard />
 
       <Card>
         <CardTitle>Hours</CardTitle>
         <LoadState of={[work]} />
-        {work.data ? (
+        {work.data && nothing(todayHours) && nothing(weekHours) ? (
+          <AppText muted>{isThisWeek ? 'No work this week.' : 'No work that week.'}</AppText>
+        ) : work.data ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
-            <Stat label="Today" amount={todayHours} format={formatHours} />
+            {nothing(todayHours) ? null : <Stat label="Today" amount={todayHours} format={formatHours} />}
             <Stat label={isThisWeek ? 'This week' : 'That week'} amount={weekHours} format={formatHours} />
           </View>
         ) : null}
@@ -190,45 +242,15 @@ export default function WorkScreen() {
       {jobCount > 0 ? <RegularShiftsCard jobs={jobById} /> : null}
       <TimeOffCard asksPaid={!!jobs.data?.some((j) => j.kind === 'employer')} />
 
-      <Card>
-        <CardTitle>Jobs and clients</CardTitle>
-        <LoadState of={[jobs]} />
-        {jobs.data?.length === 0 ? <AppText muted>Add a job to start logging work: an employer, a client, rideshare, delivery or freelance work.</AppText> : null}
-        {jobs.data?.map((job) => (
-          <Pressable
-            key={job.id}
-            accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/job/[id]', params: { id: job.id } })}
-            style={{ flexDirection: 'row', gap: theme.spacing.md, alignItems: 'center', minHeight: 48 }}>
-            <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: job.colour }} />
-            <View style={{ flex: 1 }}>
-              <AppText>{job.name}</AppText>
-              <AppText variant="caption" muted>
-                {JOB_CHOICE_LABELS[jobChoice(job)]} · {payTypeLabel(job)}
-                {job.baseRate ? ` · ${formatMoney(job.baseRate, currency)}${job.payType === 'hourly' ? ' an hour' : ''}` : ''}
-              </AppText>
-            </View>
-          </Pressable>
-        ))}
-        {canAddJob(plan, jobCount) ? (
-          <Button label="Add a job or client" variant="secondary" onPress={() => router.push('/job/new')} />
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-            <TierBadge tier={plan === 'free' ? 'plus' : 'pro'} />
-            <AppText variant="caption" muted style={{ flex: 1 }}>
-              {plan === 'free' ? 'Plus allows up to 5 jobs or clients.' : 'Pro allows unlimited jobs and clients.'}
-            </AppText>
-          </View>
-        )}
-      </Card>
+      {jobsCard}
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <CardTitle>{showTax ? 'Estimated taxable income' : 'Estimated gross income'}</CardTitle>
+          <CardTitle>{showTax ? 'Estimated income' : 'Estimated income before tax'}</CardTitle>
           {showIncome ? null : <TierBadge tier="plus" />}
         </View>
         {!showIncome ? (
-          <AppText muted>Plus shows your expected gross income, with weekend, afternoon, night and holiday rates. In Australia and the United States it also shows your estimated taxable income, tax and income after tax.</AppText>
+          <AppText muted>Plus shows your expected pay, with weekend, afternoon, night and holiday rates. In Australia and the United States it also shows your estimated taxable income, tax and income after tax.</AppText>
         ) : !pays ? (
           work.error || everyJob.error || payError ? (
             <ErrorText variant="body">{errorText(work.error ?? everyJob.error ?? payError)}</ErrorText>
@@ -236,21 +258,30 @@ export default function WorkScreen() {
             <AppText muted>Working it out…</AppText>
           )
         ) : (
-          <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.lg, rowGap: theme.spacing.sm }}>
-              <Stat label="Gross today" amount={todayPay} format={money} />
-              <Stat label={isThisWeek ? 'Gross this week' : 'Gross that week'} amount={weekPay} format={money} />
-            </View>
-            {periods.map(({ job, period }) => (
-              <AppText key={job.id} variant="caption" muted>
-                {job.name}: {soFarText(periodIncome(pays.filter((p) => p.jobId === job.id), entries, period, now), money)} this pay period
-              </AppText>
-            ))}
-            <AppText variant="caption" muted>
-              Gross income, before tax, from your rates and the hours logged. Planned work counts once it’s over. Check your payslip for what you are actually paid.
-            </AppText>
-            <TaxEstimate weekEnd={addDays(weekStart(today), 7)} weekPay={isThisWeek ? weekPay.soFar + weekPay.planned : 0} weekHasPlanned={weekPay.planned > 0} />
-          </>
+          <TaxEstimate
+            weekEnd={addDays(weekStart(today), 7)}
+            week={{ label: isThisWeek ? 'This week' : 'That week', pay: weekPay.soFar + weekPay.planned, planned: weekPay.planned > 0 }}
+            gross={
+              nothing(todayPay) && nothing(weekPay) ? null : (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.lg, rowGap: theme.spacing.sm }}>
+                  {nothing(todayPay) ? null : <Stat small={showTax} label="Today, before tax" amount={todayPay} format={money} />}
+                  <Stat small={showTax} label={isThisWeek ? 'This week, before tax' : 'That week, before tax'} amount={weekPay} format={money} />
+                </View>
+              )
+            }
+            notes={
+              <>
+                {periods.map(({ job, period }) => (
+                  <AppText key={job.id} variant="caption" muted>
+                    {job.name}: {soFarText(periodIncome(pays.filter((p) => p.jobId === job.id), entries, period, now), money)} before tax this pay period
+                  </AppText>
+                ))}
+                <AppText variant="caption" muted>
+                  Pay before tax comes from your rates and the hours logged. Planned work counts once it’s over. Check your payslip for what you are actually paid.
+                </AppText>
+              </>
+            }
+          />
         )}
       </Card>
     </Screen>
@@ -267,11 +298,11 @@ function soFarText({ soFar, planned }: Split, format: (n: number) => string): st
 }
 
 /** What's done in large figures, and what's still planned in small grey text under it. */
-function Stat({ label, amount, format }: { label: string; amount: Split; format: (n: number) => string }) {
+function Stat({ label, amount, format, small }: { label: string; amount: Split; format: (n: number) => string; small?: boolean }) {
   const theme = useTheme();
   return (
     <View>
-      <AppText variant="display" colour={theme.colours.primary}>
+      <AppText variant={small ? 'subtitle' : 'display'} colour={small ? undefined : theme.colours.primary}>
         {format(amount.soFar)}
       </AppText>
       <AppText variant="caption" muted>

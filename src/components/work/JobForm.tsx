@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
 import { TIME_COLUMN } from '@/components/calendar/TimeRangeFields';
-import { AppText, Button, Card, CardTitle, ChoiceChips, ColourPicker, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, ColourPicker, DateField, ErrorText, SwitchRow, TextField, TimeField } from '@/components/ui';
 import { currencySymbol } from '@/domain/moneySettings';
 import { earningsVary, isAppWork, JOB_CHOICE_LABELS, jobChoice, payTypeLabel, type JobChoice, type PayType } from '@/domain/work';
 import {
@@ -127,20 +127,12 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
             <View style={{ flex: 1 }}>{rateField('sunday', 'Sunday', '1.5')}</View>
           </View>
           {rateField('publicHoliday', 'Public holiday', '2.25')}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md }}>
-            <View style={{ flex: 1 }}>
-              <AppText>Afternoon shift loading</AppText>
-              <AppText variant="caption" muted>
-                Extra pay for the whole shift, Monday to Friday, when it finishes in the evening. Starts at 15%.
-              </AppText>
-            </View>
-            <Switch
-              value={rates.afternoonOn}
-              onValueChange={(afternoonOn) => updateRates({ afternoonOn })}
-              trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
-              accessibilityLabel="Afternoon shift loading"
-            />
-          </View>
+          <SwitchRow
+            label="Afternoon shift loading"
+            hint="Extra pay for the whole shift, Monday to Friday, when it finishes in the evening. Starts at 15%."
+            value={rates.afternoonOn}
+            onChange={(afternoonOn) => updateRates({ afternoonOn })}
+          />
           {rates.afternoonOn ? (
             <>
               {rateField('afternoon', 'Afternoon shift (1.15 is 15% extra)', '1.15')}

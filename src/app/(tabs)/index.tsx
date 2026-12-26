@@ -1,22 +1,26 @@
 import { router } from 'expo-router';
-import { can, isPrimaryHolder, visibleTabs } from '@/domain/access';
+import { can, canTickStep, isPrimaryHolder, visibleTabs } from '@/domain/access';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BriefCard } from '@/components/brief/BriefCard';
+import { AddButton } from '@/components/AddButton';
+import { RoutineSteps } from '@/components/family/RoutineSteps';
 import { TasksCard } from '@/components/family/TasksCard';
 import { GetStartedCard } from '@/components/help/GetStartedCard';
 import { NoticesCard } from '@/components/notices/NoticesCard';
-import { TimelineList } from '@/components/calendar/TimelineList';
-import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, MemberChips, Screen } from '@/components/ui';
+import { TimelineList, type TimelineTicks } from '@/components/calendar/TimelineList';
+import { AppText, Card, CardTitle, ChoiceChips, Disclosure, ErrorText, MemberChips, Screen } from '@/components/ui';
 import { useBrief } from '@/data/brief';
-import { errorText, useMembers, useMyHousehold, useMyPlan, usePeople, useRoutines, useTasks, useTimeline } from '@/data/hooks';
+import { errorText, useMembers, useMyHousehold, useMyPlan, usePeople, useRoutineChecks, useRoutines, useTasks, useTimeline, useToggleCheck, useToggleTask } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { withFamilyPlans } from '@/domain/familyPlans';
 import { addDays } from '@/domain/recurrence';
+import { canTickTask } from '@/domain/tasks';
 import { PLANS } from '@/domain/plans';
-import { filterByMember, formatDayLabel, formatLongDate, formatDayRange, groupByDay } from '@/domain/timeline';
+import { filterByMember, formatDayLabel, formatLongDate, formatDayRange, groupByDay, type TimelineDay } from '@/domain/timeline';
+import { useBriefRead } from '@/lib/briefRead';
 import { useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
@@ -45,7 +49,7 @@ export default function TodayScreen() {
   const { brief, error: briefError } = useBrief(view, from);
   const timeline = useTimeline(from, to);
   const people = usePeople();
-  const names = useMemo(() => new Map((people ?? []).map((p) => [p.id, p.name])), [people]);
+  const peopleById = useMemo(() => new Map((people ?? []).map((p) => [p.id, p])), [people]);
   const tasks = useTasks();
   const routines = useRoutines();
   // The rest of the plans still show if tasks or routines can't be loaded.
@@ -57,13 +61,73 @@ export default function TodayScreen() {
   );
   const items = filterByMember(everything, person[0] ?? null);
   const grouped = groupByDay(items, from, days);
+  // In this week, the days that are over fold away so the list starts at today.
+  const past = view === 'week' && today < to ? grouped.filter((day) => day.date < today && today >= from) : [];
+  const coming = grouped.slice(past.length);
+
+  const { read, setRead } = useBriefRead(me?.id, `${view}:${toDateText(from)}`);
+  const checks = useRoutineChecks(today).data ?? [];
+  const toggleTask = useToggleTask();
+  const toggleCheck = useToggleCheck(today);
+  const tickError = toggleTask.error ?? toggleCheck.error;
+  const taskById = new Map((tasks.data ?? []).map((t) => [t.id, t]));
+  const routineById = new Map((routines.data ?? []).map((r) => [r.id, r]));
+  const ticksFor = (day: Date): TimelineTicks => ({
+    canTickTask: (id) => {
+      const task = taskById.get(id);
+      return !!task && canTickTask(task, me);
+    },
+    onToggleTask: (id, done) => toggleTask.mutate({ id, done }),
+    routine: (id) => {
+      const routine = routineById.get(id);
+      if (!routine || day.getTime() !== today.getTime()) return undefined;
+      const ticked = new Set(checks.map((c) => c.routineItemId));
+      return {
+        done: routine.items.filter((i) => ticked.has(i.id)).length,
+        steps: (
+          <RoutineSteps
+            routine={routine}
+            people={peopleById}
+            checks={checks}
+            canTick={(item) => canTickStep(me, routine, item)}
+            onToggle={(itemId, done) => toggleCheck.mutate({ itemId, done })}
+          />
+        ),
+      };
+    },
+  });
 
   const isToday = view === 'day' && anchor.getTime() === today.getTime();
   const title = view === 'day' ? formatDayLabel(anchor) : formatDayRange(from, addDays(to, -1));
   const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
 
+  const dayCard = (day: TimelineDay) => (
+    <Card key={day.date.getTime()}>
+      {view === 'week' ? <CardTitle>{formatDayLabel(day.date)}</CardTitle> : null}
+      <TimelineList
+        items={day.items}
+        day={day.date}
+        people={peopleById}
+        ticks={ticksFor(day.date)}
+        onOpenEvent={openEvent}
+        onOpenActivity={(id) => router.push({ pathname: '/activity/[id]', params: { id } })}
+        onOpenWorkout={(id) => router.push({ pathname: '/workout/[id]', params: { id } })}
+        onOpenTask={(id) => router.push({ pathname: '/task/[id]', params: { id } })}
+        onOpenRoutine={can(me, 'routines', 'edit') ? (id) => router.push({ pathname: '/routine/[id]', params: { id } }) : undefined}
+        onOpenTimeOff={me ? { memberId: me.id, open: (id) => router.push({ pathname: '/time-off/[id]', params: { id } }) } : undefined}
+        // One day already has the button under it.
+        onAddEvent={
+          view === 'week' && day.date >= today && can(me, 'calendar', 'edit')
+            ? () => router.push({ pathname: '/event/new', params: { date: toDateText(day.date) } })
+            : undefined
+        }
+        emptyText={isToday ? 'Nothing planned today.' : 'Nothing planned.'}
+      />
+    </Card>
+  );
+
   return (
-    <Screen title="Today" subtitle={formatLongDate(today)}>
+    <Screen title="Today" subtitle={formatLongDate(today)} floating={<AddButton date={toDateText(view === 'day' ? anchor : from < today && today < to ? today : from)} />}>
       <NoticesCard />
       <GetStartedCard />
       {familyHidden ? <TasksCard /> : null}
@@ -95,7 +159,9 @@ export default function TodayScreen() {
         <BriefCard
           title={isToday ? 'MORNING BRIEF' : view === 'day' ? 'DAY BRIEF' : 'WEEK BRIEF'}
           view={view}
-          brief={brief}
+          brief={read === undefined ? undefined : brief}
+          read={!!read}
+          onRead={setRead}
           enabled={me?.briefEnabled ?? true}
           briefTime={me?.briefTime ?? '06:00'}
           full={PLANS[plan].tier !== 'free'}
@@ -108,42 +174,24 @@ export default function TodayScreen() {
 
       {familyError && !timeline.error ? <ErrorText variant="body">{errorText(familyError)}</ErrorText> : null}
 
+      {tickError ? <ErrorText variant="body">{errorText(tickError)}</ErrorText> : null}
+
       {timeline.error ? (
         <ErrorText variant="body">{errorText(timeline.error)}</ErrorText>
       ) : timeline.isLoading || tasks.isLoading || routines.isLoading ? (
         <AppText muted>Loading…</AppText>
       ) : (
-        grouped.map((day) => (
-          <Card key={day.date.getTime()}>
-            {view === 'week' ? <CardTitle>{formatDayLabel(day.date)}</CardTitle> : null}
-            <TimelineList
-              items={day.items}
-              day={day.date}
-              memberName={(id) => names.get(id)}
-              onOpenEvent={openEvent}
-              onOpenActivity={(id) => router.push({ pathname: '/activity/[id]', params: { id } })}
-              onOpenWorkout={(id) => router.push({ pathname: '/workout/[id]', params: { id } })}
-              onOpenTask={(id) => router.push({ pathname: '/task/[id]', params: { id } })}
-              onOpenRoutine={can(me, 'routines', 'edit') ? (id) => router.push({ pathname: '/routine/[id]', params: { id } }) : undefined}
-              onOpenTimeOff={me ? { memberId: me.id, open: (id) => router.push({ pathname: '/time-off/[id]', params: { id } }) } : undefined}
-              // One day already has the button under it.
-              onAddEvent={
-                view === 'week' && day.date >= today && can(me, 'calendar', 'edit')
-                  ? () => router.push({ pathname: '/event/new', params: { date: toDateText(day.date) } })
-                  : undefined
-              }
-              emptyText={isToday ? 'Nothing planned today.' : 'Nothing planned.'}
-            />
-          </Card>
-        ))
+        <>
+          {past.length > 0 ? (
+            <Disclosure
+              label={past.length === 1 ? '1 earlier day' : `${past.length} earlier days`}
+              summary={formatDayRange(past[0].date, past[past.length - 1].date).replace(/^(.*) to \1 /, '$1 ')}>
+              <View style={{ gap: theme.spacing.lg }}>{past.map(dayCard)}</View>
+            </Disclosure>
+          ) : null}
+          {coming.map(dayCard)}
+        </>
       )}
-
-      {can(me, 'calendar', 'edit') ? (
-        <Button
-          label="Add to the calendar"
-          onPress={() => router.push({ pathname: '/event/new', params: { date: toDateText(view === 'day' ? anchor : from) } })}
-        />
-      ) : null}
     </Screen>
   );
 }

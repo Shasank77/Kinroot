@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ClashNote } from '@/components/calendar/ClashNote';
 import { TIME_COLUMN } from '@/components/calendar/TimeRangeFields';
-import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
+import { Button, Card, ChoiceChips, DateField, ErrorText, SwitchRow, TextField, TimeField } from '@/components/ui';
 import { ShiftPreview } from '@/components/work/ShiftPreview';
 import { useMoney, useMyHousehold, useWorkEntries } from '@/data/hooks';
 import { currencySymbol } from '@/domain/moneySettings';
@@ -132,15 +132,12 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
         />
       ) : null}
       <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-        <AppText>Worked (not just planned)</AppText>
-        <Switch
-          accessibilityLabel="Worked, not just planned"
-          value={draft.done}
-          onValueChange={(done) => update({ done })}
-          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
-        />
-      </View>
+      <SwitchRow
+        label="Worked (not just planned)"
+        accessibilityLabel="Worked, not just planned"
+        value={draft.done}
+        onChange={(done) => update({ done })}
+      />
       {overlap ? (
         <ErrorText>
           {overlap}

@@ -1,9 +1,9 @@
-import { AppText, Card, CardTitle, ChoiceChips, ErrorText } from '@/components/ui';
+import { AppText, Card, Dropdown, ErrorText } from '@/components/ui';
 import { errorText, useMoney, useSaveMoneySettings } from '@/data/hooks';
 import { COUNTRIES, countryCurrency, CURRENCIES, currencySymbol, OTHER_COUNTRY } from '@/domain/moneySettings';
 import { useTheme } from '@/theme';
 
-/** Me tab: the country, which decides the income view, and the currency money shows in. */
+/** Settings: the country, which decides the income view, and the currency money shows in. */
 export function LocationCard() {
   const theme = useTheme();
   const { country, currency, settings } = useMoney();
@@ -12,8 +12,7 @@ export function LocationCard() {
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
-      <CardTitle>Location and currency</CardTitle>
-      <ChoiceChips
+      <Dropdown
         label="Where do you live and pay tax?"
         value={country}
         // A new location brings its own currency; somewhere unlisted keeps the current one.
@@ -24,7 +23,7 @@ export function LocationCard() {
         Australia and the United States show gross income, taxable income and income after tax. Everywhere else shows gross
         income only for now.
       </AppText>
-      <ChoiceChips
+      <Dropdown
         label="Currency"
         value={currency}
         onChange={(next) => save.mutate({ currency: next })}

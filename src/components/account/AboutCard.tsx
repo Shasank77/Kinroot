@@ -1,13 +1,12 @@
-import { CardTitle, AppText, Button, Card } from '@/components/ui';
+import { AppText, Button, Card } from '@/components/ui';
 import { DELETE_ACCOUNT_URL, openPage, PRIVACY_POLICY_URL, SUPPORT_EMAIL } from '@/lib/links';
 import { useTheme } from '@/theme';
 
-/** Me tab: the privacy policy, how deleting works, and who to contact. */
+/** Settings: the privacy policy, how deleting works, and who to contact. */
 export function AboutCard() {
   const theme = useTheme();
   return (
     <Card style={{ gap: theme.spacing.sm }}>
-      <CardTitle>Privacy and contact</CardTitle>
       <Button label="Privacy policy" variant="secondary" accessibilityRole="link" onPress={() => openPage(PRIVACY_POLICY_URL)} />
       <Button
         label="How deleting an account works"

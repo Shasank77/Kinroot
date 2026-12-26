@@ -1,0 +1,149 @@
+import { router, useFocusEffect } from 'expo-router';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/ui';
+import { useJobs, useMyHousehold } from '@/data/hooks';
+import { can, isPrimaryHolder, visibleTabs } from '@/domain/access';
+import { useTheme } from '@/theme';
+
+interface Choice {
+  label: string;
+  icon: SymbolViewProps['name'];
+  open(): void;
+}
+
+/** The plus button on Today, Work and Family: adds anything this person may add. `date` is the day on screen. */
+export function AddButton({ date }: { date?: string }) {
+  const theme = useTheme();
+  const mine = useMyHousehold().data;
+  const me = mine?.me;
+  const jobs = useJobs().data;
+  const [open, setOpen] = useState(false);
+  const button = useRef<ComponentRef<typeof Pressable>>(null);
+  const first = useRef<ComponentRef<typeof Pressable>>(null);
+  const close = () => {
+    setOpen(false);
+    button.current?.focus();
+  };
+
+  // Closed again when the person comes back to the page.
+  useFocusEffect(useCallback(() => () => setOpen(false), []));
+
+  useEffect(() => {
+    if (!open) return;
+    first.current?.focus();
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setOpen(false);
+      return true;
+    });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    if (Platform.OS === 'web') document.addEventListener('keydown', onKey);
+    return () => {
+      back.remove();
+      if (Platform.OS === 'web') document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  if (!me) return null;
+
+  const params = date ? { date } : {};
+  const works = me.kind === 'adult' && visibleTabs(me, isPrimaryHolder(mine.household, me)).has('work');
+  const choices: Choice[] = [];
+  if (can(me, 'calendar', 'edit')) {
+    choices.push({ label: 'Event', icon: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }, open: () => router.push({ pathname: '/event/new', params }) });
+  }
+  if (works && jobs) {
+    choices.push(
+      jobs.length > 0
+        ? { label: 'Shift or work', icon: { ios: 'briefcase', android: 'work', web: 'work' }, open: () => router.push({ pathname: '/work/new', params }) }
+        : { label: 'Job, to add shifts to', icon: { ios: 'briefcase', android: 'work', web: 'work' }, open: () => router.push('/job/new') },
+    );
+  }
+  choices.push({ label: 'Task', icon: { ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' }, open: () => router.push('/task/new') });
+  if (can(me, 'schedules', 'edit')) {
+    choices.push({ label: 'Activity', icon: { ios: 'figure.run', android: 'directions_run', web: 'directions_run' }, open: () => router.push('/activity/new') });
+  }
+  if (can(me, 'shopping', 'edit')) {
+    choices.push({ label: 'Shopping item', icon: { ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' }, open: () => router.push({ pathname: '/shopping', params: { add: '1' } }) });
+  }
+
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.letThrough]}>
+      {open ? (
+        <Pressable
+          accessibilityLabel="Close"
+          accessibilityRole="button"
+          tabIndex={-1}
+          onPress={close}
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(2, 6, 23, 0.45)' }]}
+        />
+      ) : null}
+      <View
+        // Lines up with the end of the page's content on a wide screen.
+        style={[{ position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center' }, styles.letThrough]}>
+        <View style={[{ width: '100%', maxWidth: 720, padding: theme.spacing.lg, alignItems: 'flex-end', gap: theme.spacing.md }, styles.letThrough]}>
+          {open ? (
+            <View
+              accessibilityViewIsModal
+              accessibilityLabel="What to add"
+              role="group"
+              style={{
+                minWidth: 220,
+                backgroundColor: theme.colours.surface,
+                borderColor: theme.colours.border,
+                borderWidth: 1,
+                borderRadius: theme.radii.lg,
+                paddingVertical: theme.spacing.sm,
+              }}>
+              {choices.map((choice, index) => (
+                <Pressable
+                  key={choice.label}
+                  ref={index === 0 ? first : undefined}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Add: ${choice.label}`}
+                  onPress={() => {
+                    setOpen(false);
+                    choice.open();
+                  }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48, paddingHorizontal: theme.spacing.lg }}>
+                  <SymbolView name={choice.icon} tintColor={theme.colours.primary} size={22} />
+                  <AppText>{choice.label}</AppText>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          <Pressable
+            ref={button}
+            accessibilityRole="button"
+            accessibilityLabel={open ? 'Close the add menu' : 'Add something'}
+            aria-expanded={open}
+            onPress={() => (open ? close() : setOpen(true))}
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 28,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.colours.primaryFill,
+              boxShadow: '0 2px 8px rgba(2, 6, 23, 0.3)',
+            }}>
+            <SymbolView
+              name={open ? { ios: 'xmark', android: 'close', web: 'close' } : { ios: 'plus', android: 'add', web: 'add' }}
+              tintColor={theme.colours.primaryText}
+              size={28}
+            />
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// The web only understands box-none in a style sheet. Written inline it's ignored, and the page under the button can't be tapped.
+const styles = StyleSheet.create({ letThrough: { pointerEvents: 'box-none' } });
