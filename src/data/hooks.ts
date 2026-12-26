@@ -242,6 +242,13 @@ function timelineQueries(repo: HouseholdRepo, householdId: string | undefined, f
   };
 }
 
+/** When people in the household work, as far as this person may see. */
+export function useBusyBlocks(from: Date, to: Date) {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({ ...timelineQueries(repo, household?.id, from, to).busy, enabled: !!household });
+}
+
 /** Loads the days or weeks before and after [from, to) once it's on screen, so moving to them shows them at once. */
 export function useTimelineAhead(from: Date, days: number, ready: boolean) {
   const repo = useRepo();

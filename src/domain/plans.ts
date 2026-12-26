@@ -111,6 +111,24 @@ export const PLAN_COMPARISON: ComparisonRow[] = [
   { label: 'Invite your household', values: everyPlan((p) => p.id === 'family') },
 ];
 
+/** What everyone keeps without paying, in words: "Calendar and timeline", "Jobs and clients: 1". */
+export function staysFree(): string[] {
+  return PLAN_COMPARISON.flatMap(({ label, values }) => {
+    const { free } = values;
+    // One person's own plan always covers them, so it says nothing about what stays free.
+    if (free === false || label === 'People covered') return [];
+    return [free === true ? label : `${label}: ${free}`];
+  });
+}
+
+/** What needs a paid plan once the launch offer ends, with the smallest plan that has it. */
+export function needsPlan(): string[] {
+  return PLAN_COMPARISON.flatMap(({ label, values }) => {
+    const first = values.free === false ? PLAN_ORDER.find((id) => values[id] === true) : undefined;
+    return first ? [`${label} (${PLANS[first].name})`] : [];
+  });
+}
+
 /**
  * What a plan's button does for someone paying for `subscribed` (null when
  * they pay for nothing, which makes Free their plan).

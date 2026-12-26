@@ -26,7 +26,7 @@ export default function EditRegularShiftScreen() {
   return (
     <Screen>
       <RegularShiftForm
-        editing
+        editingId={shift.id}
         initial={regularShiftToDraft(shift)}
         // Its own job stays a choice after it's archived.
         jobs={allJobs.data.filter((j) => j.id === shift.jobId || jobs.data.some((active) => active.id === j.id))}

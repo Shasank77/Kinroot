@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { FreeOfferCard } from '@/components/plans/FreeOfferCard';
 import { PlanComparison } from '@/components/plans/PlanComparison';
 import { PlanOption } from '@/components/plans/PlanOption';
 import { PromoCodeCard } from '@/components/plans/PromoCodeCard';
@@ -49,10 +50,9 @@ export default function PlansScreen() {
             {subscription.status === 'trialing' ? 'Free trial until' : 'Current period ends'} {longDate(subscription.endsAt)}
           </AppText>
         ) : null}
-        {offerUntil ? (
-          <AppText>{`Every feature is free for everyone until ${longDate(offerUntil)}, whichever plan you choose.`}</AppText>
-        ) : null}
       </Card>
+
+      {offerUntil ? <FreeOfferCard until={offerUntil} /> : null}
 
       <ChoiceChips<BillingPeriod>
         label="Pay"

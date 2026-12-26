@@ -73,7 +73,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
           ],
         ],
   );
-  let work: SampleEntry[] = options.empty ? [] : sampleWork(new Date());
+  let work: WorkEntry[] = options.empty ? [] : sampleWork(new Date());
   let regular: RegularShift[] = [];
   let timeOff: TimeOff[] = [];
   /** Single regular shifts that were deleted, as `${regularShiftId}:${date}`. */
@@ -121,7 +121,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     regular = regular.filter((r) => r.id !== id);
     work = work.filter((w) => !(w.regularShiftId === id && isComing(w))).map((w) => (w.regularShiftId === id ? { ...w, regularShiftId: null } : w));
   };
-  const backToWork = (entry: SampleEntry): SampleEntry => ({ ...entry, off: null, timeOffId: null });
+  const backToWork = (entry: WorkEntry): WorkEntry => ({ ...entry, off: null, timeOffId: null });
 
   const find = (id: string) => {
     const member = members.find((m) => m.id === id);
@@ -395,12 +395,14 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       work = work.map((w) => (w.id === id ? { ...backToWork(w), edited: true } : w));
     },
     async listRegularShifts(memberId) {
-      return regular.filter((r) => r.memberId === memberId);
+      return regular
+        .filter((r) => r.memberId === memberId)
+        .map((r) => ({ ...r, skipped: [...skipped].filter((s) => s.startsWith(`${r.id}:`)).map((s) => s.slice(r.id.length + 1)) }));
     },
     async saveRegularShift(_householdId, memberId, id, input) {
       const today = startOfDay(new Date());
       if (!id) {
-        const shift: RegularShift = { ...input, id: `rs${nextId++}`, memberId };
+        const shift: RegularShift = { ...input, id: `rs${nextId++}`, memberId, skipped: [] };
         regular.push(shift);
         fillRegular(shift, addDays(today, -366));
         return;
@@ -770,10 +772,7 @@ function sampleJobs(): Job[] {
   ];
 }
 
-/** What the database also keeps about an entry from a regular shift. */
-type SampleEntry = WorkEntry & { regularOn?: string; edited?: boolean };
-
-function sampleWork(today: Date): SampleEntry[] {
+function sampleWork(today: Date): WorkEntry[] {
   const day = startOfDay(today);
   const base = { memberId: 'm1', breakMinutes: 0, fixedAmount: null, status: 'planned' as const, notes: null };
   return [
@@ -806,7 +805,8 @@ function sampleEvents(today: Date): CalendarEvent[] {
 function sampleBusy(today: Date): BusyBlock[] {
   const day = startOfDay(today);
   // Sam's work comes from the sample work log; this is Priya's, which Sam cannot see in detail.
-  return [
-    { memberId: 'm2', startsAt: at(addDays(day, 1), 9), endsAt: at(addDays(day, 1), 15), colour: '#8B5CF6' },
-  ];
+  // She works tomorrow, then Monday to Thursday, far enough ahead to show the days they're off together.
+  return Array.from({ length: 60 }, (_, i) => addDays(day, i + 1))
+    .filter((date, i) => i === 0 || (date.getDay() >= 1 && date.getDay() <= 4))
+    .map((date) => ({ memberId: 'm2', startsAt: at(date, 9), endsAt: at(date, 15), colour: '#8B5CF6' }));
 }

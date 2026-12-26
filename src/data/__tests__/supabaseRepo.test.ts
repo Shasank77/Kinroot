@@ -1,6 +1,6 @@
 import { AuthRetryableFetchError, AuthSessionMissingError } from '@supabase/supabase-js';
 
-import { createSupabaseRepo, friendly, toMember, toRateRule } from '../supabaseRepo';
+import { createSupabaseRepo, friendly, toMember, toRateRule, toRegularShift } from '../supabaseRepo';
 import { ChangedError } from '../types';
 
 describe('supabase mapping', () => {
@@ -44,6 +44,17 @@ describe('supabase mapping', () => {
       access: 'family',
       permissions: { people: 'view', calendar: 'edit', schedules: 'own', routines: 'none', tasks: 'own', shopping: 'edit', workTimes: 'view' },
     });
+  });
+
+  it('maps a rotating roster, with day shifts in the row’s own times', () => {
+    const row = {
+      id: 'r', job_id: 'j', member_id: 'm', kind: 'shift' as const, days_of_week: [0, 1, 2, 3, 4, 5, 6], every_weeks: 1,
+      starts_on: '2026-12-28', ends_on: null, start_time: '07:00:00', end_time: '19:00:00', break_minutes: 30, public_holidays: 'work' as const, skipped: ['2027-01-03'],
+      roster: 'DDNNOOOO', afternoon_start: null, afternoon_end: null, night_start: '19:00:00', night_end: '07:00:00',
+    };
+    expect(toRegularShift(row).roster).toEqual({ cycle: 'DDNNOOOO', times: { D: { start: '07:00', end: '19:00' }, N: { start: '19:00', end: '07:00' } } });
+    expect(toRegularShift(row).skipped).toEqual(['2027-01-03']);
+    expect(toRegularShift({ ...row, roster: null }).roster).toBeNull();
   });
 
   it('explains plan limits and permission errors in plain words', () => {

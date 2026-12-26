@@ -10,7 +10,7 @@ import type { Job } from '@/domain/work';
 import { useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
-/** Shifts that repeat every week, so nobody has to add them each time. */
+/** Shifts that repeat every week or in a roster, so nobody has to add them each time. */
 export function RegularShiftsCard({ jobs }: { jobs: Map<string, Job> }) {
   const theme = useTheme();
   const today = useToday();
@@ -21,7 +21,7 @@ export function RegularShiftsCard({ jobs }: { jobs: Map<string, Job> }) {
     <Card>
       <CardTitle>Regular shifts</CardTitle>
       <LoadState of={[query]} />
-      {data && running.length === 0 ? <AppText muted>Same shifts every week? Set them once and Kinroot adds them for you.</AppText> : null}
+      {data && running.length === 0 ? <AppText muted>Same shifts every week, or a rotating roster? Set them once and Kinroot adds them for you.</AppText> : null}
       {running.map((shift) => {
         const job = jobs.get(shift.jobId);
         const notes = regularShiftNotes(shift, today);

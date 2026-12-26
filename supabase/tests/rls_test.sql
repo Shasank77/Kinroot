@@ -1625,6 +1625,41 @@ do $$ declare mon date := (select t.mon from public.t_days t); begin
 end $$;
 update public.regular_shifts set every_weeks = 1 where id = :'reg';
 
+-- A rotating roster in place of the week: two days, two nights and four off.
+update public.regular_shifts set roster = 'DDNNOOOO', start_time = '07:00', end_time = '19:00', night_start = '19:00', night_end = '07:00' where id = :'reg';
+do $$
+declare
+  reg uuid := current_setting('test.reg')::uuid;
+  mon date := (select t.mon from public.t_days t);
+begin
+  -- Day 2 was changed by hand and day 3 deleted, so look at the second and third rounds.
+  assert (select array_agg(regular_on - mon order by regular_on) from public.work_entries
+           where regular_shift_id = reg and regular_on between mon + 8 and mon + 23) = '{8,9,10,11,16,17,18,19}', 'the pattern repeats every eight days';
+  assert (select (starts_at at time zone 'Australia/Sydney')::time from public.work_entries where regular_on = mon + 9) = '07:00', 'a day shift';
+  assert (select (starts_at at time zone 'Australia/Sydney')::time = '19:00' and ends_at - starts_at = interval '12 hours'
+            from public.work_entries where regular_on = mon + 10), 'a night shift, into the next day';
+  -- The same place in the pattern months later, after daylight saving changes.
+  assert not exists (select 1 from public.work_entries where regular_shift_id = reg and not edited and (regular_on - mon) % 8 > 3), 'never on a day off';
+  assert public.top_up_shifts() = 0, 'nothing to top up';
+
+  begin
+    update public.regular_shifts set roster = 'OOOO' where id = reg;
+    raise exception 'expected a roster without shifts to be refused';
+  exception when check_violation then null; end;
+  begin
+    update public.regular_shifts set roster = 'DDXX' where id = reg;
+    raise exception 'expected unknown letters to be refused';
+  exception when check_violation then null; end;
+  begin
+    update public.regular_shifts set roster = 'AAOO' where id = reg;
+    raise exception 'expected afternoons without times to be refused';
+  exception when check_violation then null; end;
+end $$;
+update public.regular_shifts set roster = null, start_time = '10:00', end_time = '17:00', night_start = null, night_end = null where id = :'reg';
+do $$ declare mon date := (select t.mon from public.t_days t); begin
+  assert (select count(*) from public.work_entries where regular_on between mon + 7 and mon + 13) = 4, 'back to the same days each week';
+end $$;
+
 -- A holiday takes its shifts out, for the family too. It comes back when the holiday goes.
 insert into public.time_off (household_id, member_id, kind, title, starts_on, ends_on, paid)
 select :'hr', :'rosa', 'holiday', 'Bali', mon + 7, mon + 13, true from public.t_days returning id as bali \gset

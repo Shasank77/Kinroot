@@ -2,6 +2,16 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 26 Dec 2026: rotating rosters, new headline, free offer date
+
+**Done**
+- Migration `20261227110000_rotating_rosters.sql` adds `roster` to `regular_shifts`: one letter a day (D, A, N, or O for off), repeating from `starts_on`, 2 to 56 days. Day shifts use the row's own times; afternoons and nights have their own columns. `fill_regular_shift` still makes ordinary `work_entries`. Apply it before publishing, because the app reads the new columns.
+- Before saving, the form shows the next month, hours and pay for one rotation and for 4 weeks (pay with Plus), and the days everyone who works is off (`src/domain/daysOff.ts`). Family has the same list for the next 4 weeks. It stops at each person's last known shift and only uses work times the person may see.
+- The welcome page leads with "Your shifts, your pay and the kids’ day, in one plan." and a sample day. Its take-home pay comes from `tax.ts`.
+- Welcome, Plans and Me show when the launch offer ends. What stays free is read from `PLAN_COMPARISON`, so it follows the plan rules.
+
+**Not covered**: more than one time for the same kind of shift in a roster, and two people's rosters side by side.
+
 ## 25 Dec 2026: regular shifts, days off and holidays
 
 **Done**

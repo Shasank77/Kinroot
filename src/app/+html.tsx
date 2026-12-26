@@ -2,7 +2,7 @@ import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html
 import type { ReactNode } from 'react';
 
 const DESCRIPTION =
-  "Kinroot keeps a household’s day in one place: work and shifts, kids’ routines, family events, shopping and a morning brief.";
+  "Your shifts, your pay and the kids’ day, in one plan. Kinroot also keeps family events, tasks, shopping and a morning brief.";
 
 // Web only: the root HTML for every page during static rendering.
 //

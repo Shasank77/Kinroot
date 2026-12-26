@@ -298,7 +298,7 @@ export default function WorkScreen() {
           <LinkRow
             icon={{ ios: 'repeat', android: 'repeat', web: 'repeat' }}
             title="Regular shifts"
-            detail={regular.data === undefined ? notLoaded(regular) : running.length ? running.map((shift) => `${jobById.get(shift.jobId)?.name ?? 'Archived job'}, ${describeRegularShift(shift)}`).join('; ') : 'Set up shifts that are the same every week'}
+            detail={regular.data === undefined ? notLoaded(regular) : running.length ? running.map((shift) => `${jobById.get(shift.jobId)?.name ?? 'Archived job'}, ${describeRegularShift(shift)}`).join('; ') : 'Set up weekly shifts or a rotating roster'}
             onPress={() => router.push(regular.data?.length === 0 ? '/regular-shift/new' : '/regular-shift')}
           />
         ) : null}

@@ -118,6 +118,8 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Rotating rosters, such as 4 on 4 off or 2 days, 2 nights, 4 off, or a pattern of your own. Before saving you see the next month, its hours and pay, and the days you and your household are off together. Family shows those days too (26 Dec 2026).
+- The first page shows a sample day with a shift, its pay and the school run. It, Plans and Me say when the free offer ends, and what stays free after it (26 Dec 2026).
 - Search, from the magnifying glass on Today: events, birthdays, activities, tasks, routines and shopping by name, person or note (26 Dec 2026).
 - A month view on Today, a line for the time now with what has passed dimmed, and swiping between days, weeks and months on a phone (26 Dec 2026).
 - Undo after removing a shopping item, and things you often buy to add with one tap (26 Dec 2026).

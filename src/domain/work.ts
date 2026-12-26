@@ -38,6 +38,10 @@ export interface WorkEntry {
   notes: string | null;
   /** The regular shift it came from. */
   regularShiftId?: string | null;
+  /** The day (YYYY-MM-DD) the regular shift put it on. */
+  regularOn?: string | null;
+  /** Changed by hand, so it stays when the regular shift changes. */
+  edited?: boolean;
   /** Not worked, because of time off or a public holiday. Paid leave still counts as pay. */
   off?: 'paid' | 'unpaid' | null;
   /** The time off it is off for; empty for a public holiday. */
@@ -45,7 +49,7 @@ export interface WorkEntry {
 }
 
 /** The rest is kept by the server. */
-export type WorkEntryInput = Omit<WorkEntry, 'id' | 'memberId' | 'regularShiftId' | 'off' | 'timeOffId'>;
+export type WorkEntryInput = Omit<WorkEntry, 'id' | 'memberId' | 'regularShiftId' | 'regularOn' | 'edited' | 'off' | 'timeOffId'>;
 
 /** Leaves out shifts the person is off for. */
 export function workedOnly(entries: WorkEntry[]): WorkEntry[] {
