@@ -5,6 +5,7 @@ import { errorText, useUpdateMember } from '@/data/hooks';
 import { useNotifyPermission, usePlannedReminders } from '@/data/reminders';
 import type { Member } from '@/data/types';
 import { draftToReminder, REMINDER_DAYS, reminderToDraft, validateReminderDraft, type ReminderDraft } from '@/domain/reminders';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
@@ -16,9 +17,9 @@ export function ReminderSettings({ me }: { me: Member }) {
   const update = useUpdateMember();
   const { status, ask } = useNotifyPermission();
   const count = usePlannedReminders(useNow())?.length;
-  const [draft, setDraft] = useState<ReminderDraft>(() =>
-    reminderToDraft({ enabled: me.remindersEnabled, minutesBefore: me.reminderMinutes }, null),
-  );
+  const current = reminderToDraft({ enabled: me.remindersEnabled, minutesBefore: me.reminderMinutes }, null);
+  const [draft, setDraft] = useState<ReminderDraft>(current);
+  useUnsavedGuard(draftToReminder(draft), draftToReminder(current));
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
   const change = (patch: Partial<ReminderDraft>) => {

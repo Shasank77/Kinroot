@@ -1,6 +1,6 @@
 import { useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorSpotsProvider, useErrorSpots } from '@/lib/revealError';
@@ -28,6 +28,9 @@ interface ScreenProps {
 /** Room at the end of the page, so what floats never covers the last row. */
 const FLOATING_SPACE = 72;
 
+/** Moving through the page with the Tab key on the web, what is focused stops above what floats. */
+const CLEAR_OF_FLOATING = Platform.OS === 'web' ? ({ scrollPaddingBottom: FLOATING_SPACE } as ViewStyle) : undefined;
+
 /** A tab screen: title, optional subtitle and scrolling content, centred on wide web screens. */
 export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 720, floating, children }: ScreenProps) {
   const theme = useTheme();
@@ -41,6 +44,7 @@ export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 
         <ScrollView
           {...scrollProps}
           keyboardShouldPersistTaps="handled"
+          style={floating ? CLEAR_OF_FLOATING : undefined}
           contentContainerStyle={{
             padding: theme.spacing.lg,
             paddingBottom: theme.spacing.lg + (inTabs ? 0 : insets.bottom) + (floating ? FLOATING_SPACE : 0),
