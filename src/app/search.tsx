@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
 import { AppText, Card, Screen, SymbolView, TextField, type SymbolViewProps } from '@/components/ui';
-import { useActivities, useAllEvents, useMyHousehold, usePeople, useRoutines, useShoppingList, useTasks } from '@/data/hooks';
+import { useActivities, useAllEvents, useMembers, useMyHousehold, usePeople, useRoutines, useShoppingList, useTasks } from '@/data/hooks';
 import { can } from '@/domain/access';
 import { searchPlans, type FoundPlan } from '@/domain/search';
 import { joinNames } from '@/domain/tasks';
@@ -20,6 +20,7 @@ const KINDS: Record<FoundPlan['kind'], { label: string; icon: SymbolViewProps['n
   activity: { label: 'Activity', icon: { ios: 'figure.run', android: 'directions_run', web: 'directions_run' } },
   task: { label: 'Task', icon: { ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' } },
   routine: { label: 'Routine', icon: { ios: 'repeat', android: 'repeat', web: 'repeat' } },
+  birthday: { label: 'Birthday', icon: { ios: 'birthday.cake', android: 'cake', web: 'cake' } },
   shopping: { label: 'Shopping list', icon: { ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' } },
 };
 
@@ -31,6 +32,7 @@ export default function SearchScreen() {
   const query = useDeferredValue(text);
   const me = useMyHousehold().data?.me;
   const people = usePeople();
+  const members = useMembers();
   const events = useAllEvents();
   const activities = useActivities();
   const tasks = useTasks();
@@ -48,13 +50,14 @@ export default function SearchScreen() {
           routines: routines.data ?? [],
           shopping: seesShopping ? (shopping.data ?? []) : [],
           people: people ?? [],
+          birthdays: members.data ?? [],
         },
         now,
       ),
-    [query, events.data, activities.data, tasks.data, routines.data, shopping.data, seesShopping, people, now],
+    [query, events.data, activities.data, tasks.data, routines.data, shopping.data, seesShopping, people, members.data, now],
   );
   const asked = query.trim().length > 0;
-  const loading = [events, activities, tasks, routines].filter((q) => q.data === undefined);
+  const loading = [events, members, activities, tasks, routines].filter((q) => q.data === undefined);
   const names = new Map((people ?? []).map((p) => [p.id, p.name]));
 
   return (
@@ -67,7 +70,7 @@ export default function SearchScreen() {
         autoCorrect={false}
         returnKeyType="search"
         placeholder="Dentist, Mia or swimming"
-        hint={asked ? undefined : 'Finds events, activities, tasks, routines and shopping by name, person or note.'}
+        hint={asked ? undefined : 'Finds events, birthdays, activities, tasks, routines and shopping by name, person or note.'}
       />
       {asked ? (
         <>
@@ -124,6 +127,8 @@ function opener({ kind, id }: FoundPlan, editsRoutines: boolean): (() => void) |
       return () => router.push({ pathname: '/task/[id]', params: { id } });
     case 'routine':
       return editsRoutines ? () => router.push({ pathname: '/routine/[id]', params: { id } }) : undefined;
+    case 'birthday':
+      return undefined;
     case 'shopping':
       return () => router.push('/shopping');
   }

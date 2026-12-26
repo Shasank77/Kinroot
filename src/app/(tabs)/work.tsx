@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { LoadState } from '@/components/LoadState';
+import { LoadState, type Loading } from '@/components/LoadState';
 import { AddButton } from '@/components/AddButton';
 import { AppText, Button, Card, CardTitle, ErrorText, LinkRow, Screen, TierBadge } from '@/components/ui';
 import { NextUpCard } from '@/components/work/NextUpCard';
@@ -298,14 +298,14 @@ export default function WorkScreen() {
           <LinkRow
             icon={{ ios: 'repeat', android: 'repeat', web: 'repeat' }}
             title="Regular shifts"
-            detail={running.length ? running.map((shift) => `${jobById.get(shift.jobId)?.name ?? 'Archived job'}, ${describeRegularShift(shift)}`).join('; ') : 'Set up shifts that are the same every week'}
+            detail={regular.data === undefined ? notLoaded(regular) : running.length ? running.map((shift) => `${jobById.get(shift.jobId)?.name ?? 'Archived job'}, ${describeRegularShift(shift)}`).join('; ') : 'Set up shifts that are the same every week'}
             onPress={() => router.push(regular.data?.length === 0 ? '/regular-shift/new' : '/regular-shift')}
           />
         ) : null}
         <LinkRow
           icon={{ ios: 'beach.umbrella', android: 'beach_access', web: 'beach_access' }}
           title="Days off and holidays"
-          detail={timeOff.data?.length ? describeTimeOffDates(timeOff.data[0], today) + (timeOff.data.length > 1 ? ` and ${timeOff.data.length - 1} more` : '') : 'Plan a day off or a holiday'}
+          detail={timeOff.data === undefined ? notLoaded(timeOff) : timeOff.data.length ? describeTimeOffDates(timeOff.data[0], today) + (timeOff.data.length > 1 ? ` and ${timeOff.data.length - 1} more` : '') : 'Plan a day off or a holiday'}
           onPress={() => router.push(timeOff.data?.length === 0 ? '/time-off/new' : '/time-off')}
         />
       </Card>
@@ -322,6 +322,12 @@ interface Split {
 
 function soFarText({ soFar, planned }: Split, format: (n: number) => string): string {
   return planned > 0 ? `${format(soFar)} so far, ${format(planned)} more planned` : format(soFar);
+}
+
+/** For a row whose list hasn't loaded, so it never reads as if there were none. */
+function notLoaded({ error, fetchStatus }: Loading): string {
+  if (error) return 'Couldn’t be loaded';
+  return fetchStatus === 'paused' ? 'This shows when you’re back online' : ' ';
 }
 
 /** What's done in large figures and what's still planned in small text under it. Until something is done, the plan leads. */

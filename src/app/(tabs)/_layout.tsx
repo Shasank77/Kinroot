@@ -97,7 +97,7 @@ export default function TabLayout() {
             options={{
               title: tab.title,
               href: shown.has(tab.name) ? undefined : null,
-              tabBarIcon: ({ color }) => (tab.name === 'family' ? <FamilyIcon name={tab.icon} color={color} /> : <SymbolView name={tab.icon} tintColor={color} size={24} />),
+              tabBarIcon: ({ color, focused }) => (tab.name === 'family' ? <FamilyIcon name={tab.icon} color={color} speaks={focused} /> : <SymbolView name={tab.icon} tintColor={color} size={24} />),
             }}
           />
         ))}
@@ -106,8 +106,8 @@ export default function TabLayout() {
   );
 }
 
-/** The Family icon with a small number on it when tasks are late. */
-function FamilyIcon({ name, color }: { name: IconName; color: ColorValue }) {
+/** The Family icon with a small number on it when tasks are late. The tab bar draws it twice, to fade between its colours, so only one says the number. */
+function FamilyIcon({ name, color, speaks }: { name: IconName; color: ColorValue; speaks: boolean }) {
   const theme = useTheme();
   const late = useLateTasks();
   return (
@@ -115,8 +115,9 @@ function FamilyIcon({ name, color }: { name: IconName; color: ColorValue }) {
       <SymbolView name={name} tintColor={color} size={24} />
       {late > 0 ? (
         <View
-          accessible
-          accessibilityLabel={late === 1 ? '1 late task' : `${late} late tasks`}
+          accessible={speaks}
+          aria-hidden={!speaks}
+          accessibilityLabel={speaks ? (late === 1 ? '1 late task' : `${late} late tasks`) : undefined}
           style={{
             position: 'absolute',
             top: -5,

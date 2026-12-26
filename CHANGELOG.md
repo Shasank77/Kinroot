@@ -118,7 +118,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
-- Search, from the magnifying glass on Today: events, activities, tasks, routines and shopping by name, person or note (26 Dec 2026).
+- Search, from the magnifying glass on Today: events, birthdays, activities, tasks, routines and shopping by name, person or note (26 Dec 2026).
 - A month view on Today, a line for the time now with what has passed dimmed, and swiping between days, weeks and months on a phone (26 Dec 2026).
 - Undo after removing a shopping item, and things you often buy to add with one tap (26 Dec 2026).
 - "Copy to another day" on events and shifts (26 Dec 2026).

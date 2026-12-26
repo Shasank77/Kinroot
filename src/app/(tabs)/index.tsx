@@ -59,7 +59,10 @@ export default function TodayScreen() {
   useTimelineAhead(from, days, view !== 'month' && !!timeline.items);
   const move = (to: 'earlier' | 'later') => {
     const steps = to === 'later' ? 1 : -1;
-    goTo(view === 'month' ? addMonths(anchor, steps) : addDays(anchor, steps * days));
+    if (view !== 'month') return goTo(addDays(anchor, steps * days));
+    const month = addMonths(anchor, steps);
+    // Back in this month, Day and Week show today again.
+    goTo(month.getTime() === addMonths(today, 0).getTime() ? today : month);
   };
   const swipe = useSwipe(move);
   const people = usePeople();

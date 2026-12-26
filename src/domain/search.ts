@@ -7,7 +7,7 @@ import { eventStart, type CalendarEvent } from './timeline';
 
 export interface FoundPlan {
   key: string;
-  kind: 'event' | 'activity' | 'task' | 'routine' | 'shopping';
+  kind: 'event' | 'activity' | 'task' | 'routine' | 'shopping' | 'birthday';
   id: string;
   title: string;
   /** The next time it happens, or the last time when it's over. Null for what has no date. */
@@ -25,6 +25,7 @@ export interface SearchData {
   routines: Routine[];
   shopping: ShoppingItem[];
   people: { id: string; name: string }[];
+  birthdays: { id: string; name: string; birthday: string | null }[];
 }
 
 /** How far to look for the next time a repeating plan happens. A yearly one is always within it. */
@@ -74,6 +75,14 @@ export function searchPlans(query: string, data: SearchData, now: Date): FoundPl
   for (const item of data.shopping) {
     if (!matches([], item.name)) continue;
     found.push({ key: `shopping:${item.id}`, kind: 'shopping', id: item.id, title: item.name, when: null, allDay: true, over: !!item.checkedAt, memberIds: [] });
+  }
+
+  for (const { id, name, birthday } of data.birthdays) {
+    const title = `${name}’s birthday`;
+    if (!birthday || !matches([], title)) continue;
+    const [year, month, day] = birthday.split('-').map(Number);
+    const { when } = nextTime(new Date(year, month - 1, day), null, true, 'FREQ=YEARLY', now, today);
+    found.push({ key: `birthday:${id}`, kind: 'birthday', id, title, when, allDay: true, over: false, memberIds: [] });
   }
 
   const time = (plan: FoundPlan) => plan.when?.getTime() ?? Infinity;

@@ -16,6 +16,8 @@ export function startOnlineTracking(): void {
   started = true;
   if (Platform.OS === 'web') {
     onlineManager.subscribe(() => undefined);
+    // It assumes a connection until something changes, and the web app can open without one.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) onlineManager.setOnline(false);
     return;
   }
   onlineManager.setEventListener((setOnline) =>

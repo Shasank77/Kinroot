@@ -1,19 +1,21 @@
 import { router } from 'expo-router';
 import { Pressable } from 'react-native';
 
-import { AppText, Button, Card, CardTitle, ErrorText } from '@/components/ui';
-import { errorText, useTimeOff } from '@/data/hooks';
+import { LoadState } from '@/components/LoadState';
+import { AppText, Button, Card, CardTitle } from '@/components/ui';
+import { useTimeOff } from '@/data/hooks';
 import { describeTimeOffDates, TIME_OFF_LABELS } from '@/domain/timeOff';
 import { useToday } from '@/lib/useNow';
 
 /** The person's coming days off and holidays. */
 export function TimeOffCard({ asksPaid }: { asksPaid: boolean }) {
   const today = useToday();
-  const { data, error } = useTimeOff(today);
+  const query = useTimeOff(today);
+  const { data } = query;
   return (
     <Card>
       <CardTitle>Days off and holidays</CardTitle>
-      {error ? <ErrorText variant="body">{errorText(error)}</ErrorText> : null}
+      <LoadState of={[query]} />
       {data?.length === 0 ? <AppText muted>Plan a day off or a holiday. Your shifts come off those days, and your family sees you’re off.</AppText> : null}
       {data?.map((off) => (
         <Pressable

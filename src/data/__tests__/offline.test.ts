@@ -4,10 +4,20 @@ import { cacheBuster, deserialiseCache, forgetHouseholdWhenRemoved, offlineMessa
 
 describe('offline mode', () => {
   it('saves only loaded data', () => {
-    expect(shouldPersistQuery({ queryKey: ['members', 'h'], state: { status: 'success' } })).toBe(true);
-    expect(shouldPersistQuery({ queryKey: ['members', 'h'], state: { status: 'error' } })).toBe(false);
-    expect(shouldPersistQuery({ queryKey: ['members', 'h'], state: { status: 'pending' } })).toBe(false);
-    expect(shouldPersistQuery({ queryKey: ['phone', 'events'], state: { status: 'success' } })).toBe(false);
+    expect(shouldPersistQuery({ queryKey: ['members', 'h'], state: { data: [] } })).toBe(true);
+    expect(shouldPersistQuery({ queryKey: ['my-household', 'u'], state: { data: null } })).toBe(true);
+    expect(shouldPersistQuery({ queryKey: ['members', 'h'], state: { data: undefined } })).toBe(false);
+    expect(shouldPersistQuery({ queryKey: ['phone', 'events'], state: { data: [] } })).toBe(false);
+  });
+
+  it('keeps what was saved when loading it again fails', async () => {
+    const client = new QueryClient();
+    client.setQueryData(['members', 'h'], ['Mia']);
+    await client.fetchQuery({ queryKey: ['members', 'h'], queryFn: () => Promise.reject(new Error('offline')), retry: false }).catch(() => undefined);
+    const query = client.getQueryCache().find({ queryKey: ['members', 'h'] })!;
+    expect(query.state.status).toBe('error');
+    expect(shouldPersistQuery(query)).toBe(true);
+    client.clear();
   });
 
   it('keeps each sign-in’s saved data apart', () => {
