@@ -191,11 +191,13 @@ interface WorkRow {
   status: WorkEntry['status'];
   notes: string | null;
   regular_shift_id: string | null;
+  regular_on: string | null;
+  edited: boolean;
   off: WorkEntry['off'];
   time_off_id: string | null;
 }
 
-const WORK_COLUMNS = 'id, job_id, member_id, kind, starts_at, ends_at, break_minutes, fixed_amount, status, notes, regular_shift_id, off, time_off_id';
+const WORK_COLUMNS = 'id, job_id, member_id, kind, starts_at, ends_at, break_minutes, fixed_amount, status, notes, regular_shift_id, regular_on, edited, off, time_off_id';
 
 export function toWorkEntry(row: WorkRow): WorkEntry {
   return {
@@ -210,6 +212,8 @@ export function toWorkEntry(row: WorkRow): WorkEntry {
     status: row.status,
     notes: row.notes,
     regularShiftId: row.regular_shift_id,
+    regularOn: row.regular_on,
+    edited: row.edited,
     off: row.off,
     timeOffId: row.time_off_id,
   };
@@ -228,6 +232,7 @@ interface RegularShiftRow {
   end_time: string;
   break_minutes: number;
   public_holidays: RegularShift['publicHolidays'];
+  skipped: string[];
   roster: string | null;
   afternoon_start: string | null;
   afternoon_end: string | null;
@@ -236,7 +241,7 @@ interface RegularShiftRow {
 }
 
 const REGULAR_SHIFT_COLUMNS =
-  'id, job_id, member_id, kind, days_of_week, every_weeks, starts_on, ends_on, start_time, end_time, break_minutes, public_holidays, roster, afternoon_start, afternoon_end, night_start, night_end';
+  'id, job_id, member_id, kind, days_of_week, every_weeks, starts_on, ends_on, start_time, end_time, break_minutes, public_holidays, skipped, roster, afternoon_start, afternoon_end, night_start, night_end';
 
 export function toRegularShift(row: RegularShiftRow): RegularShift {
   return {
@@ -252,6 +257,7 @@ export function toRegularShift(row: RegularShiftRow): RegularShift {
     endTime: row.end_time.slice(0, 5),
     breakMinutes: row.break_minutes,
     publicHolidays: row.public_holidays,
+    skipped: row.skipped,
     roster: row.roster === null ? null : { cycle: row.roster, times: rosterTimes(row, row.roster) },
   };
 }

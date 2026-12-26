@@ -50,9 +50,6 @@ export default function PlansScreen() {
             {subscription.status === 'trialing' ? 'Free trial until' : 'Current period ends'} {longDate(subscription.endsAt)}
           </AppText>
         ) : null}
-        {offerUntil ? (
-          <AppText>{`Every feature is free for everyone until ${longDate(offerUntil)}, whichever plan you choose.`}</AppText>
-        ) : null}
       </Card>
 
       {offerUntil ? <FreeOfferCard until={offerUntil} /> : null}

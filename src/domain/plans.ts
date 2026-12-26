@@ -115,7 +115,8 @@ export const PLAN_COMPARISON: ComparisonRow[] = [
 export function staysFree(): string[] {
   return PLAN_COMPARISON.flatMap(({ label, values }) => {
     const { free } = values;
-    if (free === false) return [];
+    // One person's own plan always covers them, so it says nothing about what stays free.
+    if (free === false || label === 'People covered') return [];
     return [free === true ? label : `${label}: ${free}`];
   });
 }

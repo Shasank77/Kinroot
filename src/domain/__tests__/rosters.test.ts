@@ -2,7 +2,8 @@ import { dayRanges, sharedDaysOff, whoIsOff } from '../daysOff';
 import { toDateText } from '../eventInput';
 import { draftToRegularShift, describeRegularShift, newRegularShiftDraft, regularDays, regularEntry, regularShiftToDraft, validateRegularShift } from '../regularShifts';
 import { clashingShifts, describeCycle, nextRosterDay, nextRoundStart, ROSTER_PRESETS, rosterDayOn } from '../rosters';
-import type { Job } from '../work';
+import { shiftKindAt, shiftsAfterSaving } from '../rosterPreview';
+import type { Job, WorkEntry } from '../work';
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day);
 const job = { id: 'j1', kind: 'employer' } as Job;
@@ -29,7 +30,7 @@ describe('rotating rosters', () => {
   it('come back into the form as they were saved', () => {
     const nights = draftToRegularShift({ ...draft, cycle: 'NNOO', times: { ...draft.times, N: { start: '22:00', end: '06:00' } } }, job);
     expect(nights).toMatchObject({ startTime: '22:00', endTime: '06:00', everyWeeks: 1, roster: { cycle: 'NNOO', times: { N: { start: '22:00' } } } });
-    const back = regularShiftToDraft({ ...nights, id: 'r', memberId: 'm' });
+    const back = regularShiftToDraft({ ...nights, id: 'r', memberId: 'm', skipped: [] });
     expect(draftToRegularShift(back, job)).toEqual(nights);
     expect(draftToRegularShift({ ...back, repeats: 'weekly', days: [1] }, job).roster).toBeNull();
   });
@@ -61,6 +62,47 @@ describe('rotating rosters', () => {
       'Your night shift ends after the next day’s day shift starts.',
     );
     expect([nextRosterDay('O'), nextRosterDay('N')]).toEqual(['D', 'O']);
+  });
+});
+
+describe('the preview of a roster', () => {
+  const input = draftToRegularShift(draft, job); // two days, two nights and four off from Mon 28 Dec
+  const now = d(2026, 12, 28);
+  const saved = (day: Date, partial: Partial<WorkEntry> = {}): WorkEntry => ({
+    ...regularEntry(input, day), id: toDateText(day), memberId: 'm', regularShiftId: 'r', regularOn: toDateText(day), edited: false, off: null, ...partial,
+  });
+  const base = { input, memberId: 'm', skipped: [], own: [], from: now, days: 16, now, offOn: () => null };
+  const starts = (list: WorkEntry[]) => list.map((w) => toDateText(new Date(w.startsAt)));
+
+  it('is the pattern, for a new one', () => {
+    expect(starts(shiftsAfterSaving(base))).toEqual([
+      '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08',
+    ]);
+  });
+
+  it('leaves deleted shifts out and keeps the times of changed ones', () => {
+    const short = new Date(2026, 11, 29, 12).toISOString();
+    const own = [saved(now), saved(d(2026, 12, 29), { edited: true, endsAt: short }), saved(d(2026, 12, 31))];
+    const list = shiftsAfterSaving({ ...base, shiftId: 'r', skipped: ['2026-12-30'], own, days: 8 });
+    expect(starts(list)).toEqual(['2026-12-28', '2026-12-29', '2026-12-31']);
+    expect(list[1].endsAt).toBe(short);
+    // One moved to another day isn't added again on its old one.
+    const moved = saved(d(2026, 12, 29), { edited: true, startsAt: new Date(2027, 0, 2, 9).toISOString(), endsAt: short.replace('2026-12-29', '2027-01-02') });
+    expect(starts(shiftsAfterSaving({ ...base, shiftId: 'r', own: [moved], days: 8 }))).toEqual(['2026-12-28', '2026-12-30', '2026-12-31', '2027-01-02']);
+  });
+
+  it('drops changed shifts after a new last day, as saving does', () => {
+    const own = [saved(d(2027, 1, 5), { edited: true })];
+    expect(starts(shiftsAfterSaving({ ...base, shiftId: 'r', own, input: { ...input, endsOn: '2026-12-29' } }))).toEqual(['2026-12-28', '2026-12-29']);
+  });
+
+  it('uses work already logged at that job instead of adding it twice', () => {
+    const logged = saved(d(2026, 12, 28), { regularShiftId: null, regularOn: null, id: 'mine' });
+    expect(shiftsAfterSaving({ ...base, own: [logged], days: 2 }).map((w) => w.id)).toEqual(['mine', 'new:2026-12-29']);
+  });
+
+  it('names a shift that isn’t on the pattern by its start', () => {
+    expect([6, 14, 22, 1].map((h) => shiftKindAt(new Date(2026, 11, 28, h)))).toEqual(['D', 'A', 'N', 'N']);
   });
 });
 

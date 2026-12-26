@@ -48,7 +48,7 @@ describe('regular shifts', () => {
 
   it('are described in words', () => {
     expect(describeRegularShift(shift({ daysOfWeek: [1, 2, 3, 4, 5] }))).toBe('Weekdays, 9:00 am to 5:00 pm');
-    const saved = { ...shift({ everyWeeks: 2, startsOn: '2026-12-28', endsOn: '2027-03-26' }), id: 'r', memberId: 'm' };
+    const saved = { ...shift({ everyWeeks: 2, startsOn: '2026-12-28', endsOn: '2027-03-26' }), id: 'r', memberId: 'm', skipped: [] };
     expect(regularShiftNotes(saved, d(2026, 12, 23))).toBe('Every 2 weeks · from Mon 28 Dec · until Fri 26 Mar');
     expect(regularShiftNotes({ ...saved, everyWeeks: 1, endsOn: null }, d(2026, 12, 30))).toBeNull();
   });

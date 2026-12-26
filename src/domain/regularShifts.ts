@@ -42,9 +42,11 @@ export interface RegularShift {
   publicHolidays: PublicHolidayChoice;
   /** A pattern counted from startsOn, instead of the days, weeks and times above. */
   roster: Roster | null;
+  /** Days whose shift the person deleted. */
+  skipped: string[];
 }
 
-export type RegularShiftInput = Omit<RegularShift, 'id' | 'memberId'>;
+export type RegularShiftInput = Omit<RegularShift, 'id' | 'memberId' | 'skipped'>;
 
 /** How far ahead shifts are made. */
 export const FILL_DAYS = 364;

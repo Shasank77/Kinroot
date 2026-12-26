@@ -2,21 +2,22 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { useNamesFor } from '@/components/family/useNamesFor';
-import { AppText, Card, CardTitle } from '@/components/ui';
-import { useBusyBlocks, useIncome, useMembers, useMoney, useMyHousehold, useMyPlan, usePublicHolidays, useTimeOff, useWorkEntries } from '@/data/hooks';
+import { AppText, Card, CardTitle, LoadingRows } from '@/components/ui';
+import { useBusyBlocks, useIncome, useMembers, useMoney, useMyHousehold, useMyPlan, usePublicHolidays, useRegularShifts, useTimeOff, useWorkEntries } from '@/data/hooks';
 import { can } from '@/domain/access';
 import { dayRanges, LOOK_AHEAD_DAYS, sharedDaysOff, whoIsOff } from '@/domain/daysOff';
 import { parseDate, toDateText } from '@/domain/eventInput';
 import { totalIncome } from '@/domain/pay';
 import { planIncludes } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
-import { regularDays, regularEntry, type RegularShiftInput } from '@/domain/regularShifts';
-import { nextRoundStart, ROSTER_DAY_LABELS, rosterDayOn, ROSTER_SHIFT_LABELS, shiftsIn, type Roster } from '@/domain/rosters';
+import type { RegularShiftInput } from '@/domain/regularShifts';
+import { shiftKindAt, shiftsAfterSaving } from '@/domain/rosterPreview';
+import { nextRoundStart, ROSTER_DAY_LABELS, rosterDayOn, ROSTER_SHIFT_LABELS, shiftsIn, type Roster, type RosterDay } from '@/domain/rosters';
 import { coversDay } from '@/domain/timeOff';
 import { formatDay, formatDayRange, formatLongDate } from '@/domain/timeline';
-import { formatHours, summariseHours, workedOnly, type Job, type WorkEntry } from '@/domain/work';
+import { formatHours, summariseHours, workedOnly, type Job } from '@/domain/work';
 import { formatMoney } from '@/domain/workInput';
-import { useToday } from '@/lib/useNow';
+import { useNow, useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 import { RosterSquare } from './RosterSquare';
@@ -51,19 +52,29 @@ export function RosterPreview({ input, job, shiftId }: RosterPreviewProps) {
   const timeOff = useTimeOff(today).data;
   const holidays = usePublicHolidays(from, addDays(from, 2 * LOOK_AHEAD_DAYS)).data;
   const fromTime = from.getTime();
-  const shifts = useMemo<WorkEntry[]>(() => {
-    const start = new Date(fromTime);
-    return regularDays(input, start, addDays(start, 2 * LOOK_AHEAD_DAYS)).map((day) => {
-      const holiday = input.publicHolidays !== 'work' && !!holidays?.has(toDateText(day));
-      const off = timeOff?.find((t) => coversDay(t, day));
-      return {
-        ...regularEntry(input, day),
-        id: toDateText(day),
+  const now = useNow().getTime();
+  const own = useWorkEntries(addDays(from, -1), addDays(from, 2 * LOOK_AHEAD_DAYS));
+  const ownWork = own.data;
+  const skipped = useRegularShifts().data?.find((s) => s.id === shiftId)?.skipped;
+  const shifts = useMemo(
+    () =>
+      shiftsAfterSaving({
+        input,
         memberId: job.memberId,
-        off: holiday ? (input.publicHolidays as 'paid' | 'unpaid') : off ? (off.paid ? 'paid' : 'unpaid') : null,
-      };
-    });
-  }, [input, fromTime, holidays, timeOff, job.memberId]);
+        shiftId,
+        skipped: skipped ?? [],
+        own: ownWork ?? [],
+        from: new Date(fromTime),
+        days: 2 * LOOK_AHEAD_DAYS,
+        now: new Date(now),
+        offOn: (day) => {
+          if (input.publicHolidays !== 'work' && holidays?.has(toDateText(day))) return input.publicHolidays;
+          const off = timeOff?.find((t) => coversDay(t, day));
+          return off ? (off.paid ? 'paid' : 'unpaid') : null;
+        },
+      }),
+    [input, job.memberId, shiftId, skipped, ownWork, fromTime, now, holidays, timeOff],
+  );
 
   // Pay is worked out minute by minute, so only for the days that are shown.
   const payEnd = Math.max(round.end.getTime(), month.end.getTime());
@@ -76,7 +87,6 @@ export function RosterPreview({ input, job, shiftId }: RosterPreviewProps) {
   };
 
   // The person's shifts from this roster, their other work, and what the rest of the household has on.
-  const ownWork = useWorkEntries(addDays(from, -1), lookTo).data;
   const household = useBusyBlocks(addDays(from, -1), lookTo).data;
   const shared = useMemo(() => {
     if (!ownWork || !household || !me) return null;
@@ -90,13 +100,26 @@ export function RosterPreview({ input, job, shiftId }: RosterPreviewProps) {
   const soon = (shared?.days ?? []).filter((d) => d < month.end);
   const otherAdults = (useMembers().data ?? []).some((m) => m.kind === 'adult' && m.id !== me?.id);
 
-  const offOn = new Set(shifts.filter((s) => s.off).map((s) => s.id));
-  const lastDay = input.endsOn ? parseDate(input.endsOn) : null;
   const single = shiftsIn(cycle).length === 1;
-  const dayOf = (date: Date) => {
-    if (date < firstDay || (lastDay && date > lastDay)) return null;
-    return offOn.has(toDateText(date)) ? 'O' : rosterDayOn(cycle, firstDay, date);
+  const lastDay = input.endsOn ? parseDate(input.endsOn) : null;
+  const shiftOn = new Map([...shifts].reverse().map((s) => [toDateText(new Date(s.startsAt)), s]));
+  const dayOf = (date: Date): RosterDay | null => {
+    const shift = shiftOn.get(toDateText(date));
+    if (shift && !shift.off) {
+      const planned = rosterDayOn(cycle, firstDay, date);
+      return planned === 'O' ? shiftKindAt(new Date(shift.startsAt)) : planned;
+    }
+    return date < from || (lastDay && date > lastDay) ? null : 'O';
   };
+
+  // What was deleted or changed by hand isn't known until the person's work has loaded.
+  if (own.isLoading) {
+    return (
+      <Card>
+        <LoadingRows rows={5} />
+      </Card>
+    );
+  }
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
@@ -115,7 +138,7 @@ export function RosterPreview({ input, job, shiftId }: RosterPreviewProps) {
               const day = dayOf(date);
               const together = sharedDays.has(date.getTime());
               const label = !day ? '' : day === 'O' ? ROSTER_DAY_LABELS.O : single ? 'On' : ROSTER_DAY_LABELS[day];
-              const spoken = !day ? 'not on this roster' : day === 'O' ? 'off' : ROSTER_SHIFT_LABELS[day].toLowerCase();
+              const spoken = !day ? (date < from ? 'before this month' : 'after the last day') : day === 'O' ? 'off' : ROSTER_SHIFT_LABELS[day].toLowerCase();
               return (
                 <View
                   key={date.getTime()}
