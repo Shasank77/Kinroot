@@ -1,6 +1,7 @@
 import type { DeletionPreview } from '@/domain/account';
 import type { MemberAccess, Permissions } from '@/domain/access';
 import type { EventInput } from '@/domain/eventInput';
+import type { PlanCheck, PlanTarget } from '@/domain/planSteps';
 import type { Activity, ActivityInput, Routine, RoutineCheck, RoutineInput } from '@/domain/family';
 import type { Challenge, ChallengeInput } from '@/domain/challenges';
 import type { EnergyLevel, Habit, HealthDay, HealthSettings, Interval, Workout, WorkoutInput } from '@/domain/health';
@@ -220,6 +221,9 @@ export interface HouseholdRepo {
   deleteRoutine(id: string): Promise<void>;
   listRoutineChecks(householdId: string, onDate: string): Promise<RoutineCheck[]>;
   setRoutineCheck(householdId: string, itemId: string, onDate: string, done: boolean, doneBy: string | null): Promise<void>;
+  /** Steps ticked inside events and activities that start in [from, to). */
+  listPlanChecks(householdId: string, from: Date, to: Date): Promise<PlanCheck[]>;
+  setPlanCheck(householdId: string, target: PlanTarget, onDate: string, step: string, done: boolean): Promise<void>;
 
   /** Open tasks the person can see, and ones finished in the last week. */
   listTasks(householdId: string): Promise<FamilyTask[]>;

@@ -2,6 +2,16 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 27 Dec 2026: steps, tiles, faces and rings
+
+**Done**
+- Migration `20261227140000_plan_steps.sql` adds `steps` to `events` and `activities`, and `plan_checks` for the ticks of each day. Apply it before publishing, because the app reads the new columns. People on a plan and its editors tick; ticks go with the plan. `src/domain/planSteps.ts` has the same rules.
+- `TimelineList` has the start times down the left (`planTimeParts`) and ticks what is over. With text at 130% or larger the times go back inside the cards, and tiles stack in one column.
+- `Tile` and `Tiles` are shared by Today (`GlanceTiles`), Family (`FamilyTiles`) and Work (`WorkTiles`). Tiles for a list on the same page scroll to it (`PageSection` and `useShowSection` in `src/lib/revealError.tsx`). They replace the shopping card on Family, and the hours and next up cards on Work.
+- `FaceSwitcher` replaces the name buttons for Whose plans. `ProgressRing` is drawn with plain views, so it needs no new package.
+
+**Not covered**: steps inside tasks. Checked in a browser only, not on a real phone.
+
 ## 27 Dec 2026: soft cards
 
 **Done**

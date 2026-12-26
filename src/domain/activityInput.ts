@@ -1,5 +1,5 @@
 /** The activity form: someone's regular activity and who helps. */
-import { END_TIME_ERROR, endAt, endFits, parseDate, repeatToRule, ruleToRepeat, toDateText, type RepeatChoice } from './eventInput';
+import { cleanSteps, END_TIME_ERROR, endAt, endFits, parseDate, repeatToRule, ruleToRepeat, toDateText, type RepeatChoice } from './eventInput';
 import type { Activity, ActivityInput } from './family';
 
 export interface ActivityDraft {
@@ -12,6 +12,8 @@ export interface ActivityDraft {
   repeat: RepeatChoice;
   helperMemberId: string | null;
   notes: string;
+  /** As typed, so one may be empty. */
+  steps: string[];
 }
 
 /** What each part of the form is called when someone else changed it. */
@@ -25,6 +27,7 @@ export const ACTIVITY_PARTS: Record<keyof ActivityDraft, string> = {
   repeat: 'repeat',
   helperMemberId: 'helper',
   notes: 'notes',
+  steps: 'steps',
 };
 
 export type ActivityDraftErrors = Partial<Record<'memberId' | 'title' | 'date' | 'startTime' | 'endTime', string>>;
@@ -42,6 +45,7 @@ export function newActivityDraft(day: Date, memberId = ''): ActivityDraft {
     repeat: 'weekly',
     helperMemberId: null,
     notes: '',
+    steps: [],
   };
 }
 
@@ -73,6 +77,7 @@ export function activityDraftToInput(draft: ActivityDraft): ActivityInput {
     repeatRule: repeatToRule(draft.repeat, day),
     helperMemberId: draft.helperMemberId,
     notes: draft.notes.trim() || null,
+    steps: cleanSteps(draft.steps),
   };
 }
 
@@ -89,5 +94,6 @@ export function activityToDraft(activity: Activity): ActivityDraft {
     repeat: ruleToRepeat(activity.repeatRule),
     helperMemberId: activity.helperMemberId,
     notes: activity.notes ?? '',
+    steps: activity.steps ?? [],
   };
 }

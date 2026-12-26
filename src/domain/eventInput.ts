@@ -14,6 +14,8 @@ export interface EventDraft {
   endTime: string; // HH:MM or empty
   repeat: RepeatChoice;
   memberIds: string[];
+  /** As typed, so one may be empty. */
+  steps: string[];
   remindDaysBefore: number;
 }
 
@@ -32,8 +34,26 @@ export const EVENT_PARTS: Record<keyof EventDraft, string> = {
   endTime: 'time',
   repeat: 'repeat',
   memberIds: 'people',
+  steps: 'steps',
   remindDaysBefore: 'highlight',
 };
+
+/** Limits for steps inside a plan. The database has the same ones. */
+export const MAX_STEPS = 20;
+export const MAX_STEP_LENGTH = 80;
+
+/** Steps as they are saved: without spaces around them, empty ones or repeats. */
+export function cleanSteps(steps: string[]): string[] {
+  const seen = new Set<string>();
+  return steps
+    .map((step) => step.trim())
+    .filter((step) => {
+      const key = step.toLowerCase();
+      if (!step || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
 
 const TIME = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 
@@ -51,6 +71,7 @@ export function newEventDraft(day: Date, type: EventType = 'event', now: Date = 
     endTime: moveEnd('09:00', startTime, '10:00'),
     repeat: type === 'birthday' ? 'yearly' : 'none',
     memberIds: [],
+    steps: [],
     remindDaysBefore: type === 'birthday' ? 7 : 0,
   };
 }
@@ -127,6 +148,7 @@ export function draftToEvent(draft: EventDraft): EventInput {
     allDay: draft.allDay,
     repeatRule: repeatToRule(draft.repeat, day),
     memberIds: draft.memberIds,
+    steps: cleanSteps(draft.steps),
     remindDaysBefore: draft.remindDaysBefore,
   };
 }
@@ -145,6 +167,7 @@ export function eventToDraft(event: CalendarEvent): EventDraft {
     endTime: event.allDay ? '10:00' : end ? toTimeText(end) : '',
     repeat: ruleToRepeat(event.repeatRule),
     memberIds: event.memberIds,
+    steps: event.steps ?? [],
     remindDaysBefore: event.remindDaysBefore,
   };
 }

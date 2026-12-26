@@ -13,6 +13,8 @@ export interface Activity {
   repeatRule: string | null;
   helperMemberId: string | null; // the adult or teen who helps
   notes: string | null;
+  /** Things to tick off for it each time, such as what to pack. */
+  steps?: string[];
   /** Where everyone on it starts with reminders. Empty follows the usual rule (sharedReminder). */
   reminder?: ReminderSetting | null;
   /** When it was last changed, as the server wrote it. */

@@ -1,13 +1,25 @@
 import { SymbolView } from '@/components/ui/SymbolView';
 import { Fragment, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { AppText, AvatarStack, Card, CheckBox, Chevron, Picture, Reveal, SoftCard } from '@/components/ui';
 import type { PersonName } from '@/data/types';
+import { startOfDay } from '@/domain/recurrence';
 import { joinNames } from '@/domain/tasks';
-import { formatClock, formatDayLabel, isOver, nowLineAt, planTime, type TimelineItem } from '@/domain/timeline';
+import { formatClock, formatDayLabel, isOver, nowLineAt, planTime, planTimeParts, type TimelineItem } from '@/domain/timeline';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
+
+import { PlanSteps, type PlanStepTicks } from './PlanSteps';
+
+/** Room for "12:30 pm" down the left. */
+const TIME_WIDTH = 60;
+
+/** Phones narrower than this, such as the first iPhone SE. */
+const NARROW = 360;
+
+/** From this text size on, the times go back inside the cards. */
+const LARGE_TEXT = 1.3;
 
 /** Ticking things off from the list. */
 export interface TimelineTicks {
@@ -15,6 +27,8 @@ export interface TimelineTicks {
   onToggleTask(id: string, done: boolean): void;
   /** How far a routine is and its steps, on the day they can be ticked. */
   routine(id: string): { done: number; steps: ReactNode } | undefined;
+  /** The steps ticked inside an event or activity on its day. */
+  plan(item: TimelineItem): PlanStepTicks;
 }
 
 interface TimelineListProps {
@@ -42,6 +56,8 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
   const theme = useTheme();
   const [openRoutine, setOpenRoutine] = useState<string | null>(null);
   const now = useNow();
+  const { width, fontScale } = useWindowDimensions();
+  const timesAside = fontScale < LARGE_TEXT;
   // Only today has a line for the time.
   const lineAt = nowLineAt(items, day, now);
   const memberName = (id: string) => people.get(id)?.name;
@@ -77,26 +93,30 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
   return (
     <View style={{ gap: theme.spacing.sm }}>
       {items.map((item, index) => {
-        const over = isOver(item, now);
         const names = item.memberIds.map(memberName).filter(Boolean) as string[];
         // A routine's first person is whose it is; the rest help with its steps.
         const helpers = item.memberIds.slice(1).map(memberName).filter(Boolean) as string[];
         const time = planTime(item, day);
+        const aside = planTimeParts(item, day);
         // Workouts and phone calendars are never shown to anyone else.
         const routine = item.routineId ? ticks?.routine(item.routineId) : undefined;
+        const over = isOver(item, now) || (!!routine && !!item.steps && routine.done >= item.steps);
         const stepsOpen = !!routine && openRoutine === item.key;
         const canTick = !!item.taskId && !!ticks?.canTickTask(item.taskId);
         // With more than one person, the circles say who, so the names aren't written out as well.
         const faces = item.memberIds.flatMap((id) => people.get(id) ?? []);
         const circles = faces.length > 1 ? faces : [];
         const isPrivate = item.kind === 'workout' || item.kind === 'phone';
+        const checklist = item.checklist;
         const detail = [
+          timesAside ? aside.rest : null,
           item.place,
           item.kind === 'task' ? (item.done ? 'Task done' : item.late ? 'Late task' : 'Task') : null,
           item.kind === 'routine' ? `Routine, ${routine ? `${routine.done} of ${item.steps} done` : item.steps === 1 ? '1 step' : `${item.steps} steps`}` : null,
           item.kind === 'routine' && helpers.length && !circles.length ? `${joinNames(helpers)} ${helpers.length === 1 ? 'helps' : 'help'}` : null,
           (item.kind === 'event' || item.kind === 'task') && names.length && !circles.length ? names.join(', ') : null,
           item.kind === 'activity' && item.helperId && !circles.length ? `${memberName(item.helperId) ?? 'Someone'} helps` : null,
+          checklist && !ticks ? (checklist.length === 1 ? '1 step' : `${checklist.length} steps`) : null,
           item.kind === 'phone' ? item.source : null,
           isPrivate ? 'Only you see this' : null,
         ]
@@ -105,9 +125,11 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
         const content = (
           <View style={{ flexDirection: 'row', gap: theme.spacing.sm, alignItems: 'center', minHeight: 44 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <AppText variant="caption" muted colour={over ? undefined : theme.colours.softMuted}>
-                {time}
-              </AppText>
+              {timesAside ? null : (
+                <AppText variant="caption" muted colour={over ? undefined : theme.colours.softMuted}>
+                  {time}
+                </AppText>
+              )}
               <AppText variant="subtitle" muted={item.done || over} style={item.done ? { textDecorationLine: 'line-through' } : undefined}>
                 {item.title}
               </AppText>
@@ -117,7 +139,8 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
                 </AppText>
               ) : null}
             </View>
-            <AvatarStack size={26} members={faces} />
+            {/* On the narrowest phones the title needs the room. */}
+            <AvatarStack size={26} members={faces} max={width < NARROW ? 2 : 4} />
             {routine ? <Chevron open={stepsOpen} colour={theme.colours.softPrimary} /> : null}
             {isPrivate ? (
               <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} tintColor={theme.colours.softMuted} size={16} />
@@ -139,7 +162,7 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
                   : item.timeOffId && onOpenTimeOff && item.memberIds.includes(onOpenTimeOff.memberId)
                     ? () => onOpenTimeOff.open(item.timeOffId!)
                     : null;
-        const label = `${item.title}, ${time}${circles.length ? `, ${joinNames(circles.map((p) => p.name))}` : ''}${routine ? `, ${routine.done} of ${item.steps} done` : ''}${isPrivate ? ', only you see this' : ''}`;
+        const label = `${item.title}, ${time}${circles.length ? `, ${joinNames(circles.map((p) => p.name))}` : ''}${routine ? `, ${routine.done} of ${item.steps} done` : ''}${isPrivate ? ', only you see this' : ''}${over ? ', finished' : ''}`;
         const row = open ? (
           <Pressable
             accessibilityRole="button"
@@ -156,11 +179,24 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
         );
         const withLine = (shown: ReactNode) => (
           <Fragment key={item.key}>
-            {lineAt === index ? <NowLine now={now} /> : null}
-            <SoftCard colour={item.colour} faded={over}>
-              {shown}
-            </SoftCard>
-            {lineAt === items.length && index === items.length - 1 ? <NowLine now={now} /> : null}
+            {lineAt === index ? <NowLine now={now} aside={timesAside} /> : null}
+            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+              {timesAside ? <TimeAside time={aside.time} over={over && !canTick} spoken={!open} /> : null}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <SoftCard colour={item.colour} faded={over}>
+                  {shown}
+                  {checklist && ticks ? (
+                    <PlanSteps
+                      title={item.title}
+                      steps={checklist}
+                      startsOpen={!over && startOfDay(day).getTime() === startOfDay(now).getTime()}
+                      {...ticks.plan(item)}
+                    />
+                  ) : null}
+                </SoftCard>
+              </View>
+            </View>
+            {lineAt === items.length && index === items.length - 1 ? <NowLine now={now} aside={timesAside} /> : null}
           </Fragment>
         );
         if (canTick) {
@@ -210,12 +246,28 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
   );
 }
 
+/** When a plan starts, beside its card, with a tick once it's over. */
+function TimeAside({ time, over, spoken }: { time: string; over: boolean; /** False when the card says the time itself. */ spoken: boolean }) {
+  const theme = useTheme();
+  return (
+    <View
+      aria-hidden={!spoken}
+      importantForAccessibility={spoken ? 'auto' : 'no-hide-descendants'}
+      style={{ width: TIME_WIDTH, paddingTop: theme.spacing.md, gap: 2 }}>
+      <AppText variant="caption" muted={over}>
+        {time}
+      </AppText>
+      {over ? <SymbolView name={{ ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' }} tintColor={theme.colours.success} size={18} /> : null}
+    </View>
+  );
+}
+
 /** Where the day is up to. */
-function NowLine({ now }: { now: Date }) {
+function NowLine({ now, aside }: { now: Date; aside: boolean }) {
   const theme = useTheme();
   return (
     <View accessible accessibilityLabel={`Now, ${formatClock(now)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-      <AppText variant="caption" colour={theme.colours.primary}>
+      <AppText variant="caption" colour={theme.colours.primary} style={aside ? { width: TIME_WIDTH } : undefined}>
         Now
       </AppText>
       <View style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: theme.colours.primary }} />

@@ -990,6 +990,79 @@ do $$ begin
 end $$;
 set role authenticated;
 
+-- Steps inside a plan: whoever is on it ticks them, a day at a time, and only its own steps.
+insert into public.events (household_id, title, starts_at, repeat_rule, member_ids, steps)
+select :'ht', 'School run', '2026-12-28 08:00+11', 'FREQ=DAILY', array[id], '{Bag,Lunch}' from public.members where name = 'Dot';
+insert into public.events (household_id, title, starts_at, member_ids, steps)
+select :'ht', 'Will only', '2026-12-28 08:00+11', array[id], '{Keys}' from public.members where name = 'Will';
+insert into public.events (household_id, title, starts_at, steps) values (:'ht', 'Picnic', '2026-12-28 12:00+11', '{Rug}');
+select set_config('test.run', id::text, false) from public.events where title = 'School run';
+select set_config('test.willonly', id::text, false) from public.events where title = 'Will only';
+select set_config('test.picnic', id::text, false) from public.events where title = 'Picnic';
+do $$ begin
+  begin
+    update public.events set steps = array[repeat('x', 81)] where title = 'Picnic';
+    raise exception 'expected steps to stay short';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.events set steps = array_fill('x'::text, array[21]) where title = 'Picnic';
+    raise exception 'expected no more than 20 steps';
+  exception when check_violation then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', 'd3333333-3333-3333-3333-333333333333', false);
+insert into public.plan_checks (household_id, event_id, on_date, step, done_by) values
+  (:'ht', current_setting('test.run')::uuid, '2026-12-28', 'Bag', current_setting('test.will')::uuid),
+  (:'ht', current_setting('test.picnic')::uuid, '2026-12-28', 'Rug', null);
+insert into public.plan_checks (household_id, event_id, on_date, step) values
+  (:'ht', current_setting('test.run')::uuid, '2026-12-28', 'Bag'),
+  (:'ht', current_setting('test.run')::uuid, '2026-12-29', 'Bag')
+on conflict (event_id, on_date, step) do nothing;
+do $$ begin
+  assert (select count(*) from public.plan_checks where step = 'Bag') = 2, 'one tick for each day';
+  assert (select count(*) from public.plan_checks c join public.members m on m.id = c.done_by where m.name = 'Dot') = 3,
+    'a tick is by whoever made it';
+  begin
+    insert into public.plan_checks (household_id, event_id, on_date, step)
+    values (current_setting('test.ht')::uuid, current_setting('test.run')::uuid, '2026-12-28', 'Homework');
+    raise exception 'expected only steps the plan has';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.plan_checks (household_id, event_id, on_date, step)
+    values (current_setting('test.ht')::uuid, current_setting('test.willonly')::uuid, '2026-12-28', 'Keys');
+    raise exception 'expected no ticks on someone else''s plan';
+  exception when insufficient_privilege or check_violation then null;
+  end;
+  begin
+    update public.events set steps = '{Nothing}' where title = 'School run';
+    assert (select steps from public.events where title = 'School run') = '{Bag,Lunch}', 'ticking is not changing the plan';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+delete from public.plan_checks where step = 'Rug';
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select count(*) from public.plan_checks) = 0, 'ticks stay inside the household';
+  begin
+    insert into public.plan_checks (household_id, event_id, on_date, step)
+    values (current_setting('test.ht')::uuid, current_setting('test.run')::uuid, '2026-12-28', 'Lunch');
+    raise exception 'expected no ticks from another household';
+  exception when insufficient_privilege or check_violation then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select count(*) from public.plan_checks) = 2, 'the family sees the ticks';
+end $$;
+delete from public.events where title in ('School run', 'Will only', 'Picnic');
+reset role;
+do $$ begin
+  assert (select count(*) from public.plan_checks) = 0, 'ticks go with the plan';
+end $$;
+set role authenticated;
+
 -- A task's reminder for everyone is set by whoever edits tasks. Dot, who can
 -- only tick it, sets just their own.
 insert into public.tasks (household_id, title, due_on, due_time, member_ids, remind, remind_minutes)

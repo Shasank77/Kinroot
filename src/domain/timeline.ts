@@ -20,6 +20,8 @@ export interface CalendarEvent {
   repeatRule: string | null;
   memberIds: string[];
   remindDaysBefore: number;
+  /** Things to tick off for it each time, such as what to pack. */
+  steps?: string[];
   /** Where everyone on it starts with reminders. Empty follows the usual rule (sharedReminder). */
   reminder?: ReminderSetting | null;
   /** When it was last changed, as the server wrote it. */
@@ -65,6 +67,8 @@ export interface TimelineItem {
   routineId?: string;
   /** How many steps a routine has. */
   steps?: number;
+  /** What to tick off for an event or activity. */
+  checklist?: string[];
   /** Who helps, for kids' activities. */
   helperId?: string | null;
   /** The phone calendar a phone event came from. */
@@ -122,6 +126,7 @@ export function buildTimeline(
         colour: colourFor(event.memberIds),
         eventId: event.id,
         ...(event.place ? { place: event.place } : {}),
+        ...(event.steps?.length ? { checklist: event.steps } : {}),
         ...(event.repeatRule ? { repeats: true } : {}),
         ...(event.reminder ? { reminder: event.reminder } : {}),
       });
@@ -145,6 +150,7 @@ export function buildTimeline(
         colour: who?.colour ?? NEUTRAL,
         activityId: activity.id,
         ...(activity.place ? { place: activity.place } : {}),
+        ...(activity.steps?.length ? { checklist: activity.steps } : {}),
         ...(activity.repeatRule ? { repeats: true } : {}),
         ...(activity.reminder ? { reminder: activity.reminder } : {}),
         helperId: activity.helperMemberId,
@@ -276,6 +282,14 @@ export function planTime(item: Pick<TimelineItem, 'kind' | 'start' | 'end' | 'al
   const text = !detail ? time : detail.startsWith('until ') ? `${time} to ${detail.slice(6)}` : `${time}, ${detail}`;
   // Keeps "9:00 am" together when the time takes two lines.
   return text.replace(/ (?=[ap]m\b)/g, '\u00a0');
+}
+
+/** The two parts of planTime, for a list with its times down the side: "7:00 am" and "Until 11:00 am". */
+export function planTimeParts(item: Pick<TimelineItem, 'kind' | 'start' | 'end' | 'allDay'>, day: Date): { time: string; rest: string | null } {
+  if (item.allDay && (item.kind === 'task' || item.kind === 'routine')) return { time: 'Any time', rest: null };
+  const { time, detail } = timeOnDay(item, day);
+  const whole = (text: string) => text.replace(/ (?=[ap]m\b)/g, '\u00a0');
+  return { time: whole(time), rest: detail ? whole(detail[0].toUpperCase() + detail.slice(1)) : null };
 }
 
 /**

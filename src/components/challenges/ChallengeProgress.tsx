@@ -1,11 +1,11 @@
 import { View } from 'react-native';
 
-import { AppText, Avatar } from '@/components/ui';
+import { AppText, Avatar, ProgressRing } from '@/components/ui';
 import { useMembers } from '@/data/hooks';
 import { challengers, describeChallenge, minutesByMember, totalMinutes, type Challenge } from '@/domain/challenges';
 import { useTheme } from '@/theme';
 
-/** One bar for the whole family, then what each person added, in household order so it is never a ranking. */
+/** One ring for the whole family, then what each person added, in household order so it is never a ranking. */
 export function ChallengeProgress({ challenge, now }: { challenge: Challenge; now: Date }) {
   const theme = useTheme();
   const members = challengers(useMembers().data ?? []);
@@ -18,20 +18,16 @@ export function ChallengeProgress({ challenge, now }: { challenge: Challenge; no
 
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.md, flexWrap: 'wrap' }}>
-        <AppText>
-          {number(total)} of {number(challenge.goalMinutes)} active minutes
-        </AppText>
-        <AppText variant="caption" colour={theme.colours.primary}>
-          {describeChallenge(challenge, now)}
-        </AppText>
-      </View>
-      <View
-        accessibilityRole="progressbar"
-        accessibilityLabel={challenge.title}
-        accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}
-        style={{ height: 12, borderRadius: 6, backgroundColor: theme.colours.border, overflow: 'hidden' }}>
-        <View style={{ width: `${share * 100}%`, height: 12, borderRadius: 6, backgroundColor: theme.colours.primary }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+        <ProgressRing label={challenge.title} done={total} total={challenge.goalMinutes} size={64} text={`${Math.floor(share * 100)}%`} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText>
+            {number(total)} of {number(challenge.goalMinutes)} active minutes
+          </AppText>
+          <AppText variant="caption" colour={theme.colours.primary}>
+            {describeChallenge(challenge, now)}
+          </AppText>
+        </View>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.lg, rowGap: theme.spacing.sm }}>
         {members.map((m) => (

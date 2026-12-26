@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { ClashNote } from '@/components/calendar/ClashNote';
+import { StepsField } from '@/components/calendar/StepsField';
 import { TimeRangeFields } from '@/components/calendar/TimeRangeFields';
 import { NO_REMINDER_EDITS, PlanReminderPicker, reminderHasError, reminderSummary, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, StickyFooter, SwitchRow, TextField } from '@/components/ui';
@@ -100,6 +101,7 @@ export function EventForm({ isNew, initial, version, target, savedReminder, memb
           isOwn={(item) => !!target && 'eventId' in target && item.eventId === target.eventId}
         />
       )}
+      {draft.type === 'birthday' && draft.steps.length === 0 ? null : <StepsField steps={draft.steps} onChange={(steps) => update({ steps })} />}
       <Disclosure
         label="More options"
         summary={[REPEATS.find((r) => r.value === draft.repeat)?.label, draft.allDay ? null : reminderSummary(reminder)].filter(Boolean).join(' · ')}
