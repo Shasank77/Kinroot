@@ -1,18 +1,15 @@
-import { View } from 'react-native';
-
 import { AppText, Button, Card } from '@/components/ui';
 import {
-  formatPrice,
-  perPersonPrice,
   PLAN_SUMMARIES,
   planAction,
   PLANS,
   TRIAL_DAYS,
-  yearlySaving,
   type BillingPeriod,
   type PlanId,
 } from '@/domain/plans';
 import { useTheme } from '@/theme';
+
+import { PriceCards } from './PriceCards';
 
 interface PlanOptionProps {
   id: PlanId;
@@ -25,34 +22,26 @@ interface PlanOptionProps {
   nowNote: string | null;
   /** Shown under the button after it's pressed. */
   message: string | null;
+  onPeriod(period: BillingPeriod): void;
   onChoose(): void;
 }
 
 /** One plan: its price, who it suits, and the button to subscribe or change to it. */
-export function PlanOption({ id, currency, period, subscribed, now, nowNote, message, onChoose }: PlanOptionProps) {
+export function PlanOption({ id, currency, period, subscribed, now, nowNote, message, onPeriod, onChoose }: PlanOptionProps) {
   const theme = useTheme();
   const action = planAction(id, subscribed);
   const current = id === now;
   // Free is what someone goes back to when an offer ends, so there is nothing to press.
   const later = !current && id === 'free' && !subscribed;
-  const saving = period === 'year' ? yearlySaving(id, currency) : 0;
-  const perPerson = perPersonPrice(id, currency, period);
   return (
     <Card style={current ? { borderColor: theme.colours.primary, borderWidth: 2 } : undefined}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: theme.spacing.md }}>
-        <AppText variant="title" accessibilityRole="header">
-          {PLANS[id].name}
-        </AppText>
-        <AppText variant="subtitle">{formatPrice(id, currency, period)}</AppText>
-      </View>
-      {perPerson ? <AppText variant="caption">{`Shared by up to ${PLANS[id].seats} people: ${perPerson}`}</AppText> : null}
+      <AppText variant="title" accessibilityRole="header">
+        {PLANS[id].name}
+      </AppText>
       <AppText muted>{PLAN_SUMMARIES[id]}</AppText>
-      {saving > 0 || action.kind === 'subscribe' ? (
-        <AppText variant="caption" colour={theme.colours.primary}>
-          {[saving > 0 ? `Save ${saving}% on 12 monthly payments` : null, action.kind === 'subscribe' ? `${TRIAL_DAYS}-day free trial` : null]
-            .filter(Boolean)
-            .join(' · ')}
-        </AppText>
+      {PLANS[id].monthlyPrice ? <PriceCards id={id} currency={currency} period={period} onChange={onPeriod} /> : null}
+      {action.kind === 'subscribe' ? (
+        <AppText variant="caption" colour={theme.colours.primary}>{`${TRIAL_DAYS}-day free trial`}</AppText>
       ) : null}
       {current ? (
         <AppText variant="subtitle" colour={theme.colours.primary}>

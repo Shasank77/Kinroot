@@ -207,6 +207,19 @@ export function formatPrice(plan: PlanId, currency: 'USD' | 'AUD', period: Billi
   return `${symbol}${price[currency].toFixed(2)} a ${period}`;
 }
 
+/** Just the figure, like "A$7.99", for where the words are beside it. */
+export function priceFigure(plan: PlanId, currency: 'USD' | 'AUD', period: BillingPeriod): string {
+  return formatPrice(plan, currency, period).split(' ')[0];
+}
+
+/** What a yearly price works out to, like "A$6.25 a month", rounded up so it never reads cheaper than it is. */
+export function monthlyEquivalent(plan: PlanId, currency: 'USD' | 'AUD'): string | null {
+  const price = PLANS[plan].yearlyPrice;
+  if (!price) return null;
+  const symbol = currency === 'USD' ? 'US$' : 'A$';
+  return `${symbol}${(Math.ceil((price[currency] / 12) * 100 - 1e-9) / 100).toFixed(2)} a month`;
+}
+
 /**
  * What a plan for several people works out to per person, for example
  * "A$1.67 a person a month" for Family, rounded up so it never reads cheaper than it is. Null for plans that cover one person.

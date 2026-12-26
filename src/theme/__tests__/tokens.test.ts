@@ -1,4 +1,4 @@
-import { colours, contrast, memberColours, textOn } from '../tokens';
+import { colours, contrast, memberColours, softFill, textOn } from '../tokens';
 
 describe.each(['light', 'dark'] as const)('%s colours are readable', (scheme) => {
   const c = colours[scheme];
@@ -15,6 +15,21 @@ describe.each(['light', 'dark'] as const)('%s colours are readable', (scheme) =>
     ['a success note', c.success, c.surface],
   ])('%s', (_, front, back) => {
     expect(contrast(front, back)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test.each(Object.entries(c.tiles))('the %s tile', (_, tile) => {
+    expect(contrast(tile.text, tile.fill)).toBeGreaterThanOrEqual(7);
+    expect(contrast(tile.muted, tile.fill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tile.mark, tile.fill)).toBeGreaterThanOrEqual(3);
+  });
+
+  test.each([...memberColours, '#64748B', '#0F766E'])('a plan in %s', (colour) => {
+    const fill = softFill(colour, scheme);
+    for (const text of [c.text, c.softMuted, c.softPrimary, c.softSuccess]) expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('something that is not a colour gives a plain card', () => {
+    expect(softFill('teal', scheme)).toBe(c.surface);
   });
 
   test('the edge of a field or tick box', () => {

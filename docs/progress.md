@@ -2,6 +2,16 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 27 Dec 2026: soft cards
+
+**Done**
+- Today opens with a greeting that counts what is still to come (`greetingParts` in `src/domain/brief.ts`), a date card with the person's own next plans (`stillToCome` in `src/domain/timeline.ts`), and two tiles: hours this week and the next shift, or tasks and shopping for people without a job. These are always about today and strictly personal.
+- The week is a row of round day buttons (`WeekStrip`). Another day, or a week, has its brief under the buttons. Every brief is one sentence with the rest behind "Full brief", which replaces folding it away.
+- Plans on Today, the work log and family activities are soft cards with a coloured edge and faces (`SoftCard`). Small text on them uses `softMuted`, `softPrimary` or `softSuccess`; tests check every colour in light and dark.
+- Plans shows each plan's monthly and yearly price side by side (`PriceCards`).
+
+**Not covered**: checked in a browser only, not on a real phone.
+
 ## 26 Dec 2026: rotating rosters, new headline, free offer date
 
 **Done**

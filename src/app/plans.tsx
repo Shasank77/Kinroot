@@ -6,7 +6,7 @@ import { PlanComparison } from '@/components/plans/PlanComparison';
 import { PlanOption } from '@/components/plans/PlanOption';
 import { PromoCodeCard } from '@/components/plans/PromoCodeCard';
 import { longDate, usePlanStatus } from '@/components/plans/usePlanStatus';
-import { AppText, Card, ChoiceChips, Disclosure, LoadingRows, Screen } from '@/components/ui';
+import { AppText, Card, Disclosure, LoadingRows, Screen } from '@/components/ui';
 import { errorText, useMyHousehold } from '@/data/hooks';
 import { PLAN_ORDER, PLANS, type BillingPeriod, type PlanId } from '@/domain/plans';
 import { useTheme } from '@/theme';
@@ -36,16 +36,6 @@ export default function PlansScreen() {
 
   const choices = (
     <>
-      <ChoiceChips<BillingPeriod>
-        label="Pay"
-        value={period}
-        onChange={setPeriod}
-        options={[
-          { value: 'month', label: 'Monthly' },
-          { value: 'year', label: 'Yearly' },
-        ]}
-      />
-
       {PLAN_ORDER.map((id) => (
         <PlanOption
           key={id}
@@ -56,6 +46,7 @@ export default function PlansScreen() {
           now={status.plan}
           nowNote={status.note}
           message={chosen === id ? notOpenYet : null}
+          onPeriod={setPeriod}
           onChoose={() => setChosen(id)}
         />
       ))}

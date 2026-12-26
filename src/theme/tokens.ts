@@ -51,6 +51,16 @@ export const memberColours = [
 
 export type ColourScheme = 'light' | 'dark';
 
+/** A coloured tile and the text on it. */
+export interface Tile {
+  fill: string;
+  text: string;
+  /** Smaller text on the tile. */
+  muted: string;
+  /** Bars and marks on the tile. */
+  mark: string;
+}
+
 export interface ThemeColours {
   background: string;
   surface: string;
@@ -75,6 +85,11 @@ export interface ThemeColours {
   danger: string;
   success: string;
   tabInactive: string;
+  /** Text on someone's colour made soft (see softFill), where the usual ones are too faint. */
+  softMuted: string;
+  softPrimary: string;
+  softSuccess: string;
+  tiles: Record<'mint' | 'blue' | 'violet' | 'amber', Tile>;
 }
 
 export const colours: Record<ColourScheme, ThemeColours> = {
@@ -96,6 +111,15 @@ export const colours: Record<ColourScheme, ThemeColours> = {
     danger: palette.red600,
     success: palette.green700,
     tabInactive: palette.slate500,
+    softMuted: '#475569',
+    softPrimary: '#115E59',
+    softSuccess: '#166534',
+    tiles: {
+      mint: { fill: '#CFF5EA', text: '#134E4A', muted: '#2B645F', mark: palette.teal700 },
+      blue: { fill: '#DBEAFE', text: '#1E3A8A', muted: '#3B558F', mark: '#2563EB' },
+      violet: { fill: '#EDE7FE', text: '#3B1D82', muted: '#5C4A93', mark: '#7C3AED' },
+      amber: { fill: '#FEF0CF', text: '#713F12', muted: '#7D5520', mark: '#B45309' },
+    },
   },
   dark: {
     background: palette.slate950,
@@ -115,8 +139,35 @@ export const colours: Record<ColourScheme, ThemeColours> = {
     danger: '#F87171',
     success: '#4ADE80',
     tabInactive: palette.slate400,
+    softMuted: '#CBD5E1',
+    softPrimary: palette.teal300,
+    softSuccess: '#86EFAC',
+    tiles: {
+      mint: { fill: '#123B38', text: '#D9FBF1', muted: '#A9D9CF', mark: palette.teal300 },
+      blue: { fill: '#172E55', text: '#DBEAFE', muted: '#ABC5EE', mark: '#60A5FA' },
+      violet: { fill: '#2C2354', text: '#EDE9FE', muted: '#C6BBF0', mark: '#A78BFA' },
+      amber: { fill: '#3B2F12', text: '#FEF3C7', muted: '#E0C78A', mark: palette.amber500 },
+    },
   },
 };
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** How much of someone's colour goes into the card behind their plan. */
+const SOFT = { light: 0.12, dark: 0.22 } as const;
+
+/** Someone's colour, faint enough to read text on. Anything that isn't a colour gives a plain card. */
+export function softFill(colour: string, scheme: ColourScheme): string {
+  const { surface } = colours[scheme];
+  if (!HEX.test(colour)) return surface;
+  const part = (i: number) => {
+    const [from, to] = [surface, colour].map((hex) => parseInt(hex.slice(i, i + 2), 16));
+    return Math.round(from + (to - from) * SOFT[scheme])
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${part(1)}${part(3)}${part(5)}`;
+}
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -136,13 +187,13 @@ const INK = '#020617';
 
 /** White, or near-black where white would be hard to read, for text on a colour someone picked. */
 export function textOn(background: string): string {
-  if (!/^#[0-9a-f]{6}$/i.test(background)) return palette.white;
+  if (!HEX.test(background)) return palette.white;
   return contrast(palette.white, background) >= 4.5 ? palette.white : INK;
 }
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
-export const radii = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
+export const radii = { sm: 8, md: 12, lg: 20, pill: 999 } as const;
 
 export const fonts = {
   heading: 'SpaceGrotesk_600SemiBold',
@@ -154,6 +205,7 @@ export const fonts = {
 
 export const typeScale = {
   display: { fontFamily: fonts.headingBold, fontSize: 28, lineHeight: 34 },
+  greeting: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 30 },
   title: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26 },
   subtitle: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 22 },
   body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22 },

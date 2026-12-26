@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { buildBrief, buildWeekBrief, planBriefNotifications, type Brief, type BriefInput, type DayBrief } from '@/domain/brief';
+import { buildBrief, buildWeekBrief, greetingParts, planBriefNotifications, type Brief, type BriefInput, type DayBrief, type GreetingPart } from '@/domain/brief';
 import { routinesForDay } from '@/domain/family';
 import { muteDuringSleep } from '@/domain/health';
 import { periodIncome } from '@/domain/pay';
@@ -11,7 +11,7 @@ import { groupByDay } from '@/domain/timeline';
 import { payPeriodFor, workedOnly } from '@/domain/work';
 import { currencySymbol } from '@/domain/moneySettings';
 import { scheduleBriefNotifications } from '@/lib/notifications';
-import { useToday } from '@/lib/useNow';
+import { useNow, useToday } from '@/lib/useNow';
 
 import { useQuietWindows } from './health';
 import {
@@ -22,6 +22,7 @@ import {
   useMyHousehold,
   useMyPlan,
   usePeople,
+  useRoutineChecks,
   useRoutines,
   useShoppingList,
   useTasks,
@@ -141,6 +142,16 @@ export function useBrief(view: 'day' | 'week', from: Date): { brief?: Brief; err
   if (view === 'week') return { brief: buildWeekBrief(inputs) };
   const isToday = from.getTime() === today.getTime();
   return { brief: buildBrief({ ...inputs[0].input, readOnTheDay: isToday }) };
+}
+
+/** Today's brief for the top of the Today tab: the greeting that counts what is still to come, and the full brief under it. */
+export function useTodaysBrief(): { brief?: Brief; greeting?: GreetingPart[]; error?: unknown } {
+  const now = useNow();
+  const today = useToday();
+  const { days, error } = useBriefInputs(today, 1);
+  const checks = useRoutineChecks(today).data ?? [];
+  if (!days) return { error };
+  return { brief: buildBrief(days[0].input), greeting: greetingParts(days[0].input, now, new Set(checks.map((c) => c.routineItemId))) };
 }
 
 /**

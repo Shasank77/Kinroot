@@ -32,7 +32,7 @@ export function CheckBox({ on, round }: { on: boolean; round?: boolean }) {
         borderRadius: round ? 12 : 6,
         borderWidth: 2,
         borderColor: on ? theme.colours.primaryFill : theme.colours.outline,
-        backgroundColor: on ? theme.colours.primaryFill : 'transparent',
+        backgroundColor: on ? theme.colours.primaryFill : theme.colours.surface,
         alignItems: 'center',
         justifyContent: 'center',
         transform: [{ scale: size }],

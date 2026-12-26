@@ -19,7 +19,7 @@ export function tourSteps(me: Person | null | undefined, isPrimary: boolean): To
     {
       tab: 'index',
       title: 'Today shows what’s on',
-      text: 'Tap a day in the week at the top to see it. Your brief sums up the day, and below it are the plans in time order, with tasks you can tick off. The plus button adds anything new, and the magnifying glass finds a plan.',
+      text: 'The top sums up your own day. Below it, tap a day in the week to see everyone’s plans in time order, with tasks you can tick off. The plus button adds anything new, and the magnifying glass finds a plan.',
     },
     {
       tab: 'work',
