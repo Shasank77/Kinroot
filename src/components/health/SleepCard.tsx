@@ -40,7 +40,7 @@ export function SleepCard({ now, settings }: { now: Date; settings: HealthSettin
   return (
     <Card style={{ gap: theme.spacing.md }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <CardTitle>Sleep window</CardTitle>
+        <CardTitle icon="sleep">Sleep window</CardTitle>
         {included ? null : <TierBadge tier="plus" />}
       </View>
       {!included ? (

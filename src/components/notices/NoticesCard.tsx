@@ -32,7 +32,7 @@ export function NoticesCard() {
   const only = notices.length === 1 && notices[0].taskId ? notices[0] : null;
   return (
     <Card style={{ borderColor: theme.colours.primary }}>
-      <CardTitle>New for you</CardTitle>
+      <CardTitle icon="notice">New for you</CardTitle>
       {notices.slice(0, SHOWN).map((notice) => {
         const words = (
           <View style={{ flex: 1 }}>

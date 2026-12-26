@@ -68,7 +68,9 @@ export default function FamilyScreen() {
             node: (
               can(me, 'routines', 'own') ? (
                 <PageSection ref={routinesPart} style={{ gap: theme.spacing.lg }}>
-                  <AppText variant="title">Today’s routines</AppText>
+                  <CardTitle icon="routine" variant="title">
+                    Today’s routines
+                  </CardTitle>
                   <LoadState of={[routines]} />
                   {routines.data && todays.length === 0 ? <AppText muted>No routines today.</AppText> : null}
                   {toggle.error ? <ErrorText variant="body">{errorText(toggle.error)}</ErrorText> : null}
@@ -99,7 +101,7 @@ export default function FamilyScreen() {
             node: (
               can(me, 'schedules', 'own') ? (
                 <Card>
-                  <CardTitle>Activities</CardTitle>
+                  <CardTitle icon="activity">Activities</CardTitle>
                   <LoadState of={[activities]} />
                   {activities.data?.length === 0 ? (
                     <AppText muted>
@@ -153,7 +155,7 @@ export default function FamilyScreen() {
             node: (
               <PageSection ref={soonPart}>
                 <Card>
-                  <CardTitle>Coming up</CardTitle>
+                  <CardTitle icon="birthday">Coming up</CardTitle>
                   <LoadState of={[upcoming]} />
                   {soon && soon.length === 0 ? (
                     <AppText muted>No birthdays or yearly events in the next 30 days. Add birthdays on each person’s details.</AppText>
@@ -183,7 +185,7 @@ export default function FamilyScreen() {
             side: true,
             node: (
               <Card>
-                <CardTitle>Household</CardTitle>
+                <CardTitle icon="household">Household</CardTitle>
                 <LoadState of={[members]} />
                 {members.data?.map((member) => (
                   <Pressable

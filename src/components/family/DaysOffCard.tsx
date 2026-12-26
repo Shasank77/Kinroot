@@ -25,7 +25,7 @@ export function DaysOffCard() {
   const ranges = dayRanges(days);
   return (
     <Card>
-      <CardTitle>{memberIds.length > 1 ? 'Days off together' : 'Days off'}</CardTitle>
+      <CardTitle icon="dayOff">{memberIds.length > 1 ? 'Days off together' : 'Days off'}</CardTitle>
       {ranges.length ? (
         <>
           <AppText>{`${whoIsOff(names)} on the marked days. Next: ${ranges[0]}.`}</AppText>

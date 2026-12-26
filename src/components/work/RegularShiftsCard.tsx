@@ -19,7 +19,7 @@ export function RegularShiftsCard({ jobs }: { jobs: Map<string, Job> }) {
   const running = (data ?? []).filter((s) => !s.endsOn || (parseDate(s.endsOn) ?? today) >= today);
   return (
     <Card>
-      <CardTitle>Regular shifts</CardTitle>
+      <CardTitle icon="repeat">Regular shifts</CardTitle>
       <LoadState of={[query]} />
       {data && running.length === 0 ? <AppText muted>Same shifts every week, or a rotating roster? Set them once and Kinroot adds them for you.</AppText> : null}
       {running.map((shift) => {

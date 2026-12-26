@@ -15,6 +15,7 @@ export { Dropdown } from './Dropdown';
 export { EmojiPicker } from './EmojiPicker';
 export { ErrorText } from './ErrorText';
 export { FaceSwitcher } from './FaceSwitcher';
+export { ICONS, type IconFor } from './icons';
 export { LoadingRows, LoadingScreen } from './Loading';
 export { LinkRow } from './LinkRow';
 export { MemberChips } from './MemberChips';

@@ -14,7 +14,7 @@ export function TimeOffCard({ asksPaid }: { asksPaid: boolean }) {
   const { data } = query;
   return (
     <Card>
-      <CardTitle>Days off and holidays</CardTitle>
+      <CardTitle icon="dayOff">Days off and holidays</CardTitle>
       <LoadState of={[query]} />
       {data?.length === 0 ? <AppText muted>Plan a day off or a holiday. Your shifts come off those days, and your family sees you’re off.</AppText> : null}
       {data?.map((off) => (

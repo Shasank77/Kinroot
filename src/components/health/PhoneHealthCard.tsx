@@ -37,7 +37,7 @@ export function PhoneHealthCard({ today }: { today: Date }) {
   return (
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <CardTitle>Steps and sleep</CardTitle>
+        <CardTitle icon="steps">Steps and sleep</CardTitle>
         {included ? null : <TierBadge tier="pro" />}
       </View>
       {!included ? (
