@@ -1,6 +1,6 @@
 import { ACCESS_PRESETS } from '../access';
 import { cleanSteps, draftToEvent, eventToDraft, newEventDraft } from '../eventInput';
-import { canTickPlan, tickedSteps, type PlanCheck } from '../planSteps';
+import { canTickPlan, tickedSteps, ticksOf, type PlanCheck } from '../planSteps';
 import { buildTimeline, planTimeParts, type CalendarEvent } from '../timeline';
 
 const run: CalendarEvent = {
@@ -33,6 +33,14 @@ it('ticks one day of a repeating plan, and only steps it still has', () => {
   const checks = [check({}), check({ step: 'Old step' }), check({ eventId: 'e2', step: 'Lunch' })];
   expect([...tickedSteps(monday, checks)]).toEqual(['Bag']);
   expect(tickedSteps(tuesday, checks).size).toBe(0);
+});
+
+it('gathers one plan’s ticks from lists that overlap, to bring back with it', () => {
+  const lists = [[check({}), check({ eventId: 'e2' })], undefined, [check({}), check({ onDate: '2026-12-22', step: 'Lunch' }), check({ step: 'Old step' })]];
+  expect(ticksOf({ eventId: 'e1' }, ['Bag', 'Lunch'], lists)).toEqual([
+    { onDate: '2026-12-21', step: 'Bag' },
+    { onDate: '2026-12-22', step: 'Lunch' },
+  ]);
 });
 
 it('lets people on a plan and its editors tick', () => {

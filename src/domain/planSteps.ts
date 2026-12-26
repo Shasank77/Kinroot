@@ -25,6 +25,18 @@ export function isCheckFor(check: PlanCheck, target: PlanTarget, onDate: string)
   return 'eventId' in target ? check.eventId === target.eventId : check.activityId === target.activityId;
 }
 
+export type PlanTick = Pick<PlanCheck, 'onDate' | 'step'>;
+
+/** One plan's ticks from several lists that may overlap, each once, for steps it still has. */
+export function ticksOf(target: PlanTarget, steps: string[], lists: (PlanCheck[] | undefined)[]): PlanTick[] {
+  const found = new Map<string, PlanTick>();
+  for (const check of lists.flatMap((list) => list ?? [])) {
+    const { onDate, step } = check;
+    if (isCheckFor(check, target, onDate) && steps.includes(step)) found.set(`${onDate} ${step}`, { onDate, step });
+  }
+  return [...found.values()];
+}
+
 /** The steps ticked for the day this item starts on. A tick for a step that has since been renamed doesn't count. */
 export function tickedSteps(item: Pick<TimelineItem, 'eventId' | 'activityId' | 'start' | 'checklist'>, checks: PlanCheck[]): Set<string> {
   const target = planTarget(item);
