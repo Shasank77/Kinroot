@@ -19,7 +19,7 @@ export function TasksCard() {
 
   return (
     <Card>
-      <CardTitle>Tasks</CardTitle>
+      <CardTitle icon="task">Tasks</CardTitle>
       {tasks.isLoading ? <LoadingRows /> : null}
       {problem ? <ErrorText variant="body">{errorText(problem)}</ErrorText> : null}
       {tasks.data?.length === 0 ? (

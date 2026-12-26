@@ -26,7 +26,7 @@ export function GetStartedCard() {
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <CardTitle>Get started</CardTitle>
+        <CardTitle icon="start">Get started</CardTitle>
         <SmallButton label="Hide" accessibilityLabel="Hide the Get started list" onPress={hide} />
       </View>
       {steps.map((step) =>

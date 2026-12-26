@@ -11,7 +11,15 @@ interface PageTitleProps {
 export function PageTitle({ title, children }: PageTitleProps) {
   const focused = useIsFocused();
   useEffect(() => {
-    if (Platform.OS === 'web' && focused && title) document.title = `${title} · Kinroot`;
+    if (Platform.OS !== 'web' || !focused || !title) return;
+    const name = `${title} · Kinroot`;
+    document.title = name;
+    // Going back, Chrome can miss a title set this early, and only takes notice again when it changes.
+    const again = setTimeout(() => {
+      document.title = '';
+      document.title = name;
+    }, 500);
+    return () => clearTimeout(again);
   }, [focused, title]);
   return children;
 }

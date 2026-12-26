@@ -50,10 +50,10 @@ export function HoursTile({ onPress }: { onPress?: () => void }) {
   const now = useNow();
   const [from, to] = thisWeek(now);
   const work = useWorkEntries(from, to);
-  if (!work.data) return <Tile colour="blue" {...waitingTile(work)} label="Hours this week" onPress={onPress} />;
+  if (!work.data) return <Tile colour="blue" icon="hours" {...waitingTile(work)} label="Hours this week" onPress={onPress} />;
   const { soFar, planned } = splitHours(work.data, from, to, now);
   const detail = planned > 0 ? `${formatHours(planned)} still planned` : soFar > 0 ? 'Nothing more planned' : 'No work this week';
-  return <Tile colour="blue" figure={formatHours(soFar)} label="Worked this week" detail={detail} part={partOf(soFar, planned)} onPress={onPress} />;
+  return <Tile colour="blue" icon="hours" figure={formatHours(soFar)} label="Worked this week" detail={detail} part={partOf(soFar, planned)} onPress={onPress} />;
 }
 
 /** Pay for this week's work so far, before tax. For plans with income. */
@@ -63,11 +63,12 @@ export function PayTile({ onPress }: { onPress?: () => void }) {
   const work = useWorkEntries(from, to);
   const { pays, error } = useIncome(work.data, from, to);
   const { currency } = useMoney();
-  if (!work.data || !pays) return <Tile colour="mint" {...waitingTile(error ? { error, fetchStatus: 'idle' } : work)} label="Pay this week" onPress={onPress} />;
+  if (!work.data || !pays) return <Tile colour="mint" icon="money" {...waitingTile(error ? { error, fetchStatus: 'idle' } : work)} label="Pay this week" onPress={onPress} />;
   const { soFar, planned } = periodIncome(pays, work.data, { start: from, end: to }, now);
   return (
     <Tile
       colour="mint"
+      icon="money"
       figure={formatMoney(soFar, currency)}
       label="Earned this week, before tax"
       detail={planned > 0 ? `${formatMoney(planned, currency)} still planned` : undefined}
@@ -83,14 +84,15 @@ export function NextShiftTile({ meId }: { meId: string }) {
   const from = startOfDay(now);
   const work = useWorkEntries(from, addDays(from, DAYS_AHEAD));
   const jobs = useAllJobs();
-  if (!work.data || !jobs.data) return <Tile colour="violet" {...waitingTile(work.data ? jobs : work)} label="Next shift" />;
+  if (!work.data || !jobs.data) return <Tile colour="violet" icon="work" {...waitingTile(work.data ? jobs : work)} label="Next shift" />;
   const { current, next } = nextUp(now, { meId, work: work.data, jobs: jobs.data, items: [] });
   const item = current ?? next;
-  if (!item) return <Tile colour="violet" figure="None" label="Next shift" detail={`In the next ${DAYS_AHEAD} days`} />;
+  if (!item) return <Tile colour="violet" icon="work" figure="None" label="Next shift" detail={`In the next ${DAYS_AHEAD} days`} />;
   const { noun, title, start, end } = item;
   return (
     <Tile
       colour="violet"
+      icon="work"
       figure={formatClock(current && end ? end : start)}
       label={current ? `Your ${noun} ends` : `Next ${noun}, ${formatDayInSentence(start, now)}`}
       detail={`${title} · ${current && end ? `${formatTimeLeft(end, now)} left` : `in ${formatTimeLeft(start, now)}`}`}

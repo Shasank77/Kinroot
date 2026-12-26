@@ -4,7 +4,9 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useTheme, type ThemeColours } from '@/theme';
 
 import { AppText } from './AppText';
+import { ICONS, type IconFor } from './icons';
 import { ProgressRing } from './ProgressRing';
+import { SymbolView } from './SymbolView';
 
 /** From this text size on, two tiles no longer fit beside each other. */
 const LARGE_TEXT = 1.3;
@@ -27,6 +29,7 @@ export function Tiles({ children }: { children: ReactNode }) {
 
 interface TileProps {
   colour: keyof ThemeColours['tiles'];
+  icon: IconFor;
   figure: string;
   label: string;
   detail?: string;
@@ -38,7 +41,7 @@ interface TileProps {
 }
 
 /** One big number with what it is, on a soft colour. */
-export function Tile({ colour, figure, label, detail, part, ring, onPress }: TileProps) {
+export function Tile({ colour, icon, figure, label, detail, part, ring, onPress }: TileProps) {
   const theme = useTheme();
   const tile = theme.colours.tiles[colour];
   return (
@@ -50,9 +53,13 @@ export function Tile({ colour, figure, label, detail, part, ring, onPress }: Til
       style={{ flex: 1, minHeight: 80, padding: theme.spacing.md, borderRadius: theme.radii.lg, backgroundColor: tile.fill }}>
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <AppText variant="greeting" colour={tile.text}>
-            {figure}
-          </AppText>
+          {/* A figure too long to fit beside the icon goes under it. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.spacing.sm }}>
+            <SymbolView name={ICONS[icon]} tintColor={tile.mark} size={26} />
+            <AppText variant="greeting" colour={tile.text}>
+              {figure}
+            </AppText>
+          </View>
           <AppText variant="caption" colour={tile.text}>
             {label}
           </AppText>

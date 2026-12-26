@@ -2,7 +2,7 @@ import { SymbolView } from '@/components/ui/SymbolView';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
-import { AppText, AvatarStack, Card, CheckBox, Chevron, Picture, Reveal, SoftCard } from '@/components/ui';
+import { AppText, AvatarStack, Card, CheckBox, Chevron, ICONS, Picture, Reveal, SoftCard, type IconFor } from '@/components/ui';
 import type { PersonName } from '@/data/types';
 import { startOfDay } from '@/domain/recurrence';
 import { joinNames } from '@/domain/tasks';
@@ -14,6 +14,18 @@ import { PlanSteps, type PlanStepTicks } from './PlanSteps';
 
 /** Room for "12:30 pm" down the left. */
 const TIME_WIDTH = 60;
+
+/** What kind of plan it is, at a glance. Tasks have a box to tick, and their icon would look like a task that is done. */
+const KIND_ICONS: Record<Exclude<TimelineItem['kind'], 'task'>, IconFor> = {
+  event: 'calendar',
+  work: 'work',
+  birthday: 'birthday',
+  activity: 'activity',
+  phone: 'phone',
+  workout: 'workout',
+  routine: 'routine',
+  off: 'dayOff',
+};
 
 /** Phones narrower than this, such as the first iPhone SE. */
 const NARROW = 360;
@@ -181,7 +193,7 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
           <Fragment key={item.key}>
             {lineAt === index ? <NowLine now={now} aside={timesAside} /> : null}
             <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              {timesAside ? <TimeAside time={aside.time} over={over && !canTick} spoken={!open} /> : null}
+              {timesAside ? <TimeAside time={aside.time} kind={item.kind} over={over && !canTick} spoken={!open} /> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <SoftCard colour={item.colour} faded={over}>
                   {shown}
@@ -246,8 +258,8 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
   );
 }
 
-/** When a plan starts, beside its card, with a tick once it's over. */
-function TimeAside({ time, over, spoken }: { time: string; over: boolean; /** False when the card says the time itself. */ spoken: boolean }) {
+/** When a plan starts and what kind it is, beside its card, with a tick once it's over. */
+function TimeAside({ time, kind, over, spoken }: { time: string; kind: TimelineItem['kind']; over: boolean; /** False when the card says the time itself. */ spoken: boolean }) {
   const theme = useTheme();
   return (
     <View
@@ -257,7 +269,10 @@ function TimeAside({ time, over, spoken }: { time: string; over: boolean; /** Fa
       <AppText variant="caption" muted={over}>
         {time}
       </AppText>
-      {over ? <SymbolView name={{ ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' }} tintColor={theme.colours.success} size={18} /> : null}
+      <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
+        {kind === 'task' ? null : <SymbolView name={ICONS[KIND_ICONS[kind]]} tintColor={over ? theme.colours.textMuted : theme.colours.primary} size={20} />}
+        {over ? <SymbolView name={ICONS.task} tintColor={theme.colours.success} size={20} /> : null}
+      </View>
     </View>
   );
 }

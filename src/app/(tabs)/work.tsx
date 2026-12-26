@@ -133,7 +133,7 @@ export default function WorkScreen() {
 
   const jobsCard = (
     <Card>
-      <CardTitle>Jobs and clients</CardTitle>
+      <CardTitle icon="work">Jobs and clients</CardTitle>
       <LoadState of={[jobs]} />
       {everyJob.data?.length === 0 ? <Picture name="work" /> : null}
       {jobs.data?.length === 0 ? <AppText muted>Add a job to start logging work: an employer, a client, rideshare, delivery or freelance work.</AppText> : null}
@@ -211,7 +211,7 @@ export default function WorkScreen() {
             key: 'log',
             node: (
               <Card>
-                <CardTitle>Work log</CardTitle>
+                <CardTitle icon="hours">Work log</CardTitle>
                 <LoadState of={[work, everyJob]} />
                 {/* This week's hours are in the tile at the top. */}
                 {work.data && !isThisWeek && thisWeek.length ? <AppText muted>{soFarText(weekHours, formatHours)}</AppText> : null}
@@ -303,7 +303,7 @@ export default function WorkScreen() {
             node:
               work.data && periods.length ? (
                 <Card>
-                  <CardTitle>Hours by pay period</CardTitle>
+                  <CardTitle icon="calendar">Hours by pay period</CardTitle>
                   {periods.map(({ job, period }) => (
                     <View key={job.id}>
                       <AppText>{job.name}</AppText>
@@ -331,7 +331,7 @@ export default function WorkScreen() {
               <PageSection ref={incomePart}>
                 <Card>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <CardTitle>{showTax ? 'Estimated income' : 'Estimated income before tax'}</CardTitle>
+                    <CardTitle icon="money">{showTax ? 'Estimated income' : 'Estimated income before tax'}</CardTitle>
                     {showIncome ? null : <TierBadge tier="plus" />}
                   </View>
                   {!showIncome ? (

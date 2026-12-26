@@ -18,7 +18,7 @@ export function WhatsNewCard() {
   if (value === undefined || value === WHATS_NEW.id || steps.length > 0 || touring) return null;
   return (
     <Card>
-      <CardTitle>What’s new</CardTitle>
+      <CardTitle icon="news">What’s new</CardTitle>
       {WHATS_NEW.lines.map((line) => (
         <View key={line} style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
           <AppText aria-hidden colour={theme.colours.primary}>
@@ -27,7 +27,8 @@ export function WhatsNewCard() {
           <AppText style={{ flex: 1 }}>{line}</AppText>
         </View>
       ))}
-      <Button label="Got it" variant="secondary" onPress={() => save(WHATS_NEW.id)} />
+      {/* Short, so the plus button never covers it. */}
+      <Button label="Got it" variant="secondary" style={{ alignSelf: 'flex-start' }} onPress={() => save(WHATS_NEW.id)} />
     </Card>
   );
 }
