@@ -10,6 +10,7 @@ import {
   noSignInNote,
   sortTasks,
   tasksForBrief,
+  tasksToday,
   taskNotice,
   taskToDraft,
   validateTaskDraft,
@@ -131,4 +132,16 @@ describe('late tasks and typed dates', () => {
     expect(withTaskText(draft, { title: 'Bins', date: '2026-12-24', time: '19:00' }, now)).toMatchObject({ title: 'Bins', due: 'tomorrow', time: '7:00 pm' });
     expect(withTaskText(draft, { title: 'Bins', date: '2026-12-29', time: null }, now)).toMatchObject({ due: 'date', date: '2026-12-29' });
   });
+});
+
+it('counts today’s tasks: due by now or any time, and what was ticked today', () => {
+  const list = [
+    task(),
+    task({ id: 't2', dueOn: null, memberIds: ['me'] }),
+    task({ id: 't3', dueOn: '2026-12-20', doneAt: new Date(2026, 11, 23, 9).toISOString() }),
+    task({ id: 't4', doneAt: new Date(2026, 11, 22, 9).toISOString() }),
+    task({ id: 't5', dueOn: '2026-12-24' }),
+  ];
+  expect(tasksToday(list, now)).toEqual({ done: 1, total: 3 });
+  expect(tasksToday(list, now, 'me')).toEqual({ done: 0, total: 1 });
 });

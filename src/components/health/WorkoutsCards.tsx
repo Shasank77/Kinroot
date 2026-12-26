@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, CardTitle, CheckBox, ErrorText } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, CheckBox, ErrorText, ProgressRing } from '@/components/ui';
 import { useBusyTimes, useHealthDay, useSaveWorkout, useSleepWindows, useWorkouts } from '@/data/health';
 import { errorText, useMembers, useMyHousehold, useTimeline } from '@/data/hooks';
 import {
@@ -112,7 +112,6 @@ export function GapsCard({ now, settings }: { now: Date; settings: HealthSetting
 
 /** This week's workouts, Monday to Sunday, with a tick for each. */
 export function WeekCard({ now }: { now: Date }) {
-  const theme = useTheme();
   const today = startOfDay(now);
   const monday = addDays(today, -((today.getDay() + 6) % 7));
   const week = useWorkouts(monday, addDays(monday, 7));
@@ -123,12 +122,15 @@ export function WeekCard({ now }: { now: Date }) {
   return (
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <CardTitle>This week</CardTitle>
-        {week.data ? (
-          <AppText variant="caption" colour={theme.colours.primary}>
-            {weekProgress(list)}
-          </AppText>
-        ) : null}
+        <View>
+          <CardTitle>Workouts this week</CardTitle>
+          {week.data ? (
+            <AppText variant="caption" muted>
+              {weekProgress(list)}
+            </AppText>
+          ) : null}
+        </View>
+        {list.length ? <ProgressRing label="Workouts this week" done={list.filter((w) => w.doneAt).length} total={list.length} /> : null}
       </View>
       {week.error ? <ErrorText variant="body">{errorText(week.error)}</ErrorText> : null}
       {list.map((workout) => (

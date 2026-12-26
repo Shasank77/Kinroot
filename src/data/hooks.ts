@@ -10,6 +10,7 @@ import { toDateText, type EventInput } from '@/domain/eventInput';
 import { can, type Permissions } from '@/domain/access';
 import { changedMessage } from '@/domain/editing';
 import type { ActivityInput, Routine, RoutineInput } from '@/domain/family';
+import { isCheckFor, type PlanCheck, type PlanTarget } from '@/domain/planSteps';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { workoutsToItems } from '@/domain/health';
 import type { RegularShiftInput } from '@/domain/regularShifts';
@@ -776,6 +777,43 @@ export function useToggleCheck(day: Date) {
     },
     onError: (_error, _vars, context) => client.setQueryData(key, context?.before),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/** Steps ticked inside events and activities that start in [from, to). */
+export function usePlanChecks(from: Date, to: Date) {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['plan-checks', household?.id, toDateText(from), toDateText(to)],
+    queryFn: () => repo.listPlanChecks(household!.id, from, to),
+    enabled: !!household,
+  });
+}
+
+/** Ticks or unticks a step inside a plan, showing the change straight away. */
+export function useTogglePlanStep() {
+  const repo = useRepo();
+  const mine = useMyHousehold().data;
+  const client = useQueryClient();
+  const all = { queryKey: ['plan-checks', mine?.household.id] };
+  return useMutation({
+    mutationFn: ({ target, onDate, step, done }: { target: PlanTarget; onDate: string; step: string; done: boolean }) =>
+      repo.setPlanCheck(mine!.household.id, target, onDate, step, done),
+    onMutate: async ({ target, onDate, step, done }) => {
+      if (done) tickFeel();
+      await client.cancelQueries(all);
+      const before = client.getQueriesData<PlanCheck[]>(all);
+      for (const [key, checks] of before) {
+        const [from, to] = [String(key[2]), String(key[3])];
+        if (!checks || onDate < from || onDate >= to) continue;
+        const without = checks.filter((c) => !(isCheckFor(c, target, onDate) && c.step === step));
+        client.setQueryData(key, done ? [...without, { eventId: null, activityId: null, ...target, onDate, step, doneBy: mine?.me.id ?? null }] : without);
+      }
+      return { before };
+    },
+    onError: (_error, _vars, context) => context?.before.forEach(([key, checks]) => client.setQueryData(key, checks)),
+    onSettled: () => client.invalidateQueries(all),
   });
 }
 

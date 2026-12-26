@@ -96,11 +96,12 @@ interface EventRow extends RemindColumns {
   all_day: boolean;
   repeat_rule: string | null;
   member_ids: string[];
+  steps: string[];
   remind_days_before: number;
   updated_at: string;
 }
 
-const EVENT_COLUMNS = 'id, household_id, title, place, type, starts_at, ends_at, all_day, repeat_rule, member_ids, remind_days_before, remind, remind_minutes, updated_at';
+const EVENT_COLUMNS = 'id, household_id, title, place, type, starts_at, ends_at, all_day, repeat_rule, member_ids, steps, remind_days_before, remind, remind_minutes, updated_at';
 
 export function toEvent(row: EventRow): CalendarEvent {
   return {
@@ -114,6 +115,7 @@ export function toEvent(row: EventRow): CalendarEvent {
     allDay: row.all_day,
     repeatRule: row.repeat_rule,
     memberIds: row.member_ids ?? [],
+    steps: row.steps ?? [],
     remindDaysBefore: row.remind_days_before,
     reminder: toReminder(row),
     updatedAt: row.updated_at,
@@ -130,6 +132,7 @@ function eventRow(input: EventInput) {
     all_day: input.allDay,
     repeat_rule: input.repeatRule,
     member_ids: input.memberIds,
+    steps: input.steps ?? [],
     remind_days_before: input.remindDaysBefore,
     ...remindColumns(input.reminder),
   };
@@ -1097,6 +1100,37 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
       if (error) throw friendly(error);
     },
 
+    async listPlanChecks(householdId, from, to) {
+      const { data, error } = await client
+        .from('plan_checks')
+        .select('event_id, activity_id, on_date, step, done_by')
+        .eq('household_id', householdId)
+        .gte('on_date', toDateText(from))
+        .lt('on_date', toDateText(to));
+      if (error) throw friendly(error);
+      return (data as { event_id: string | null; activity_id: string | null; on_date: string; step: string; done_by: string | null }[]).map((c) => ({
+        eventId: c.event_id,
+        activityId: c.activity_id,
+        onDate: c.on_date,
+        step: c.step,
+        doneBy: c.done_by,
+      }));
+    },
+
+    async setPlanCheck(householdId, target, onDate, step, done) {
+      const plan = 'eventId' in target ? { event_id: target.eventId } : { activity_id: target.activityId };
+      // The server fills in who ticked it.
+      const { error } = done
+        ? await client
+            .from('plan_checks')
+            .upsert(
+              { household_id: householdId, ...plan, on_date: onDate, step },
+              { onConflict: `${Object.keys(plan)[0]},on_date,step`, ignoreDuplicates: true },
+            )
+        : await client.from('plan_checks').delete().match({ ...plan, on_date: onDate, step });
+      if (error) throw friendly(error);
+    },
+
     async listTasks(householdId) {
       const doneSince = new Date(Date.now() - DONE_TASK_DAYS * 86_400_000).toISOString();
       const { data, error } = await client
@@ -1396,10 +1430,11 @@ interface ActivityRow extends RemindColumns {
   repeat_rule: string | null;
   helper_member_id: string | null;
   notes: string | null;
+  steps: string[];
   updated_at: string;
 }
 
-const ACTIVITY_COLUMNS = 'id, household_id, member_id, title, place, starts_at, ends_at, repeat_rule, helper_member_id, notes, remind, remind_minutes, updated_at';
+const ACTIVITY_COLUMNS = 'id, household_id, member_id, title, place, starts_at, ends_at, repeat_rule, helper_member_id, notes, steps, remind, remind_minutes, updated_at';
 
 export function toActivity(row: ActivityRow): Activity {
   return {
@@ -1413,6 +1448,7 @@ export function toActivity(row: ActivityRow): Activity {
     repeatRule: row.repeat_rule,
     helperMemberId: row.helper_member_id,
     notes: row.notes,
+    steps: row.steps ?? [],
     reminder: toReminder(row),
     updatedAt: row.updated_at,
   };
@@ -1428,6 +1464,7 @@ function activityRow(input: ActivityInput) {
     repeat_rule: input.repeatRule,
     helper_member_id: input.helperMemberId,
     notes: input.notes,
+    steps: input.steps ?? [],
     ...remindColumns(input.reminder),
   };
 }

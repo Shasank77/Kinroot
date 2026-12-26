@@ -48,6 +48,7 @@ export default function EditEventScreen() {
             {value.allDay ? ', all day' : `, ${formatClock(start)}`}
           </AppText>
           <AppText muted>{describeRule(parseRule(value.repeatRule))}</AppText>
+          {value.steps?.length ? <AppText>Steps: {value.steps.join(', ')}</AppText> : null}
         </Card>
         <PlaceCard place={value.place} />
         {value.allDay ? null : (

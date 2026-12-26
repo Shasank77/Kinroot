@@ -46,6 +46,7 @@ export default function EditActivityScreen() {
           <CardTitle>{who}: {activity.title}</CardTitle>
           <AppText muted>{describeRule(parseRule(activity.repeatRule))}</AppText>
           <AppText muted>{helper ? `${helper} helps` : 'No helper set'}</AppText>
+          {activity.steps?.length ? <AppText>Steps: {activity.steps.join(', ')}</AppText> : null}
         </Card>
         <PlaceCard place={activity.place} />
         <ReminderCard

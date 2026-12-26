@@ -87,6 +87,11 @@ export const HELP_TOPICS: HelpTopic[] = [
           'An event is something on the calendar, such as a dentist visit. An activity is for one person and can have a helper, such as swimming lessons. A routine is a list of steps to tick, such as getting ready for bed. A task is a job you give to one or more people.',
       },
       {
+        question: 'How do I make a checklist for a plan?',
+        answer:
+          'Open the event or activity and tap Add a step, for example bag, lunch and shoes. The steps show with the plan on Today, and anyone on the plan can tick them. If the plan repeats, they start fresh each time.',
+      },
+      {
         question: 'How do I give someone a task?',
         answer: 'Tap the plus button and choose Task, then pick who it is for. If you type a day or time, such as Bins out Tuesday 7 pm, tap the suggestion under it to set the date. It shows on their Today page, where they can tick it off.',
       },

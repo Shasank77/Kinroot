@@ -18,12 +18,13 @@ import { WeekStrip } from '@/components/calendar/WeekStrip';
 import { DateCard } from '@/components/today/DateCard';
 import { GlanceTiles } from '@/components/today/GlanceTiles';
 import { Greeting } from '@/components/today/Greeting';
-import { AppText, Card, CardTitle, ChoiceChips, Columns, Disclosure, ErrorText, LoadingRows, MemberChips, Screen } from '@/components/ui';
+import { AppText, Card, CardTitle, ChoiceChips, Columns, Disclosure, ErrorText, FaceSwitcher, LoadingRows, Screen } from '@/components/ui';
 import { useBrief, useTodaysBrief } from '@/data/brief';
-import { errorText, useAllJobs, useMembers, useMyHousehold, useMyPlan, usePeople, useRoutineChecks, useRoutines, useTasks, useTimeline, useTimelineAhead, useToggleCheck, useToggleTask, useWorkEntries } from '@/data/hooks';
+import { errorText, useAllJobs, useMembers, useMyHousehold, useMyPlan, usePeople, usePlanChecks, useRoutineChecks, useRoutines, useTasks, useTimeline, useTimelineAhead, useToggleCheck, useTogglePlanStep, useToggleTask, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { withFamilyPlans } from '@/domain/familyPlans';
 import { addMonths, formatMonth, monthGrid } from '@/domain/month';
+import { canTickPlan, planTarget, tickedSteps } from '@/domain/planSteps';
 import { addDays } from '@/domain/recurrence';
 import { canTickTask } from '@/domain/tasks';
 import { PLANS } from '@/domain/plans';
@@ -109,7 +110,10 @@ export default function TodayScreen() {
   const checks = useRoutineChecks(today).data ?? [];
   const toggleTask = useToggleTask();
   const toggleCheck = useToggleCheck(today);
-  const tickError = toggleTask.error ?? toggleCheck.error;
+  // A day earlier too, for a plan that runs past midnight.
+  const planChecks = usePlanChecks(addDays(loadFrom, -1), addDays(loadFrom, loadDays)).data ?? [];
+  const toggleStep = useTogglePlanStep();
+  const tickError = toggleTask.error ?? toggleCheck.error ?? toggleStep.error;
   const taskById = new Map((tasks.data ?? []).map((t) => [t.id, t]));
   const routineById = new Map((routines.data ?? []).map((r) => [r.id, r]));
   const ticksFor = (day: Date): TimelineTicks => ({
@@ -118,6 +122,14 @@ export default function TodayScreen() {
       return !!task && canTickTask(task, me);
     },
     onToggleTask: (id, done) => toggleTask.mutate({ id, done }),
+    plan: (item) => ({
+      ticked: tickedSteps(item, planChecks),
+      canTick: canTickPlan(me, item),
+      onToggle: (step, done) => {
+        const target = planTarget(item);
+        if (target) toggleStep.mutate({ target, onDate: toDateText(item.start), step, done });
+      },
+    }),
     routine: (id) => {
       const routine = routineById.get(id);
       if (!routine || day.getTime() !== today.getTime()) return undefined;
@@ -257,7 +269,7 @@ export default function TodayScreen() {
             key: 'whose',
             node:
               members.length > 1 ? (
-                <MemberChips label="Whose plans" members={members} selected={person ? [person] : []} mode="single" everyone oneRow onChange={([id]) => whose.save(id ?? null)} />
+                <FaceSwitcher label="Whose plans" members={members} selected={person} onChange={(id) => whose.save(id)} />
               ) : null,
           },
           {

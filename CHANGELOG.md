@@ -78,6 +78,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- Today lists start times down the left, and finished plans are ticked and faded. One tap on a face shows whose day it is. Family and Work open with tiles: tasks, shopping, routines and the next birthday, or this week's hours, pay and the next shift. Each tile opens its list. The countdown to the next activity on Work is gone, because Today shows it (27 Dec 2026).
 - A softer look. Today greets you with what is still to come in one sentence, then shows the date with your own next plans beside it and two coloured tiles: your hours this week and your next shift, or your tasks and the shopping list if you don't log work. The week is a row of round day buttons, and plans on Today, Work and Family are soft cards in each person's or job's colour, with their faces. The rest of the brief is behind Full brief, in place of folding it away. Plans shows monthly and yearly prices side by side (27 Dec 2026).
 - Today starts with your week, with dots for plans, and Month shows a day's plans under the calendar. The brief says the day in a sentence and keeps to three lines until you open it. Whose plans is remembered, and the plus button starts a task for that person (27 Dec 2026).
 - Work shows one income figure at a time, for the week or the tax year, with the rest under How this is worked out. Extra rates and the pay period fold away in a job, and roster patterns are drawn as coloured squares (27 Dec 2026).
@@ -125,6 +126,8 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Steps to tick off inside an event or activity, such as bag, lunch and shoes. They start fresh each time the plan repeats, and everyone on it sees the ticks (27 Dec 2026).
+- A small ring shows how far today's tasks and routines, your habits, your workouts this week and a family challenge are (27 Dec 2026).
 - Undo after deleting an event, activity, task, shift or workout. Kinroot still asks first when it goes for more than one day or can't be brought back (27 Dec 2026).
 - A place for events, which opens in maps, as it does for activities (27 Dec 2026).
 - An emoji for each person, several shopping items at once with commas, and who added each item (27 Dec 2026).
