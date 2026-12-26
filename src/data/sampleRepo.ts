@@ -7,6 +7,7 @@ import type { RateRule } from '@/domain/pay';
 import { findReminder, type ActivityReminder } from '@/domain/reminders';
 import type { ShoppingItem, UsualItem } from '@/domain/shopping';
 import { canAddAdult, canAddDependent, canAddJob, canAddKidOrTeen, FREE_ACCESS_UNTIL, isPromoCodeShape, planIncludes, type PlanId } from '@/domain/plans';
+import { isCheckFor, type PlanCheck } from '@/domain/planSteps';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { FILL_DAYS, regularDays, regularEntry, type RegularShift } from '@/domain/regularShifts';
 import type { FamilyTask, Notice } from '@/domain/tasks';
@@ -83,6 +84,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   let reminders: ActivityReminder[] = [];
   let routines: Routine[] = options.empty ? [] : sampleRoutines();
   let checks: RoutineCheck[] = [];
+  let planChecks: PlanCheck[] = options.empty ? [] : samplePlanChecks(new Date());
   let tasks: FamilyTask[] = options.empty ? [] : sampleTasks(new Date());
   let notices: Notice[] = options.empty ? [] : [{ id: 'n1', title: 'Priya gave you a task', body: 'Book the car service', taskId: 't3' }];
   let healthSettings: HealthSettings | null = null;
@@ -313,6 +315,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     },
     async deleteEvent(id) {
       events = events.filter((e) => e.id !== id);
+      planChecks = planChecks.filter((c) => c.eventId !== id);
     },
     async myPlan() {
       return promo && Date.now() < Date.parse(promo.endsAt) ? 'pro' : plan;
@@ -484,6 +487,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     },
     async deleteActivity(id) {
       activities = activities.filter((a) => a.id !== id);
+      planChecks = planChecks.filter((c) => c.activityId !== id);
     },
     async listReminders() {
       return reminders;
@@ -520,6 +524,14 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     async setRoutineCheck(_householdId, itemId, onDate, done, doneBy) {
       checks = checks.filter((c) => !(c.routineItemId === itemId && c.onDate === onDate));
       if (done) checks.push({ routineItemId: itemId, onDate, doneBy });
+    },
+    async listPlanChecks(_householdId, from, to) {
+      return planChecks.filter((c) => c.onDate >= toDateText(from) && c.onDate < toDateText(to));
+    },
+    async setPlanCheck(_householdId, target, onDate, step, done) {
+      planChecks = planChecks.filter((c) => !(isCheckFor(c, target, onDate) && c.step === step));
+      const doneBy = members.find((m) => m.userId === 'sample-user')?.id ?? null;
+      if (done) planChecks.push({ eventId: null, activityId: null, ...target, onDate, step, doneBy });
     },
     async listTasks(householdId) {
       return tasks.filter((t) => t.householdId === householdId);
@@ -677,9 +689,14 @@ function sampleActivities(today: Date): Activity[] {
   const day = startOfDay(today);
   const base = { householdId: 'h1', notes: null };
   return [
-    { ...base, id: 'a1', memberId: 'm3', title: 'Swimming lesson', place: 'Aquatic centre', startsAt: at(day, 16), endsAt: at(day, 16, 45), repeatRule: 'FREQ=WEEKLY;BYDAY=WE', helperMemberId: 'm2' },
+    { ...base, id: 'a1', memberId: 'm3', title: 'Swimming lesson', place: 'Aquatic centre', startsAt: at(day, 16), endsAt: at(day, 16, 45), repeatRule: 'FREQ=WEEKLY;BYDAY=WE', helperMemberId: 'm2', steps: ['Goggles', 'Towel'] },
     { ...base, id: 'a2', memberId: 'm4', title: 'Homework club', place: 'Library', startsAt: at(day, 15, 30), endsAt: at(day, 17), repeatRule: 'FREQ=WEEKLY;BYDAY=MO', helperMemberId: 'm1' },
   ];
+}
+
+/** The bag for daycare is packed already. */
+function samplePlanChecks(today: Date): PlanCheck[] {
+  return [{ eventId: 'e1', activityId: null, onDate: toDateText(today), step: 'Daycare bag', doneBy: 'm2' }];
 }
 
 function sampleRoutines(): Routine[] {
@@ -808,7 +825,7 @@ function sampleEvents(today: Date): CalendarEvent[] {
   const day = startOfDay(today);
   const base = { householdId: 'h1', endsAt: null, allDay: false, place: null, remindDaysBefore: 0 };
   return [
-    { ...base, id: 'e1', title: 'Daycare drop-off', type: 'school', startsAt: at(day, 8, 30), repeatRule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', memberIds: ['m3', 'm2'] },
+    { ...base, id: 'e1', title: 'Daycare drop-off', type: 'school', startsAt: at(day, 8, 30), repeatRule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', memberIds: ['m3', 'm2'], steps: ['Daycare bag', 'Lunch box', 'Shoes and hat'] },
     { ...base, id: 'e2', title: 'Football training', place: 'Riverside Park', type: 'event', startsAt: at(day, 16, 30), endsAt: at(day, 17, 30), repeatRule: 'FREQ=WEEKLY;BYDAY=TU,TH', memberIds: ['m4', 'm1'] },
     { ...base, id: 'e4', title: 'Dinner with Nan', type: 'gathering', startsAt: at(addDays(day, 2), 18, 30), endsAt: at(addDays(day, 2), 20, 30), repeatRule: null, memberIds: [] },
   ];

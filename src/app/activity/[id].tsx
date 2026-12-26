@@ -6,7 +6,7 @@ import { ActivityForm } from '@/components/family/ActivityForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
 import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
-import { errorText, useActivities, useDeleteActivity, useMembers, useMyHousehold, usePeople, useSaveActivity } from '@/data/hooks';
+import { errorText, useActivities, useDeleteActivity, useLoadedTicks, useMembers, useMyHousehold, usePeople, useSaveActivity } from '@/data/hooks';
 import { ACTIVITY_PARTS, activityDraftToInput, activityToDraft } from '@/domain/activityInput';
 import { useReminders } from '@/data/reminders';
 import { changedParts } from '@/domain/editing';
@@ -27,6 +27,7 @@ export default function EditActivityScreen() {
   const save = useSaveActivity();
   const remove = useDeleteActivity();
   const restore = useSaveActivity();
+  const loadedTicks = useLoadedTicks();
   const reminders = useReminders().data ?? [];
   const activity = activities.data?.find((a) => a.id === id);
 
@@ -46,6 +47,7 @@ export default function EditActivityScreen() {
           <CardTitle>{who}: {activity.title}</CardTitle>
           <AppText muted>{describeRule(parseRule(activity.repeatRule))}</AppText>
           <AppText muted>{helper ? `${helper} helps` : 'No helper set'}</AppText>
+          {activity.steps?.length ? <AppText>Steps: {activity.steps.join(', ')}</AppText> : null}
         </Card>
         <PlaceCard place={activity.place} />
         <ReminderCard
@@ -92,15 +94,17 @@ export default function EditActivityScreen() {
           label="Delete activity"
           variant="danger"
           loading={remove.isPending}
-          onPress={() =>
-            deleteWithUndo({
+          onPress={() => {
+            // Read now, because they go with the plan.
+            const ticks = loadedTicks({ activityId: activity.id }, activity.steps);
+            return deleteWithUndo({
               name: activity.title,
               ask: activity.repeatRule ? 'This deletes every time it repeats.' : undefined,
               remove,
               id: activity.id,
-              restore: () => restore.mutateAsync({ input: activity, myReminder: findReminder(reminders, { activityId: activity.id }) }),
-            })
-          }
+              restore: () => restore.mutateAsync({ input: activity, ticks, myReminder: findReminder(reminders, { activityId: activity.id }) }),
+            });
+          }}
         />
       </Card>
     </Screen>

@@ -5,9 +5,9 @@ import { Pressable, View } from 'react-native';
 import { LoadState, type Loading } from '@/components/LoadState';
 import { AddButton } from '@/components/AddButton';
 import { AppText, Button, Card, CardTitle, Columns, ErrorText, LinkRow, Picture, Screen, SoftCard, TierBadge } from '@/components/ui';
-import { NextUpCard } from '@/components/work/NextUpCard';
 import { TaxEstimate } from '@/components/work/TaxEstimateCard';
 import { TimeOffCard } from '@/components/work/TimeOffCard';
+import { WorkTiles } from '@/components/work/WorkTiles';
 import {
   errorText,
   useAddWork,
@@ -47,6 +47,7 @@ import {
   summariseHours,
 } from '@/domain/work';
 import { formatMoney } from '@/domain/workInput';
+import { PageSection, useSectionRef } from '@/lib/revealError';
 import { useNow, useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
@@ -58,6 +59,8 @@ function weekStart(day: Date): Date {
 
 export default function WorkScreen() {
   const theme = useTheme();
+  const shiftsPart = useSectionRef();
+  const incomePart = useSectionRef();
   const me = useMyHousehold().data?.me;
   const plan = useMyPlan().data ?? 'free';
   const jobs = useJobs();
@@ -121,7 +124,6 @@ export default function WorkScreen() {
   );
   // Archived jobs take no new work, so they aren't copied.
   const lastWeek = copyableEntries(entries).filter((e) => active.has(e.jobId) && new Date(e.startsAt) >= addDays(week, -7) && new Date(e.startsAt) < week);
-  const todayHours = splitHours(entries, today, addDays(today, 1), now);
   const weekHours = splitHours(entries, week, weekEnd, now);
   const jobCount = jobs.data?.length ?? 0;
   const isThisWeek = week.getTime() === weekStart(today).getTime();
@@ -178,46 +180,13 @@ export default function WorkScreen() {
 
   return (
     <Screen title="Work" subtitle="Jobs, clients, hours and income" columns floating={<AddButton date={toDateText(isThisWeek ? today : week)} />}>
+      <WorkTiles shifts={shiftsPart} income={incomePart} showPay={showIncome} />
       <Columns
         parts={[
-          { key: 'next', side: true, node: <NextUpCard /> },
-          {
-            key: 'hours',
-            side: true,
-            node: (
-              <Card>
-                <CardTitle>Hours</CardTitle>
-                <LoadState of={[work]} />
-                {work.data && nothing(todayHours) && nothing(weekHours) ? (
-                  <AppText muted>{isThisWeek ? 'No work this week.' : 'No work that week.'}</AppText>
-                ) : work.data ? (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
-                    {nothing(todayHours) ? null : <Stat label="Today" amount={todayHours} format={formatHours} />}
-                    <Stat label={isThisWeek ? 'This week' : 'That week'} amount={weekHours} format={formatHours} />
-                  </View>
-                ) : null}
-                {(work.data ? periods : []).map(({ job, period }) => (
-                  <AppText key={job.id} variant="caption" muted>
-                    {job.name}:{' '}
-                    {soFarText(
-                      splitHours(
-                        entries.filter((e) => e.jobId === job.id),
-                        period.start,
-                        period.end,
-                        now,
-                      ),
-                      formatHours,
-                    )}{' '}
-                    this pay period ({formatDay(period.start)} to {formatDay(addDays(period.end, -1))})
-                  </AppText>
-                ))}
-              </Card>
-            ),
-          },
           {
             key: 'week',
             node: (
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <PageSection ref={shiftsPart} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Earlier week"
@@ -235,7 +204,7 @@ export default function WorkScreen() {
                   style={{ minHeight: 44, justifyContent: 'center' }}>
                   <AppText colour={theme.colours.primary}>Later ›</AppText>
                 </Pressable>
-              </View>
+              </PageSection>
             ),
           },
           {
@@ -244,6 +213,8 @@ export default function WorkScreen() {
               <Card>
                 <CardTitle>Work log</CardTitle>
                 <LoadState of={[work, everyJob]} />
+                {/* This week's hours are in the tile at the top. */}
+                {work.data && !isThisWeek && thisWeek.length ? <AppText muted>{soFarText(weekHours, formatHours)}</AppText> : null}
                 {work.data && thisWeek.length === 0 ? <AppText muted>Nothing logged this week.</AppText> : null}
                 {(everyJob.data ? thisWeek : []).map((entry) => {
                   const job = jobById.get(entry.jobId);
@@ -327,63 +298,92 @@ export default function WorkScreen() {
             ),
           },
           {
+            key: 'hours',
+            side: true,
+            node:
+              work.data && periods.length ? (
+                <Card>
+                  <CardTitle>Hours by pay period</CardTitle>
+                  {periods.map(({ job, period }) => (
+                    <View key={job.id}>
+                      <AppText>{job.name}</AppText>
+                      <AppText variant="caption" muted>
+                        {soFarText(
+                          splitHours(
+                            entries.filter((e) => e.jobId === job.id),
+                            period.start,
+                            period.end,
+                            now,
+                          ),
+                          formatHours,
+                        )}{' '}
+                        · {formatDay(period.start)} to {formatDay(addDays(period.end, -1))}
+                      </AppText>
+                    </View>
+                  ))}
+                </Card>
+              ) : null,
+          },
+          {
             key: 'income',
             side: true,
             node: (
-              <Card>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <CardTitle>{showTax ? 'Estimated income' : 'Estimated income before tax'}</CardTitle>
-                  {showIncome ? null : <TierBadge tier="plus" />}
-                </View>
-                {!showIncome ? (
-                  <AppText muted>
-                    Plus shows your expected pay, with weekend, afternoon, night and holiday rates. In Australia and the United States it also shows your
-                    estimated taxable income, tax and income after tax.
-                  </AppText>
-                ) : !pays ? (
-                  work.error || everyJob.error || payError ? (
-                    <ErrorText variant="body">{errorText(work.error ?? everyJob.error ?? payError)}</ErrorText>
+              <PageSection ref={incomePart}>
+                <Card>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <CardTitle>{showTax ? 'Estimated income' : 'Estimated income before tax'}</CardTitle>
+                    {showIncome ? null : <TierBadge tier="plus" />}
+                  </View>
+                  {!showIncome ? (
+                    <AppText muted>
+                      Plus shows your expected pay, with weekend, afternoon, night and holiday rates. In Australia and the United States it also shows your
+                      estimated taxable income, tax and income after tax.
+                    </AppText>
+                  ) : !pays ? (
+                    work.error || everyJob.error || payError ? (
+                      <ErrorText variant="body">{errorText(work.error ?? everyJob.error ?? payError)}</ErrorText>
+                    ) : (
+                      <AppText muted>Working it out…</AppText>
+                    )
                   ) : (
-                    <AppText muted>Working it out…</AppText>
-                  )
-                ) : (
-                  <TaxEstimate
-                    weekEnd={addDays(weekStart(today), 7)}
-                    week={{ label: isThisWeek ? 'This week' : 'That week', pay: weekPay.soFar + weekPay.planned, planned: weekPay.planned > 0 }}
-                    gross={
-                      nothing(weekPay) ? null : <Stat label={isThisWeek ? 'This week, before tax' : 'That week, before tax'} amount={weekPay} format={money} />
-                    }
-                    notes={
-                      <>
-                        {nothing(todayPay) ? null : (
+                    <TaxEstimate
+                      weekEnd={addDays(weekStart(today), 7)}
+                      week={{ label: isThisWeek ? 'This week' : 'That week', pay: weekPay.soFar + weekPay.planned, planned: weekPay.planned > 0 }}
+                      gross={
+                        nothing(weekPay) ? null : <Stat label={isThisWeek ? 'This week, before tax' : 'That week, before tax'} amount={weekPay} format={money} />
+                      }
+                      notes={
+                        <>
+                          {nothing(todayPay) ? null : (
+                            <AppText variant="caption" muted>
+                              Today: {soFarText(todayPay, money)} before tax
+                            </AppText>
+                          )}
+                          {periods.map(({ job, period }) => (
+                            <AppText key={job.id} variant="caption" muted>
+                              {job.name}:{' '}
+                              {soFarText(
+                                periodIncome(
+                                  pays.filter((p) => p.jobId === job.id),
+                                  entries,
+                                  period,
+                                  now,
+                                ),
+                                money,
+                              )}{' '}
+                              before tax this pay period
+                            </AppText>
+                          ))}
                           <AppText variant="caption" muted>
-                            Today: {soFarText(todayPay, money)} before tax
+                            Pay before tax comes from your rates and the hours logged. Planned work counts once it’s over. Check your payslip for what you are
+                            actually paid.
                           </AppText>
-                        )}
-                        {periods.map(({ job, period }) => (
-                          <AppText key={job.id} variant="caption" muted>
-                            {job.name}:{' '}
-                            {soFarText(
-                              periodIncome(
-                                pays.filter((p) => p.jobId === job.id),
-                                entries,
-                                period,
-                                now,
-                              ),
-                              money,
-                            )}{' '}
-                            before tax this pay period
-                          </AppText>
-                        ))}
-                        <AppText variant="caption" muted>
-                          Pay before tax comes from your rates and the hours logged. Planned work counts once it’s over. Check your payslip for what you are
-                          actually paid.
-                        </AppText>
-                      </>
-                    }
-                  />
-                )}
-              </Card>
+                        </>
+                      }
+                    />
+                  )}
+                </Card>
+              </PageSection>
             ),
           },
           {

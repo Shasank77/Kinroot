@@ -10,6 +10,7 @@ import { toDateText, type EventInput } from '@/domain/eventInput';
 import { can, type Permissions } from '@/domain/access';
 import { changedMessage } from '@/domain/editing';
 import type { ActivityInput, Routine, RoutineInput } from '@/domain/family';
+import { isCheckFor, ticksOf, type PlanCheck, type PlanTarget, type PlanTick } from '@/domain/planSteps';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { workoutsToItems } from '@/domain/health';
 import type { RegularShiftInput } from '@/domain/regularShifts';
@@ -358,7 +359,7 @@ async function saveUnlessChanged<T extends Versioned>(save: (seen?: string) => P
 
 /**
  * Saves an event, activity or task, then the person's own reminder if they
- * chose one. If only the reminder fails, saving again doesn't add a second
+ * chose one, and the ticks of a plan that is brought back. If only the reminder fails, saving again doesn't add a second
  * copy, or mistake the first save for someone else's.
  */
 function useSaveWithReminder<Input, T extends Versioned>(
@@ -368,12 +369,15 @@ function useSaveWithReminder<Input, T extends Versioned>(
   const repo = useRepo();
   const mine = useMyHousehold().data;
   const last = useRef<T | null>(null);
-  return async ({ id, input, myReminder, from }: { id?: string; input: Input; myReminder?: ReminderSetting | null; from?: EditFrom<T> }) => {
+  return async ({ id, input, myReminder, ticks, from }: { id?: string; input: Input; myReminder?: ReminderSetting | null; ticks?: PlanTick[]; from?: EditFrom<T> }) => {
     const target = id ?? last.current?.id ?? null;
     const base = from && last.current ? { ...from, version: last.current.updatedAt } : from;
     const saved = await saveUnlessChanged((seen) => save(target, input, seen), base);
     last.current = saved;
-    if (myReminder) await repo.setReminder(mine!.household.id, mine!.me.id, targetOf(saved.id), myReminder);
+    const plan = targetOf(saved.id);
+    // The plan is back even if a tick isn't, so that doesn't count as failing.
+    if (ticks && !('taskId' in plan)) await Promise.allSettled(ticks.map(({ onDate, step }) => repo.setPlanCheck(mine!.household.id, plan, onDate, step, true)));
+    if (myReminder) await repo.setReminder(mine!.household.id, mine!.me.id, plan, myReminder);
   };
 }
 
@@ -390,7 +394,7 @@ export function useSaveEvent() {
     meta: FROM_FORM,
     mutationFn: save,
     // After a failure too, in case only the reminder failed.
-    onSettled: () => Promise.all([invalidate(), client.invalidateQueries({ queryKey: ['reminders'] })]),
+    onSettled: () => Promise.all([invalidate(), ...['reminders', 'plan-checks'].map((key) => client.invalidateQueries({ queryKey: [key] }))]),
   });
 }
 
@@ -698,7 +702,7 @@ export function useSaveActivity() {
     meta: FROM_FORM,
     mutationFn: save,
     onSettled: () =>
-      Promise.all(['activities', 'reminders'].map((key) => client.invalidateQueries({ queryKey: [key] }))),
+      Promise.all(['activities', 'reminders', 'plan-checks'].map((key) => client.invalidateQueries({ queryKey: [key] }))),
   });
 }
 
@@ -776,6 +780,55 @@ export function useToggleCheck(day: Date) {
     },
     onError: (_error, _vars, context) => client.setQueryData(key, context?.before),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/** Steps ticked inside events and activities that start in [from, to). */
+export function usePlanChecks(from: Date, to: Date) {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['plan-checks', household?.id, toDateText(from), toDateText(to)],
+    queryFn: () => repo.listPlanChecks(household!.id, from, to),
+    enabled: !!household,
+  });
+}
+
+/** Reads one plan's ticks from what has been loaded, to keep them before it is deleted. */
+export function useLoadedTicks(): (target: PlanTarget, steps: string[] | undefined) => PlanTick[] {
+  const client = useQueryClient();
+  const householdId = useMyHousehold().data?.household.id;
+  return (target, steps) =>
+    ticksOf(
+      target,
+      steps ?? [],
+      client.getQueriesData<PlanCheck[]>({ queryKey: ['plan-checks', householdId] }).map(([, checks]) => checks),
+    );
+}
+
+/** Ticks or unticks a step inside a plan, showing the change straight away. */
+export function useTogglePlanStep() {
+  const repo = useRepo();
+  const mine = useMyHousehold().data;
+  const client = useQueryClient();
+  const all = { queryKey: ['plan-checks', mine?.household.id] };
+  return useMutation({
+    mutationFn: ({ target, onDate, step, done }: { target: PlanTarget; onDate: string; step: string; done: boolean }) =>
+      repo.setPlanCheck(mine!.household.id, target, onDate, step, done),
+    onMutate: async ({ target, onDate, step, done }) => {
+      if (done) tickFeel();
+      await client.cancelQueries(all);
+      const before = client.getQueriesData<PlanCheck[]>(all);
+      for (const [key, checks] of before) {
+        const [from, to] = [String(key[2]), String(key[3])];
+        if (!checks || onDate < from || onDate >= to) continue;
+        const without = checks.filter((c) => !(isCheckFor(c, target, onDate) && c.step === step));
+        client.setQueryData(key, done ? [...without, { eventId: null, activityId: null, ...target, onDate, step, doneBy: mine?.me.id ?? null }] : without);
+      }
+      return { before };
+    },
+    onError: (_error, _vars, context) => context?.before.forEach(([key, checks]) => client.setQueryData(key, checks)),
+    onSettled: () => client.invalidateQueries(all),
   });
 }
 

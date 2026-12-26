@@ -341,3 +341,20 @@ describe('sample reminders', () => {
     ]);
   });
 });
+
+describe('steps inside a plan', () => {
+  it('ticks them for one day, and forgets them with the plan', async () => {
+    const repo = createSampleRepo();
+    const day = startOfDay(new Date());
+    const target = { eventId: 'e1' };
+    await repo.setPlanCheck('h1', target, toDateText(day), 'Lunch box', true);
+    await repo.setPlanCheck('h1', target, toDateText(day), 'Lunch box', true);
+    const steps = async () => (await repo.listPlanChecks('h1', day, addDays(day, 1))).map((c) => c.step);
+    expect(await steps()).toEqual(['Daycare bag', 'Lunch box']);
+    expect(await repo.listPlanChecks('h1', addDays(day, 1), addDays(day, 2))).toEqual([]);
+    await repo.setPlanCheck('h1', target, toDateText(day), 'Daycare bag', false);
+    expect(await steps()).toEqual(['Lunch box']);
+    await repo.deleteEvent('e1');
+    expect(await steps()).toEqual([]);
+  });
+});

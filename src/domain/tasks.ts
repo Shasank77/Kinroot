@@ -128,6 +128,18 @@ export function countOverdue(tasks: FamilyTask[], now: Date): number {
   return tasks.filter((t) => isOverdue(t, now)).length;
 }
 
+/**
+ * Today's tasks: open ones that are due by today or have no date, and the ones
+ * ticked today. For one person, or everyone the reader may see.
+ */
+export function tasksToday(tasks: FamilyTask[], now: Date, meId?: string): { done: number; total: number } {
+  const today = toDateText(now);
+  const mine = tasks.filter((t) => !meId || t.memberIds.includes(meId));
+  const done = mine.filter((t) => t.doneAt && toDateText(new Date(t.doneAt)) === today).length;
+  const open = mine.filter((t) => !t.doneAt && (!t.dueOn || t.dueOn <= today)).length;
+  return { done, total: done + open };
+}
+
 export type DueChoice = 'any' | 'today' | 'tomorrow' | 'date';
 
 export interface TaskDraft {

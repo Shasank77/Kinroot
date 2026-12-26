@@ -6,7 +6,7 @@ import { EventForm } from '@/components/calendar/EventForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
 import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
-import { errorText, useDeleteEvent, useEvent, useMembers, useMyHousehold, useSaveEvent } from '@/data/hooks';
+import { errorText, useDeleteEvent, useEvent, useLoadedTicks, useMembers, useMyHousehold, useSaveEvent } from '@/data/hooks';
 import { useReminders } from '@/data/reminders';
 import { changedParts } from '@/domain/editing';
 import { draftToEvent, EVENT_PARTS, eventToDraft } from '@/domain/eventInput';
@@ -27,6 +27,7 @@ export default function EditEventScreen() {
   const update = useSaveEvent();
   const remove = useDeleteEvent();
   const restore = useSaveEvent();
+  const loadedTicks = useLoadedTicks();
   const reminders = useReminders().data ?? [];
 
   if (!event.data) {
@@ -48,6 +49,7 @@ export default function EditEventScreen() {
             {value.allDay ? ', all day' : `, ${formatClock(start)}`}
           </AppText>
           <AppText muted>{describeRule(parseRule(value.repeatRule))}</AppText>
+          {value.steps?.length ? <AppText>Steps: {value.steps.join(', ')}</AppText> : null}
         </Card>
         <PlaceCard place={value.place} />
         {value.allDay ? null : (
@@ -106,15 +108,17 @@ export default function EditEventScreen() {
           label="Delete event"
           variant="danger"
           loading={remove.isPending}
-          onPress={() =>
-            deleteWithUndo({
+          onPress={() => {
+            // Read now, because they go with the plan.
+            const ticks = loadedTicks({ eventId: value.id }, value.steps);
+            return deleteWithUndo({
               name: value.title,
               ask: value.repeatRule ? 'This deletes every time it repeats.' : undefined,
               remove,
               id: value.id,
-              restore: () => restore.mutateAsync({ input: value, myReminder: findReminder(reminders, { eventId: value.id }) }),
-            })
-          }
+              restore: () => restore.mutateAsync({ input: value, ticks, myReminder: findReminder(reminders, { eventId: value.id }) }),
+            });
+          }}
         />
       </Card>
     </Screen>
