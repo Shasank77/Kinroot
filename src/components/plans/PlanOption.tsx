@@ -59,7 +59,11 @@ export function PlanOption({ id, currency, period, subscribed, now, nowNote, mes
           ✓ Your plan now{nowNote ? ` (${nowNote})` : ''}
         </AppText>
       ) : null}
-      {later ? <AppText variant="caption" muted>What you go back to when that ends, unless you subscribe.</AppText> : null}
+      {later ? (
+        <AppText variant="caption" muted>
+          What you go back to when {PLANS[now].name} ends for you, unless you subscribe.
+        </AppText>
+      ) : null}
       {later || action.kind === 'current' ? null : (
         <Button label={action.label} variant={id === 'free' ? 'secondary' : 'primary'} onPress={onChoose} />
       )}

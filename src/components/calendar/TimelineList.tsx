@@ -97,14 +97,16 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
               <AppText muted={item.done} style={item.done ? { textDecorationLine: 'line-through' } : undefined}>
                 {item.title}
               </AppText>
-              {detail ? (
-                <AppText variant="caption" muted>
-                  {detail}
-                </AppText>
+              {detail || circles.length ? (
+                // The bar can only show one person's colour. Under the title, the circles leave it room on a narrow phone.
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
+                  <AvatarStack size={20} members={circles} />
+                  <AppText variant="caption" muted style={{ flex: 1 }}>
+                    {detail}
+                  </AppText>
+                </View>
               ) : null}
             </View>
-            {/* The bar can only show one person's colour. */}
-            <AvatarStack size={24} max={3} members={circles} />
             {routine ? <Chevron open={stepsOpen} /> : null}
             {isPrivate ? (
               <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} tintColor={theme.colours.textMuted} size={16} />
