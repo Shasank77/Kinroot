@@ -21,6 +21,7 @@ import { planIncludes } from '@/domain/plans';
 import { addDays } from '@/domain/recurrence';
 import type { TimelineItem } from '@/domain/timeline';
 import { workedOnly } from '@/domain/work';
+import { tickFeel } from '@/lib/haptics';
 import { clearPhoneHealthChoices, loadPhoneHealthChoices, phoneHealth, savePhoneHealthChoices } from '@/lib/phoneHealth';
 import { FROM_FORM } from '@/lib/offlineSaves';
 import { useToday } from '@/lib/useNow';
@@ -153,8 +154,10 @@ export function useHealthDay(day: Date) {
   });
   const habit = useMutation({
     mutationFn: ({ habit: h, done }: { habit: Habit; done: boolean }) => repo.setHabit(mine!.household.id, mine!.me.id, date, h, done),
-    onMutate: ({ habit: h, done }) =>
-      change((d) => ({ ...d, habits: done ? [...d.habits.filter((x) => x !== h), h] : d.habits.filter((x) => x !== h) })),
+    onMutate: ({ habit: h, done }) => {
+      if (done) tickFeel();
+      return change((d) => ({ ...d, habits: done ? [...d.habits.filter((x) => x !== h), h] : d.habits.filter((x) => x !== h) }));
+    },
     onSettled,
     scope,
   });

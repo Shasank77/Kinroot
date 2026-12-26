@@ -1,22 +1,23 @@
 import { Redirect, Tabs } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
+import { SymbolView, type SymbolViewProps } from '@/components/ui/SymbolView';
+import { ActivityIndicator, useWindowDimensions, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TourCard } from '@/components/help/TourCard';
 import { LoadFailed } from '@/components/LoadFailed';
 import { PageTitle } from '@/components/PageTitle';
+import { AppText } from '@/components/ui';
 import { useBriefNotifications } from '@/data/brief';
 import { useSyncChallengeMinutes } from '@/data/challenges';
 import { useSyncQuietWindows } from '@/data/health';
 import { useReminderNotifications } from '@/data/reminders';
-import { useMyHousehold, useTopUpShifts } from '@/data/hooks';
+import { useLateTasks, useMyHousehold, useTopUpShifts } from '@/data/hooks';
 import { useLiveHousehold } from '@/data/live';
 import { isPrimaryHolder, visibleTabs, type TabName } from '@/domain/access';
 import { useAuth } from '@/lib/auth';
 import { usePush } from '@/lib/push';
 
-import { useTheme } from '@/theme';
+import { textOn, useTheme } from '@/theme';
 
 type IconName = SymbolViewProps['name'];
 
@@ -96,11 +97,43 @@ export default function TabLayout() {
             options={{
               title: tab.title,
               href: shown.has(tab.name) ? undefined : null,
-              tabBarIcon: ({ color }) => <SymbolView name={tab.icon} tintColor={color} size={24} />,
+              tabBarIcon: ({ color }) => (tab.name === 'family' ? <FamilyIcon name={tab.icon} color={color} /> : <SymbolView name={tab.icon} tintColor={color} size={24} />),
             }}
           />
         ))}
       </Tabs>
+    </View>
+  );
+}
+
+/** The Family icon with a small number on it when tasks are late. */
+function FamilyIcon({ name, color }: { name: IconName; color: ColorValue }) {
+  const theme = useTheme();
+  const late = useLateTasks();
+  return (
+    <View>
+      <SymbolView name={name} tintColor={color} size={24} />
+      {late > 0 ? (
+        <View
+          accessible
+          accessibilityLabel={late === 1 ? '1 late task' : `${late} late tasks`}
+          style={{
+            position: 'absolute',
+            top: -5,
+            left: 14,
+            minWidth: 18,
+            height: 18,
+            borderRadius: 9,
+            paddingHorizontal: 4,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: theme.colours.danger,
+          }}>
+          <AppText aria-hidden allowFontScaling={false} colour={textOn(theme.colours.danger)} style={{ fontSize: 11, lineHeight: 14, fontFamily: theme.type.subtitle.fontFamily }}>
+            {late > 9 ? '9+' : late}
+          </AppText>
+        </View>
+      ) : null}
     </View>
   );
 }

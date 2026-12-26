@@ -1,4 +1,4 @@
-import { findOnList, groupForShopping, guessAisle, parseQuickAdd, type ShoppingItem } from '../shopping';
+import { findOnList, groupForShopping, guessAisle, parseQuickAdd, usualsToOffer, type ShoppingItem } from '../shopping';
 
 function item(name: string, extra: Partial<ShoppingItem> = {}): ShoppingItem {
   return { id: name, listId: 'l', name, quantity: null, aisle: null, addedBy: null, checkedAt: null, checkedBy: null, createdAt: '', ...extra };
@@ -68,5 +68,18 @@ describe('shopping list', () => {
     expect(findOnList(items, { name: 'Eggs', quantity: null })).toBeNull();
     expect(findOnList(items, { name: 'Tea', quantity: null })).toBeNull();
     expect(findOnList(items, { name: 'Nappies', quantity: null })).toBeNull();
+  });
+});
+
+describe('things often bought', () => {
+  const usual = (name: string, times: number, lastAt = '2026-12-01') => ({ name, times, lastAt });
+
+  it('offers what was bought twice or more and isn’t on the list, most often first', () => {
+    const usuals = [usual('Milk', 9), usual('Bread', 4), usual('Eggs', 5), usual('Candles', 1), usual('Tea', 4, '2026-12-20')];
+    expect(usualsToOffer(usuals, [item(' milk ')]).map((u) => u.name)).toEqual(['Eggs', 'Tea', 'Bread']);
+  });
+
+  it('offers at most eight', () => {
+    expect(usualsToOffer(Array.from({ length: 20 }, (_, i) => usual(`Item ${i}`, 3)), [])).toHaveLength(8);
   });
 });

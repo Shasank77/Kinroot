@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { AppText, AvatarStack, Button, Card, CardTitle, CheckBox, ErrorText } from '@/components/ui';
+import { AppText, AvatarStack, Button, Card, CardTitle, CheckBox, ErrorText, LoadingRows } from '@/components/ui';
 import { errorText, useMyHousehold, usePeople, useTasks, useToggleTask } from '@/data/hooks';
 import type { PersonName } from '@/data/types';
 import { canEditTask, canEditTasks, canTickTask, describeDue, isOverdue, joinNames, sortTasks, type FamilyTask } from '@/domain/tasks';
@@ -20,7 +20,7 @@ export function TasksCard() {
   return (
     <Card>
       <CardTitle>Tasks</CardTitle>
-      {tasks.isLoading ? <AppText muted>Loading…</AppText> : null}
+      {tasks.isLoading ? <LoadingRows /> : null}
       {problem ? <ErrorText variant="body">{errorText(problem)}</ErrorText> : null}
       {tasks.data?.length === 0 ? (
         <AppText muted>

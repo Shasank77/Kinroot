@@ -78,6 +78,12 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- The web app opens faster and works without a connection for looking: its fonts and icons are much smaller, it is saved on your device, and it says so when there is a new version. The days and weeks either side load ahead (26 Dec 2026).
+- Work leads with the shift you are on and the time left, shows planned hours in large figures until some are worked, and has income higher up. Regular shifts and days off are now rows that open their own page (26 Dec 2026).
+- A new shift starts with the last times and break used at that job (26 Dec 2026).
+- The shopping list is one card with aisle headings, and a ticked circle has a tick in it (26 Dec 2026).
+- Delete buttons are an outline instead of solid red, lists show grey shapes while they load, and opening or ticking something moves gently, unless your device asks for less movement (26 Dec 2026).
+- "New for you" opens the task itself (26 Dec 2026).
 - Today: tasks and today's routine steps can be ticked in the list. A ticked task stays until the end of the day, so a wrong tap can be undone. The brief folds away once read, plans for several people show their coloured circles, and the week starts at today with the earlier days folded (26 Dec 2026).
 - Me is a short list, and each line opens its own page. Location and currency are drop-down lists (26 Dec 2026).
 - Event, activity and task forms keep reminders, repeat and notes under More options, which says what is set (26 Dec 2026).
@@ -112,6 +118,13 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Search, from the magnifying glass on Today: events, activities, tasks, routines and shopping by name, person or note (26 Dec 2026).
+- A month view on Today, a line for the time now with what has passed dimmed, and swiping between days, weeks and months on a phone (26 Dec 2026).
+- Undo after removing a shopping item, and things you often buy to add with one tap (26 Dec 2026).
+- "Copy to another day" on events and shifts (26 Dec 2026).
+- A day or time typed in a task, such as "Bins out Tuesday 7 pm", is offered as its date (26 Dec 2026).
+- Choose light or dark mode under Me, pull a page down to refresh it, and see how many tasks are late on the Family tab (26 Dec 2026).
+- Four more colours for people. Phones give a light tap when you tick something, which needs a new phone build (26 Dec 2026).
 - A plus button on Today, Work and Family adds an event, shift, task, activity or shopping item (26 Dec 2026).
 - Adding or changing work, an event or an activity says what else is on at the same time, such as the helper being at work. It can still be saved. Part of Pro (26 Dec 2026).
 - The work form shows the hours and, on Plus, the estimated pay of an hourly shift while you pick its times, with your extra rates (26 Dec 2026).

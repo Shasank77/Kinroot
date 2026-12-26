@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
 import { NeedsAccess } from '@/components/NoAccess';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Card, LoadingScreen, Screen } from '@/components/ui';
 import { RegularShiftForm } from '@/components/work/RegularShiftForm';
 import { errorText, useJobs, useSaveRegularShift } from '@/data/hooks';
 import { draftToRegularShift, newRegularShiftDraft } from '@/domain/regularShifts';
@@ -20,7 +20,7 @@ function NewRegularShiftForm() {
   const today = useToday();
   const jobs = useJobs().data;
   const save = useSaveRegularShift();
-  if (!jobs) return <Screen><AppText muted>Loading…</AppText></Screen>;
+  if (!jobs) return <LoadingScreen />;
   if (jobs.length === 0) {
     return (
       <Screen>

@@ -1,5 +1,5 @@
 import { TaskForm } from '@/components/family/TaskForm';
-import { AppText, Screen } from '@/components/ui';
+import { LoadingScreen, Screen } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useSaveTask } from '@/data/hooks';
 import { canEditTasks, draftToTask, newTaskDraft, taskNotice } from '@/domain/tasks';
 import { finishForm } from '@/lib/leaveForm';
@@ -9,11 +9,7 @@ export default function NewTaskScreen() {
   const members = useMembers().data;
   const save = useSaveTask();
   if (!me || !members) {
-    return (
-      <Screen>
-        <AppText muted>Loading…</AppText>
-      </Screen>
-    );
+    return <LoadingScreen />;
   }
   const canAssign = canEditTasks(me);
   return (

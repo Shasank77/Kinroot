@@ -751,9 +751,18 @@ insert into public.tasks (household_id, title, member_ids) values (:'ha', 'From 
 
 -- Editing people doesn't let Uma set permissions, find Pia's invites, or give more than she has.
 select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+update public.shopping_items set checked_at = now();
+select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select times from public.usual_items) = 1, 'shopping view sees what is often bought';
+end $$;
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+update public.shopping_items set checked_at = null;
+update public.shopping_items set checked_at = now();
 update public.members set can_people = 'edit', can_shopping = 'none' where name = 'Uma';
 select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
 do $$ declare n int; begin
+  assert (select count(*) from public.usual_items) = 0, 'no access hides what is often bought';
   update public.members set birthday = '2020-05-02' where name = 'Kai'; get diagnostics n = row_count;
   assert n = 1, 'people edit changes details';
   assert (select count(*) from public.shopping_lists) = 0, 'no access hides the shopping list';
@@ -1367,6 +1376,15 @@ do $$ begin
   assert (select colour from public.members where name = 'Teal kid') = '#F97362', 'nobody gets the colour of buttons';
   assert (select colour from public.members where name = 'Yan') = '#0EA5E9', 'someone who joins gets a free colour';
 end $$;
+begin;
+update public.app_settings set free_access_until = now() + interval '1 day'; -- past the plan's limit
+insert into public.members (household_id, name, kind, colour)
+  select :'hz', 'More ' || n, 'kid', '#0F766E' from generate_series(1, 7) n;
+do $$ begin
+  assert (select count(distinct colour) from public.members where name like 'More %') = 7
+     and (select count(*) from public.members where name like 'More %' and colour = '#8B5CF6') = 1, 'ten people have their own colours, then violet comes again';
+end $$;
+rollback;
 
 -- ---------------------------------------------------------------------------
 -- Leaving a household, and jobs that stay with their owner
@@ -1804,6 +1822,39 @@ begin
   assert not exists (select 1 from public.shopping_items where name = 'Signed' and added_by is distinct from private.my_member_id(hid)),
     'an item carries the name of the person who added it';
 end $$;
+
+-- What the household often buys is counted from ticks, and nobody writes it directly.
+do $$
+declare
+  hid uuid := (select id from public.households limit 1);
+  item uuid;
+begin
+  insert into public.shopping_items (household_id, list_id, name)
+  select hid, l.id, ' Oat Milk' from public.shopping_lists l where l.household_id = hid limit 1 returning id into item;
+  assert not exists (select 1 from public.usual_items where item_key = 'oat milk'), 'adding isn''t buying';
+  update public.shopping_items set checked_at = now() where id = item;
+  update public.shopping_items set checked_at = now(), quantity = '2' where id = item;
+  assert (select times from public.usual_items where item_key = 'oat milk') = 1, 'one tick counts once';
+  update public.shopping_items set checked_at = null where id = item;
+  assert not exists (select 1 from public.usual_items where item_key = 'oat milk'), 'a tick taken back doesn''t count';
+  update public.shopping_items set checked_at = now() where id = item;
+  delete from public.shopping_items where id = item;
+  insert into public.shopping_items (household_id, list_id, name)
+  select hid, l.id, 'oat milk' from public.shopping_lists l where l.household_id = hid limit 1 returning id into item;
+  update public.shopping_items set checked_at = now() where id = item;
+  assert (select name || times from public.usual_items where item_key = 'oat milk') = 'oat milk2', 'it counts on after the list is cleared';
+  delete from public.shopping_items where id = item;
+  begin
+    update public.usual_items set times = 50;
+    raise exception 'expected the counts to be read only';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert not exists (select 1 from public.usual_items where item_key = 'oat milk'), 'other households don''t see it';
+end $$;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 
 -- Every table has row-level security, and signed-out visitors have no rights.
 reset role;

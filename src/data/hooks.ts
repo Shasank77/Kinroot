@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { useAuth } from '@/lib/auth';
+import { tickFeel } from '@/lib/haptics';
 import { FROM_FORM } from '@/lib/offlineSaves';
 
 import { useRepo } from './RepoProvider';
@@ -15,7 +16,7 @@ import type { RegularShiftInput } from '@/domain/regularShifts';
 import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
 import type { ShoppingItem } from '@/domain/shopping';
 import { phoneEventsToItems, type PhoneCalendarSettings } from '@/domain/phoneCalendar';
-import type { FamilyTask, TaskInput } from '@/domain/tasks';
+import { countOverdue, type FamilyTask, type TaskInput } from '@/domain/tasks';
 import { timeOffToItems, type TimeOffInput } from '@/domain/timeOff';
 import { buildTimeline, sortTimeline } from '@/domain/timeline';
 import { listPhoneCalendars, listPhoneEvents, loadPhoneSettings, phoneCalendarsSupported, savePhoneSettings } from '@/lib/phoneCalendar';
@@ -24,9 +25,9 @@ import { estimateEntries, type RateRule } from '@/domain/pay';
 import { DEFAULT_MONEY_SETTINGS, resolveMoney, type MoneySettings } from '@/domain/moneySettings';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 import { loadMoneySettings, saveMoneySettings } from '@/lib/moneySettings';
-import { useToday } from '@/lib/useNow';
+import { useNow, useToday } from '@/lib/useNow';
 
-import { ChangedError, FriendlyError, type InviteOptions, type Member, type MemberPatch, type NewDependent, type NewHousehold, type PersonName } from './types';
+import { ChangedError, FriendlyError, type HouseholdRepo, type InviteOptions, type Member, type MemberPatch, type NewDependent, type NewHousehold, type PersonName } from './types';
 
 export const keys = {
   myHousehold: (userId: string | undefined) => ['my-household', userId] as const,
@@ -232,27 +233,42 @@ export function errorText(error: unknown): string | undefined {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
 }
 
+/** What the server sends for the timeline of [from, to). */
+function timelineQueries(repo: HouseholdRepo, householdId: string | undefined, from: Date, to: Date) {
+  return {
+    events: { queryKey: keys.events(householdId, from.getTime(), to.getTime()), queryFn: () => repo.listEvents(householdId!, from, to) },
+    busy: { queryKey: keys.busy(householdId, from.getTime(), to.getTime()), queryFn: () => repo.busyBlocks(householdId!, from, to) },
+    off: { queryKey: ['time-off', 'household', householdId, from.getTime(), to.getTime()], queryFn: () => repo.householdTimeOff(householdId!, from, to) },
+  };
+}
+
+/** Loads the days or weeks before and after [from, to) once it's on screen, so moving to them shows them at once. */
+export function useTimelineAhead(from: Date, days: number, ready: boolean) {
+  const repo = useRepo();
+  const client = useQueryClient();
+  const householdId = useMyHousehold().data?.household.id;
+  const start = from.getTime();
+  useEffect(() => {
+    if (!ready || !householdId) return;
+    for (const first of [addDays(new Date(start), days), addDays(new Date(start), -days)]) {
+      const { events, busy, off } = timelineQueries(repo, householdId, first, addDays(first, days));
+      client.prefetchQuery(events);
+      client.prefetchQuery(busy);
+      client.prefetchQuery(off);
+    }
+  }, [client, repo, householdId, start, days, ready]);
+}
+
 /** The household timeline for [from, to): events, work times and birthdays. */
 export function useTimeline(from: Date, to: Date) {
   const repo = useRepo();
   const household = useMyHousehold().data?.household;
   const members = useMembers();
-  const events = useQuery({
-    queryKey: keys.events(household?.id, from.getTime(), to.getTime()),
-    queryFn: () => repo.listEvents(household!.id, from, to),
-    enabled: !!household,
-  });
-  const busy = useQuery({
-    queryKey: keys.busy(household?.id, from.getTime(), to.getTime()),
-    queryFn: () => repo.busyBlocks(household!.id, from, to),
-    enabled: !!household,
-  });
+  const rangeQueries = timelineQueries(repo, household?.id, from, to);
+  const events = useQuery({ ...rangeQueries.events, enabled: !!household });
+  const busy = useQuery({ ...rangeQueries.busy, enabled: !!household });
   // Everything else still shows if it can't be loaded.
-  const off = useQuery({
-    queryKey: ['time-off', 'household', household?.id, from.getTime(), to.getTime()],
-    queryFn: () => repo.householdTimeOff(household!.id, from, to),
-    enabled: !!household,
-  });
+  const off = useQuery({ ...rangeQueries.off, enabled: !!household });
   const activities = useActivities();
   const people = usePeople();
   const me = useMyHousehold().data?.me;
@@ -420,14 +436,30 @@ export function useAllJobs() {
   });
 }
 
+function workQuery(repo: HouseholdRepo, memberId: string | undefined, from: Date, to: Date) {
+  return { queryKey: ['work', memberId, from.getTime(), to.getTime()], queryFn: () => repo.listWorkEntries(memberId!, from, to) };
+}
+
 export function useWorkEntries(from: Date, to: Date) {
   const repo = useRepo();
   const me = useMyHousehold().data?.me;
-  return useQuery({
-    queryKey: ['work', me?.id, from.getTime(), to.getTime()],
-    queryFn: () => repo.listWorkEntries(me!.id, from, to),
-    enabled: !!me && me.kind === 'adult',
-  });
+  return useQuery({ ...workQuery(repo, me?.id, from, to), enabled: !!me && me.kind === 'adult' });
+}
+
+/** Loads these times too once `ready`, so the page that shows them opens at once. */
+export function useWorkAhead(ranges: { from: Date; to: Date }[], ready: boolean) {
+  const repo = useRepo();
+  const client = useQueryClient();
+  const me = useMyHousehold().data?.me;
+  const memberId = me?.kind === 'adult' ? me.id : undefined;
+  const wanted = ranges.map(({ from, to }) => `${from.getTime()}-${to.getTime()}`).join(',');
+  useEffect(() => {
+    if (!ready || !memberId) return;
+    for (const range of wanted.split(',')) {
+      const [from, to] = range.split('-').map((time) => new Date(Number(time)));
+      client.prefetchQuery(workQuery(repo, memberId, from, to));
+    }
+  }, [client, repo, memberId, wanted, ready]);
 }
 
 function useInvalidateWork() {
@@ -728,6 +760,7 @@ export function useToggleCheck(day: Date) {
     mutationFn: ({ itemId, done }: { itemId: string; done: boolean }) =>
       repo.setRoutineCheck(mine!.household.id, itemId, date, done, mine!.me.id),
     onMutate: async ({ itemId, done }) => {
+      if (done) tickFeel();
       await client.cancelQueries({ queryKey: key });
       const before = client.getQueryData<{ routineItemId: string; onDate: string; doneBy: string | null }[]>(key) ?? [];
       const without = before.filter((c) => c.routineItemId !== itemId);
@@ -774,6 +807,13 @@ export function useDeleteTask() {
   });
 }
 
+/** How many late tasks this person can see, for the Family tab. */
+export function useLateTasks(): number {
+  const tasks = useTasks().data;
+  const now = useNow();
+  return tasks ? countOverdue(tasks, now) : 0;
+}
+
 /** Finishes or reopens a task, showing the change straight away. */
 export function useToggleTask() {
   const repo = useRepo();
@@ -783,6 +823,7 @@ export function useToggleTask() {
   return useMutation({
     mutationFn: ({ id, done }: { id: string; done: boolean }) => repo.setTaskDone(id, done),
     onMutate: async ({ id, done }) => {
+      if (done) tickFeel();
       await client.cancelQueries({ queryKey: key });
       const before = client.getQueryData<FamilyTask[]>(key);
       client.setQueryData<FamilyTask[]>(key, (tasks) =>
@@ -835,6 +876,17 @@ export function useShoppingList() {
   return { list, data: items.data, error: waiting.error, fetchStatus: waiting.fetchStatus };
 }
 
+/** What the household has bought before, to offer again. Nothing shows if it can't be loaded. */
+export function useUsualItems() {
+  const repo = useRepo();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['shopping', 'usuals', household?.id],
+    queryFn: () => repo.listUsualItems(household!.id),
+    enabled: !!household,
+  }).data;
+}
+
 export function useShoppingActions(listId: string | undefined) {
   const repo = useRepo();
   const mine = useMyHousehold().data;
@@ -866,6 +918,7 @@ export function useShoppingActions(listId: string | undefined) {
   const toggle = useMutation({
     mutationFn: ({ id, checked }: { id: string; checked: boolean }) => repo.setShoppingItemChecked(id, checked, mine?.me.id ?? null),
     onMutate: async ({ id, checked }) => {
+      if (checked) tickFeel();
       await client.cancelQueries({ queryKey: key });
       const before = client.getQueryData<ShoppingItem[]>(key);
       client.setQueryData<ShoppingItem[]>(key, (items) =>
@@ -887,9 +940,35 @@ export function useShoppingActions(listId: string | undefined) {
     onError: (_e, _v, context) => client.setQueryData(key, context?.before),
     onSettled: refresh,
   });
-  const remove = useMutation({ mutationFn: (id: string) => repo.deleteShoppingItem(id), onSuccess: refresh });
+  const remove = useMutation({
+    mutationFn: (id: string) => repo.deleteShoppingItem(id),
+    onMutate: async (id) => {
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<ShoppingItem[]>(key);
+      client.setQueryData<ShoppingItem[]>(key, (items) => items?.filter((i) => i.id !== id));
+      return { before };
+    },
+    onError: (_e, _v, context) => client.setQueryData(key, context?.before),
+    onSettled: refresh,
+  });
   const clear = useMutation({ mutationFn: () => repo.clearCheckedItems(listId!), onSuccess: refresh });
   return { add, toggle, setQuantity, remove, clear };
+}
+
+/** How far back search looks for events, and how far ahead. */
+const SEARCH_BACK_DAYS = 365;
+const SEARCH_AHEAD_DAYS = 730;
+
+/** Events from the last year and the next two, for search. */
+export function useAllEvents() {
+  const repo = useRepo();
+  const today = useToday();
+  const household = useMyHousehold().data?.household;
+  return useQuery({
+    queryKey: ['events', household?.id, 'search', today.getTime()],
+    queryFn: () => repo.listEvents(household!.id, addDays(today, -SEARCH_BACK_DAYS), addDays(today, SEARCH_AHEAD_DAYS)),
+    enabled: !!household,
+  });
 }
 
 /** Birthdays and yearly events in the next 30 days. */

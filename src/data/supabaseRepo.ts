@@ -1108,7 +1108,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
     async listNotices(memberId) {
       const { data, error } = await client
         .from('notifications')
-        .select('id, title, body')
+        .select('id, title, body, taskId:data->>taskId')
         .eq('member_id', memberId)
         .is('read_at', null)
         .order('created_at', { ascending: false })
@@ -1314,6 +1314,19 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
     async deleteShoppingItem(id) {
       const { error } = await client.from('shopping_items').delete().eq('id', id);
       if (error) throw friendly(error);
+    },
+
+    async listUsualItems(householdId) {
+      const { data, error } = await client
+        .from('usual_items')
+        .select('name, times, last_at')
+        .eq('household_id', householdId)
+        .gte('times', 2)
+        .order('times', { ascending: false })
+        .order('last_at', { ascending: false })
+        .limit(40);
+      if (error) throw friendly(error);
+      return (data as { name: string; times: number; last_at: string }[]).map((u) => ({ name: u.name, times: u.times, lastAt: u.last_at }));
     },
 
     async clearCheckedItems(listId) {

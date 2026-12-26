@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import type { ReactNode } from 'react';
 
-import { AppText, Card, Screen } from '@/components/ui';
+import { AppText, Card, LoadingScreen, Screen } from '@/components/ui';
 import { useMyHousehold } from '@/data/hooks';
 import { can, type PermissionArea, type PermissionLevel } from '@/domain/access';
 
@@ -35,11 +35,7 @@ interface NeedsAccessProps {
 export function NeedsAccess({ area, level = 'edit', adultsOnly, to, children }: NeedsAccessProps) {
   const { data, isPending } = useMyHousehold();
   if (isPending) {
-    return (
-      <Screen>
-        <AppText muted>Loading…</AppText>
-      </Screen>
-    );
+    return <LoadingScreen />;
   }
   if (adultsOnly && data?.me.kind !== 'adult') return <NoAccess fixed text="Work is for adults in the household." />;
   return can(data?.me, area, level) ? children : <NoAccess text={`You don’t have access to ${to}.`} />;

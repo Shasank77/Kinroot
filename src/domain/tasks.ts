@@ -3,6 +3,7 @@ import { can, type Permissions } from './access';
 import { parseDate, toDateText } from './eventInput';
 import type { MemberKind } from './members';
 import type { ReminderSetting } from './reminders';
+import type { TaskText } from './taskText';
 import { formatTime, parseTime } from './time';
 import { formatDayInSentence } from './timeline';
 
@@ -30,6 +31,8 @@ export interface Notice {
   id: string;
   title: string;
   body: string | null;
+  /** The task it's about. */
+  taskId?: string | null;
 }
 
 /** How long finished tasks stay on the Family tab. */
@@ -120,6 +123,11 @@ export function tasksForBrief(tasks: FamilyTask[], meId: string, day: Date, read
     .map((t) => ({ ...t, late: !!t.dueOn && t.dueOn < date }));
 }
 
+/** How many open tasks are past their day or time. */
+export function countOverdue(tasks: FamilyTask[], now: Date): number {
+  return tasks.filter((t) => isOverdue(t, now)).length;
+}
+
 export type DueChoice = 'any' | 'today' | 'tomorrow' | 'date';
 
 export interface TaskDraft {
@@ -158,6 +166,13 @@ export function taskToDraft(task: FamilyTask, now: Date): TaskDraft {
     time: task.dueTime ? formatTime(task.dueTime) : '',
     memberIds: task.memberIds,
   };
+}
+
+/** Moves a day and time typed in the title to where they belong. */
+export function withTaskText(draft: TaskDraft, text: TaskText, now: Date): TaskDraft {
+  const { today, tomorrow } = nearDates(now);
+  const due: DueChoice = text.date === today ? 'today' : text.date === tomorrow ? 'tomorrow' : 'date';
+  return { ...draft, title: text.title, due, date: due === 'date' ? text.date : draft.date, time: text.time ? formatTime(text.time) : draft.time };
 }
 
 export function validateTaskDraft(draft: TaskDraft): TaskDraftErrors {

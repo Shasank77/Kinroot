@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { AppText, Button, Card, CardTitle, TierBadge } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, LoadingRows, TierBadge } from '@/components/ui';
 import { useHealthStore, usePhoneHealthChoices, usePhoneHealthDay, useSavePhoneHealthChoices } from '@/data/health';
 import { useMyPlan } from '@/data/hooks';
 import { formatLength } from '@/domain/health';
@@ -45,7 +45,7 @@ export function PhoneHealthCard({ today }: { today: Date }) {
       ) : Platform.OS === 'web' ? (
         <AppText muted>Open Kinroot on your phone to see your steps and sleep from Apple Health or Health Connect.</AppText>
       ) : store === undefined || !choices ? (
-        <AppText muted>Loading…</AppText>
+        <LoadingRows rows={2} />
       ) : store === 'needs-app' ? (
         <AppText muted>Install or update Health Connect from Google Play, then open Kinroot again.</AppText>
       ) : store === 'unavailable' ? (

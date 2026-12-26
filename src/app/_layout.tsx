@@ -1,5 +1,3 @@
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,8 +11,10 @@ import { PageTitle } from '@/components/PageTitle';
 import { NoticeBar } from '@/components/ui';
 import { RepoProvider } from '@/data/RepoProvider';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { FONTS } from '@/lib/fonts';
 import { useSpaceKey } from '@/lib/spaceKey';
 import { useLeaveWithoutHousehold } from '@/lib/useLeaveWithoutHousehold';
+import { useWebApp } from '@/lib/webApp';
 import { useTheme } from '@/theme';
 
 export { ErrorBoundary } from 'expo-router';
@@ -26,13 +26,7 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    SpaceGrotesk_600SemiBold,
-    SpaceGrotesk_700Bold,
-  });
+  const [loaded, error] = useFonts(FONTS);
 
   useEffect(() => {
     if (error) throw error;
@@ -59,6 +53,7 @@ export default function RootLayout() {
 function RootNavigation() {
   const theme = useTheme();
   useSpaceKey();
+  useWebApp();
   useLeaveWithoutHousehold();
   const { session, exploring } = useAuth();
   const inside = !!session || exploring;
@@ -113,6 +108,9 @@ function RootNavigation() {
           <Stack.Screen name="work/[id]" options={{ title: 'Work entry' }} />
           <Stack.Screen name="regular-shift/new" options={{ title: 'Regular shifts', presentation: 'modal' }} />
           <Stack.Screen name="regular-shift/[id]" options={{ title: 'Regular shifts' }} />
+          <Stack.Screen name="regular-shift/index" options={{ title: 'Regular shifts' }} />
+          <Stack.Screen name="time-off/index" options={{ title: 'Days off and holidays' }} />
+          <Stack.Screen name="search" options={{ title: 'Search' }} />
           <Stack.Screen name="time-off/new" options={{ title: 'Plan time off', presentation: 'modal' }} />
           <Stack.Screen name="time-off/[id]" options={{ title: 'Time off' }} />
           <Stack.Screen name="activity/new" options={{ title: 'New activity', presentation: 'modal' }} />
@@ -131,6 +129,7 @@ function RootNavigation() {
           <Stack.Screen name="settings/reminders" options={{ title: 'Activity reminders' }} />
           <Stack.Screen name="settings/location" options={{ title: 'Location and currency' }} />
           <Stack.Screen name="settings/calendars" options={{ title: 'Phone calendars' }} />
+          <Stack.Screen name="settings/appearance" options={{ title: 'Light or dark' }} />
           <Stack.Screen name="settings/about" options={{ title: 'Privacy and contact' }} />
           <Stack.Screen name="settings/account" options={{ title: 'Sign-in and account' }} />
         </Stack.Protected>

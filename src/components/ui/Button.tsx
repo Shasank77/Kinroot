@@ -17,9 +17,9 @@ const DOUBLE_TAP_MS = 500;
 export function Button({ label, variant = 'primary', loading, disabled, style, onPress, ...rest }: ButtonProps) {
   const theme = useTheme();
   const lastPress = useRef(-Infinity);
-  const background =
-    variant === 'primary' ? theme.colours.primaryFill : variant === 'danger' ? theme.colours.dangerFill : theme.colours.surfaceMuted;
-  const text = variant === 'secondary' ? theme.colours.text : theme.colours.primaryText;
+  // Deleting is an outline, so it never draws the eye before saving does.
+  const background = variant === 'primary' ? theme.colours.primaryFill : variant === 'danger' ? 'transparent' : theme.colours.surfaceMuted;
+  const text = { primary: theme.colours.primaryText, secondary: theme.colours.text, danger: theme.colours.danger }[variant];
   const inactive = disabled || loading;
   return (
     <Pressable
@@ -42,6 +42,8 @@ export function Button({ label, variant = 'primary', loading, disabled, style, o
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: background,
+          borderWidth: variant === 'danger' ? 1 : 0,
+          borderColor: theme.colours.danger,
           opacity: inactive ? 0.5 : state.pressed ? 0.85 : 1,
         },
         typeof style === 'function' ? style(state) : style,

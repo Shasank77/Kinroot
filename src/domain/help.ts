@@ -71,7 +71,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         question: 'How do I give someone a task?',
-        answer: 'Tap the plus button and choose Task, then pick who it is for. It shows on their Today page, where they can tick it off.',
+        answer: 'Tap the plus button and choose Task, then pick who it is for. If you type a day or time, such as Bins out Tuesday 7 pm, tap the suggestion under it to set the date. It shows on their Today page, where they can tick it off.',
       },
       {
         question: 'Can I see my Google or Apple calendar?',
@@ -80,7 +80,16 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         question: 'How do I add to the shopping list?',
-        answer: 'Tap the plus button and choose Shopping item, or open Family and tap Shopping list. Start with a number to set how many, such as 6 bananas.',
+        answer: 'Tap the plus button and choose Shopping item, or open Family and tap Shopping list. Start with a number to set how many, such as 6 bananas. Things you often buy show under the box, ready to tap. If you remove something by mistake, tap Undo at the top.',
+      },
+      {
+        question: 'How do I find a plan, or see the whole month?',
+        answer:
+          'On Today, tap the magnifying glass to search by name, person or note. Tap Month to see which days have plans, then tap a day to open it. On a phone you can also swipe sideways to move to the next day.',
+      },
+      {
+        question: 'Can I copy an event or a shift?',
+        answer: 'Yes. Open it and tap Copy to another day. The copy starts a week later, and you can change anything before you add it.',
       },
     ],
   },
@@ -94,12 +103,12 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         question: 'I work the same shifts every week. Do I have to add each one?',
         answer:
-          'No. Open Work and tap Set up regular shifts, then choose the days and times. Kinroot adds them for about a year ahead and keeps going until you stop them. You can still open one shift to change or delete it for that day only.',
+          'No. Open Work and tap Regular shifts, then choose the days and times. Kinroot adds them for about a year ahead and keeps going until you stop them. You can still open one shift to change or delete it for that day only.',
       },
       {
         question: 'How do I plan a day off or a holiday?',
         answer:
-          'Open Work and tap Plan time off, then choose the dates. Your planned shifts on those days no longer count, and family members who can see your work times or the calendar see that you are off. If your plans change, open the time off and cancel it, and the shifts come back.',
+          'Open Work and tap Days off and holidays, then choose the dates. Your planned shifts on those days no longer count, and family members who can see your work times or the calendar see that you are off. If your plans change, open the time off and cancel it, and the shifts come back.',
       },
       {
         question: 'Can I add rideshare, delivery or freelance work?',
@@ -141,13 +150,17 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: 'Your account',
     questions: [
       {
+        question: 'Can I choose dark mode?',
+        answer: 'Yes. Open Me, tap Light or dark, and choose Light, Dark or the same as your phone or computer.',
+      },
+      {
         question: 'Can anyone see my health details?',
         answer: 'No. Only you can see My Health. You can delete it all from the Health tab at any time.',
       },
       {
         question: 'Does Kinroot work offline?',
         answer:
-          'You can see what was last saved on your phone. Changes you make are sent when you are back online, as long as you keep Kinroot open.',
+          'Yes, for looking. Kinroot opens and shows what was last saved on your phone or in your browser. Changes you make are sent when you are back online, as long as you keep Kinroot open.',
       },
       {
         question: 'How do I delete my account?',

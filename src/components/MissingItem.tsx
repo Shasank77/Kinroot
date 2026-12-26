@@ -1,4 +1,4 @@
-import { AppText, Button, Screen } from '@/components/ui';
+import { AppText, Button, LoadingScreen, Screen } from '@/components/ui';
 import { errorText, useMyHousehold } from '@/data/hooks';
 
 /** The parts of a query that say why there is nothing to show. */
@@ -31,14 +31,11 @@ export function MissingItem({ needs, waiting = false, gone }: MissingItemProps) 
       </Screen>
     );
   }
-  const text = missing.some((query) => query.fetchStatus === 'paused')
-    ? 'This isn’t saved on this device yet. It opens when you’re back online.'
-    : waiting || household.data === undefined || missing.some((query) => query.fetchStatus === 'fetching')
-      ? 'Loading…'
-      : gone;
+  const offline = missing.some((query) => query.fetchStatus === 'paused');
+  if (!offline && (waiting || household.data === undefined || missing.some((query) => query.fetchStatus === 'fetching'))) return <LoadingScreen />;
   return (
     <Screen>
-      <AppText muted>{text}</AppText>
+      <AppText muted>{offline ? 'This isn’t saved on this device yet. It opens when you’re back online.' : gone}</AppText>
     </Screen>
   );
 }
