@@ -94,7 +94,7 @@ describe('plans', () => {
       expect(dependents === 'null' ? null : Number(dependents)).toBe(limits.maxDependents);
     }
     const sharing = readFileSync(
-      join(__dirname, '../../../supabase/migrations/20261226120000_free_sharing.sql'),
+      join(__dirname, '../../../supabase/migrations/20261227120000_free_sharing.sql'),
       'utf8',
     );
     expect(sharing).toContain(`set max_adults = ${PLANS.free.limits.maxAdults} where plan in ('free', 'plus', 'pro')`);
