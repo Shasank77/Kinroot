@@ -6,7 +6,7 @@ import type { HealthDay, HealthSettings, Workout } from '@/domain/health';
 import type { RateRule } from '@/domain/pay';
 import { findReminder, type ActivityReminder } from '@/domain/reminders';
 import type { ShoppingItem, UsualItem } from '@/domain/shopping';
-import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, planIncludes, type PlanId } from '@/domain/plans';
+import { canAddAdult, canAddDependent, canAddJob, canAddKidOrTeen, FREE_ACCESS_UNTIL, isPromoCodeShape, planIncludes, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { FILL_DAYS, regularDays, regularEntry, type RegularShift } from '@/domain/regularShifts';
 import type { FamilyTask, Notice } from '@/domain/tasks';
@@ -194,6 +194,10 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       if (!canAddDependent(plan, dependents)) {
         throw new FriendlyError('Your plan has room for no more dependents. Plus and Pro allow more.');
       }
+      const kidsTeens = members.filter((m) => m.householdId === householdId && (m.kind === 'kid' || m.kind === 'teen')).length;
+      if ((input.kind === 'kid' || input.kind === 'teen') && !canAddKidOrTeen(plan, kidsTeens)) {
+        throw new FriendlyError('Your plan has room for no more kids or teens. Plus and Pro allow more.');
+      }
       const member: Member = {
         id: `m${nextId++}`,
         householdId,
@@ -237,8 +241,14 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       invites.set(code, { householdId, kind, memberId, access: options.access ?? 'family' });
       return code;
     },
-    async canInvite() {
-      return true;
+    async inviteRoom(householdId) {
+      const people = members.filter((m) => m.householdId === householdId);
+      const adults = people.filter((m) => m.kind === 'adult').length;
+      const kidsTeens = people.filter((m) => m.kind === 'kid' || m.kind === 'teen').length;
+      return {
+        adults: canAddAdult(plan, adults),
+        teens: canAddDependent(plan, people.length - adults) && canAddKidOrTeen(plan, kidsTeens),
+      };
     },
     async howILeft() {
       return null;

@@ -13,6 +13,10 @@ export interface PlanLimits {
   /** null means unlimited. */
   maxJobs: number | null;
   maxDependents: number | null;
+  /** Kids and teens within maxDependents; null when only maxDependents counts. */
+  maxKidsTeens: number | null;
+  /** Adults sharing the household, counting whoever set it up. */
+  maxAdults: number | null;
 }
 
 export interface Plan {
@@ -37,7 +41,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tier: 'free',
     monthlyPrice: null,
     yearlyPrice: null,
-    limits: { maxJobs: 1, maxDependents: 3 },
+    limits: { maxJobs: 1, maxDependents: 3, maxKidsTeens: 2, maxAdults: 4 },
     seats: 1,
   },
   plus: {
@@ -46,7 +50,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tier: 'plus',
     monthlyPrice: { USD: 1.99, AUD: 2.99 },
     yearlyPrice: { USD: 17.99, AUD: 24.99 },
-    limits: { maxJobs: 5, maxDependents: 6 },
+    limits: { maxJobs: 5, maxDependents: 6, maxKidsTeens: null, maxAdults: 4 },
     seats: 1,
   },
   pro: {
@@ -55,7 +59,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tier: 'pro',
     monthlyPrice: { USD: 4.99, AUD: 7.99 },
     yearlyPrice: { USD: 44.99, AUD: 74.99 },
-    limits: { maxJobs: null, maxDependents: null },
+    limits: { maxJobs: null, maxDependents: null, maxKidsTeens: null, maxAdults: 4 },
     seats: 1,
   },
   family: {
@@ -64,7 +68,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tier: 'pro',
     monthlyPrice: { USD: 7.99, AUD: 9.99 },
     yearlyPrice: { USD: 71.99, AUD: 89.99 },
-    limits: { maxJobs: null, maxDependents: null },
+    limits: { maxJobs: null, maxDependents: null, maxKidsTeens: null, maxAdults: null },
     seats: FAMILY_MAX_PEOPLE,
   },
 };
@@ -72,10 +76,10 @@ export const PLANS: Record<PlanId, Plan> = {
 export const PLAN_ORDER: PlanId[] = ['free', 'plus', 'pro', 'family'];
 
 export const PLAN_SUMMARIES: Record<PlanId, string> = {
-  free: 'The essentials for one person and the people they look after.',
+  free: 'The essentials, shared by up to 4 adults and 2 kids or teens.',
   plus: 'For more than one job, with an income estimate and the full brief.',
   pro: 'No limits on jobs, clients or the people and pets you look after.',
-  family: `Pro for up to ${FAMILY_MAX_PEOPLE} people, and you can invite your household.`,
+  family: `Pro for up to ${FAMILY_MAX_PEOPLE} people, so everyone in the household gets it.`,
 };
 
 export interface ComparisonRow {
@@ -94,9 +98,10 @@ function everyPlan(value: (plan: Plan) => boolean | string): Record<PlanId, bool
 
 /** What each plan includes, side by side. Only list what the app does today. */
 export const PLAN_COMPARISON: ComparisonRow[] = [
-  { label: 'People covered', values: everyPlan((p) => (p.seats === 1 ? '1' : `Up to ${p.seats}`)) },
+  { label: 'Adults sharing the household', values: everyPlan((p) => limitText(p.limits.maxAdults)) },
+  { label: 'Kids and teens', values: everyPlan((p) => limitText(p.limits.maxKidsTeens ?? p.limits.maxDependents)) },
+  { label: 'All dependents and pets', values: everyPlan((p) => limitText(p.limits.maxDependents)) },
   { label: 'Jobs and clients', values: everyPlan((p) => limitText(p.limits.maxJobs)) },
-  { label: 'Dependents and pets', values: everyPlan((p) => limitText(p.limits.maxDependents)) },
   { label: 'Calendar and timeline', values: everyPlan(() => true) },
   { label: 'Work log and hours', values: everyPlan(() => true) },
   { label: 'Family routines and schedules', values: everyPlan(() => true) },
@@ -108,15 +113,14 @@ export const PLAN_COMPARISON: ComparisonRow[] = [
   { label: 'Sleep window around shifts', values: everyPlan((p) => p.tier !== 'free') },
   { label: 'Steps and sleep from your phone', values: everyPlan((p) => p.tier === 'pro') },
   { label: 'Start family challenges', values: everyPlan((p) => p.tier === 'pro') },
-  { label: 'Invite your household', values: everyPlan((p) => p.id === 'family') },
+  { label: 'People who get the paid features', values: everyPlan((p) => (p.id === 'free' ? false : p.seats === 1 ? '1' : `Up to ${p.seats}`)) },
 ];
 
 /** What everyone keeps without paying, in words: "Calendar and timeline", "Jobs and clients: 1". */
 export function staysFree(): string[] {
   return PLAN_COMPARISON.flatMap(({ label, values }) => {
     const { free } = values;
-    // One person's own plan always covers them, so it says nothing about what stays free.
-    if (free === false || label === 'People covered') return [];
+    if (free === false) return [];
     return [free === true ? label : `${label}: ${free}`];
   });
 }
@@ -172,6 +176,15 @@ export function canAddJob(plan: PlanId, currentJobs: number): boolean {
 
 export function canAddDependent(plan: PlanId, currentDependents: number): boolean {
   return underLimit(PLANS[plan].limits.maxDependents, currentDependents);
+}
+
+export function canAddKidOrTeen(plan: PlanId, currentKidsTeens: number): boolean {
+  return underLimit(PLANS[plan].limits.maxKidsTeens, currentKidsTeens);
+}
+
+/** Goes by the plan of the household's primary account holder. */
+export function canAddAdult(plan: PlanId, currentAdults: number): boolean {
+  return underLimit(PLANS[plan].limits.maxAdults, currentAdults);
 }
 
 /**

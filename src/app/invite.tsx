@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Platform } from 'react-native';
 
 import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
-import { errorText, useCanInvite, useCreateInvite, useMyHousehold } from '@/data/hooks';
+import { errorText, useCreateInvite, useInviteRoom, useMyHousehold } from '@/data/hooks';
 import {
   ACCESS_LEVELS,
   ACCESS_ORDER,
@@ -25,7 +25,7 @@ export default function InviteScreen() {
   const me = mine?.me;
   const primary = isPrimaryHolder(mine?.household, me);
   const invite = useCreateInvite();
-  const allowed = useCanInvite().data;
+  const room = useInviteRoom().data;
   const [kind, setKind] = useState<'adult' | 'teen'>(params.kind === 'teen' ? 'teen' : 'adult');
   const [chosen, setAccess] = useState<MemberAccess>(defaultInviteAccess(params.kind === 'teen' ? 'teen' : 'adult', primary));
   const [email, setEmail] = useState('');
@@ -44,21 +44,6 @@ export default function InviteScreen() {
     );
   }
 
-  if (allowed === false) {
-    return (
-      <Screen>
-        <Card style={{ gap: theme.spacing.sm }}>
-          <CardTitle>Sharing is part of the Family plan</CardTitle>
-          <AppText>
-            Free, Plus and Pro are for one person. With Family, you can invite up to 5 more people, and choose what each of
-            them can see and do.
-          </AppText>
-          <Button label="Compare plans" onPress={() => router.push('/plans')} />
-        </Card>
-      </Screen>
-    );
-  }
-
   const access = levels.includes(chosen) ? chosen : (levels[0] ?? chosen);
   const code = invite.data;
   const typedEmail = email.trim() ? normaliseEmail(email) : null;
@@ -69,25 +54,47 @@ export default function InviteScreen() {
     ? inviteMessage({ code, email: typedEmail, webAddress: Platform.OS === 'web' ? window.location.origin : null })
     : '';
 
+  const kindChips = (
+    <ChoiceChips
+      label="Who are you inviting?"
+      value={kind}
+      onChange={(next) => {
+        setKind(next);
+        setAccess(defaultInviteAccess(next, primary));
+        restart();
+      }}
+      options={[
+        { value: 'adult', label: 'An adult' },
+        { value: 'teen', label: 'A teen' },
+      ]}
+    />
+  );
+
+  // A teen already in the household takes no more room. A code that was just made stays on screen.
+  if (room && !forExistingTeen && !code && !(kind === 'adult' ? room.adults : room.teens)) {
+    return (
+      <Screen>
+        <Card style={{ gap: theme.spacing.md }}>
+          {kindChips}
+          <CardTitle>{kind === 'adult' ? 'No room for another adult' : 'No room for another teen'}</CardTitle>
+          <AppText>
+            {kind === 'adult'
+              ? 'Your household has the most adults your plan allows. The Family plan has no limit.'
+              : 'Your household has the most kids and teens your plan allows. A bigger plan allows more.'}
+          </AppText>
+          <Button label="Compare plans" onPress={() => router.push('/plans')} />
+        </Card>
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
       <Card style={{ gap: theme.spacing.md }}>
         {forExistingTeen ? (
           <AppText>This invite lets the teen sign in with their own login.</AppText>
         ) : (
-          <ChoiceChips
-            label="Who are you inviting?"
-            value={kind}
-            onChange={(next) => {
-              setKind(next);
-              setAccess(defaultInviteAccess(next, primary));
-              restart();
-            }}
-            options={[
-              { value: 'adult', label: 'An adult' },
-              { value: 'teen', label: 'A teen' },
-            ]}
-          />
+          kindChips
         )}
         <ChoiceChips<MemberAccess>
           label="What they can see and do"

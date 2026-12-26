@@ -78,6 +78,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- Households share for free on every plan: up to 4 adults, and 2 kids or teens on Free. The Family plan has no limit on adults and gives Pro to up to 6 people. When the free launch offer ends, a bigger household keeps everyone (26 Dec 2026).
 - The web app opens faster and works without a connection for looking: its fonts and icons are much smaller, it is saved on your device, and it says so when there is a new version. The days and weeks either side load ahead (26 Dec 2026).
 - Work leads with the shift you are on and the time left, shows planned hours in large figures until some are worked, and has income higher up. Regular shifts and days off are now rows that open their own page (26 Dec 2026).
 - A new shift starts with the last times and break used at that job (26 Dec 2026).

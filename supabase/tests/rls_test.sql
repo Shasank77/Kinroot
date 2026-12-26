@@ -287,9 +287,9 @@ end $$;
 -- 3. Bringing back a removed dependent still counts toward the Free limit.
 select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666', false);
 insert into public.members (household_id, name, kind) values
-  (:'h3', 'Kid one', 'kid'), (:'h3', 'Kid two', 'kid'), (:'h3', 'Kid three', 'kid');
+  (:'h3', 'Kid one', 'kid'), (:'h3', 'Kid two', 'kid'), (:'h3', 'Kid three', 'other');
 update public.members set archived_at = now() where name = 'Kid three';
-insert into public.members (household_id, name, kind) values (:'h3', 'Kid four', 'kid');
+insert into public.members (household_id, name, kind) values (:'h3', 'Kid four', 'other');
 do $$ begin
   begin
     update public.members set archived_at = null where name = 'Kid three';
@@ -298,7 +298,7 @@ do $$ begin
   end;
   begin
     insert into public.members (household_id, name, kind, archived_at)
-    select household_id, 'Hidden kid', 'kid', now() from public.members where name = 'Kid one';
+    select household_id, 'Hidden kid', 'other', now() from public.members where name = 'Kid one';
     update public.members set archived_at = null where name = 'Hidden kid';
     raise exception 'expected a dependent added as removed and then restored to be blocked';
   exception when check_violation then null;
@@ -588,15 +588,20 @@ do $$ begin
   assert not exists (select 1 from public.members where name = 'Quinn'), 'Quinn is gone';
 end $$;
 
--- Inviting people is part of the Family plan (or the launch offer).
+-- Inviting is free, up to 4 adults (no limit on the Family plan or during the launch offer).
+insert into auth.users (id, email)
+select ('ac000000-0000-0000-0000-00000000000' || n)::uuid, 'filler' || n || '@example.com' from generate_series(1, 3) n;
+insert into public.members (household_id, user_id, name, kind)
+select :'h1', ('ac000000-0000-0000-0000-00000000000' || n)::uuid, 'Filler ' || n, 'adult'
+  from generate_series(1, 4 - (select count(*)::int from public.members where household_id = :'h1' and kind = 'adult' and archived_at is null)) n;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 select set_config('test.h1', :'h1', false);
 do $$ begin
-  assert not public.can_invite(current_setting('test.h1')::uuid), 'Sam is not on the Family plan';
+  assert not (select adults from public.invite_room(current_setting('test.h1')::uuid)), 'four adults fill a free household';
   begin
     insert into public.household_invites (household_id) values (current_setting('test.h1')::uuid);
-    raise exception 'expected invites to need the Family plan';
+    raise exception 'expected a 5th adult to need the Family plan';
   exception when check_violation then null;
   end;
 end $$;
@@ -604,7 +609,7 @@ reset role;
 update public.app_settings set free_access_until = now() + interval '1 day';
 set role authenticated;
 do $$ begin
-  assert public.can_invite(current_setting('test.h1')::uuid), 'during the launch offer anyone can invite';
+  assert (select adults from public.invite_room(current_setting('test.h1')::uuid)), 'the launch offer lifts the adult limit';
   insert into public.household_invites (household_id) values (current_setting('test.h1')::uuid);
 end $$;
 reset role;
@@ -615,7 +620,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
 select set_config('test.ha', :'ha', false);
 do $$ begin
-  assert public.can_invite(current_setting('test.ha')::uuid), 'a Family plan lets Pia invite';
+  assert (select adults from public.invite_room(current_setting('test.ha')::uuid)), 'the Family plan has no adult limit';
   insert into public.household_invites (household_id, email) values (current_setting('test.ha')::uuid, 'new@example.com');
 end $$;
 reset role;
@@ -1918,5 +1923,94 @@ update auth.users set email_confirmed_at = now() where email = 'vic@example.com'
 do $$ begin
   assert (select encrypted_password from auth.users where email = 'vic@example.com') = '', 'a planted password is cleared';
 end $$;
+
+-- Free sharing: 4 adults and 2 kids or teens, on Free, without the launch offer.
+update public.app_settings set free_access_until = now() - interval '1 day';
+insert into auth.users (id, email)
+select ('ab000000-0000-0000-0000-00000000000' || n)::uuid, 'share' || n || '@example.com' from generate_series(1, 7) n;
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'ab000000-0000-0000-0000-000000000001', false);
+select public.create_household('Sharing home', 'Ada') as hshare \gset
+select set_config('test.hshare', :'hshare', false);
+-- More invites go out than there are places, while there is still room.
+insert into public.household_invites (household_id) values (:'hshare') returning code as s2 \gset
+insert into public.household_invites (household_id) values (:'hshare') returning code as s3 \gset
+insert into public.household_invites (household_id) values (:'hshare') returning code as s4 \gset
+insert into public.household_invites (household_id) values (:'hshare') returning code as s5 \gset
+insert into public.household_invites (household_id, kind) values (:'hshare', 'teen') returning code as s6 \gset
+select set_config('test.s5', :'s5', false);
+insert into public.members (household_id, name, kind) values (:'hshare', 'Kip', 'kid'), (:'hshare', 'Rex', 'pet');
+select set_config('request.jwt.claim.sub', 'ab000000-0000-0000-0000-000000000002', false);
+select public.join_household(:'s2', 'Bo');
+select set_config('request.jwt.claim.sub', 'ab000000-0000-0000-0000-000000000003', false);
+select public.join_household(:'s3', 'Cy');
+select set_config('request.jwt.claim.sub', 'ab000000-0000-0000-0000-000000000004', false);
+select public.join_household(:'s4', 'Di');
+select set_config('request.jwt.claim.sub', 'ab000000-0000-0000-0000-000000000005', false);
+do $$ begin
+  begin
+    perform public.join_household(current_setting('test.s5'), 'Ed');
+    raise exception 'expected a 5th adult to be refused when joining';
+  exception when check_violation then
+    assert sqlerrm like '%4 adults%', sqlerrm;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', 'ab000000-0000-0000-0000-000000000006', false);
+select public.join_household(:'s6', 'Flo');
+select set_config('request.jwt.claim.sub', 'ab000000-0000-0000-0000-000000000001', false);
+do $$ declare hid uuid := current_setting('test.hshare')::uuid; begin
+  assert (select not adults and not teens from public.invite_room(hid)), 'the household is full';
+  begin
+    insert into public.household_invites (household_id, kind) values (hid, 'teen');
+    raise exception 'expected no invite for a 3rd kid or teen on Free';
+  exception when check_violation then null;
+  end;
+  -- Without the pet there is a dependent's place free, but not a kid's.
+  update public.members set archived_at = now() where household_id = hid and name = 'Rex';
+  begin
+    insert into public.members (household_id, name, kind) values (hid, 'Third', 'kid');
+    raise exception 'expected a 3rd kid to be refused on Free';
+  exception when check_violation then null;
+  end;
+  update public.members set archived_at = null where household_id = hid and name = 'Rex';
+  begin
+    update public.members set kind = 'kid' where household_id = hid and name = 'Rex';
+    raise exception 'expected turning a pet into a 3rd kid to be refused on Free';
+  exception when check_violation then null;
+  end;
+  update public.members set kind = 'teen' where household_id = hid and name = 'Kip';
+  -- A teen already here can still get their own sign-in.
+  insert into public.household_invites (household_id, kind, member_id, access)
+  select hid, 'teen', id, 'own' from public.members where household_id = hid and name = 'Kip';
+  -- Someone leaving makes room again.
+  update public.members set archived_at = now() where household_id = hid and name = 'Di';
+  assert (select adults from public.invite_room(hid)), 'a place opens when an adult leaves';
+end $$;
+-- Others learn nothing about the household.
+select set_config('request.jwt.claim.sub', 'ab000000-0000-0000-0000-000000000007', false);
+do $$ begin
+  assert not exists (select 1 from public.invite_room(current_setting('test.hshare')::uuid)), 'outsiders get no answer';
+end $$;
+reset role;
+-- After the offer, a household that grew past the limits keeps everyone.
+update public.app_settings set free_access_until = now() + interval '1 day';
+insert into public.members (household_id, name, kind) values (:'hshare', 'Third', 'kid');
+update public.app_settings set free_access_until = now() - interval '1 day';
+update public.members set name = 'Third, renamed' where household_id = :'hshare' and name = 'Third';
+do $$ begin
+  assert (select count(*) from public.members where household_id = current_setting('test.hshare')::uuid
+             and kind in ('kid', 'teen') and archived_at is null) = 3, 'nobody is removed when the offer ends';
+end $$;
+-- Plus lifts the kid limit, not the adult one.
+insert into public.subscriptions (user_id, plan, status) values ('ab000000-0000-0000-0000-000000000001', 'plus', 'active');
+insert into public.members (household_id, name, kind) values (:'hshare', 'Fourth', 'kid');
+update public.members set archived_at = null where household_id = :'hshare' and name = 'Di';
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'ab000000-0000-0000-0000-000000000001', false);
+do $$ begin
+  assert (select not adults and teens from public.invite_room(current_setting('test.hshare')::uuid)),
+    'Plus has room for more teens, and still 4 adults';
+end $$;
+reset role;
 
 select 'All Kinroot RLS tests passed' as result;
