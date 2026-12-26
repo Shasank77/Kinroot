@@ -1,4 +1,4 @@
-import { buildTimeline, filterByMember, formatClock, eventStart, formatDay, formatDayInSentence, formatDayLabel, formatDayRange, formatLongDate, groupByDay, isOver, nowLineAt, timeOnDay, type CalendarEvent } from '../timeline';
+import { buildTimeline, filterByMember, formatClock, eventStart, formatDay, formatDayInSentence, formatDayLabel, formatDayRange, formatLongDate, groupByDay, isOver, nowLineAt, planTime, stillToCome, timeOnDay, type CalendarEvent, type TimelineItem } from '../timeline';
 
 const d = (y: number, m: number, day: number, h = 0, min = 0) => new Date(y, m - 1, day, h, min);
 const iso = (date: Date) => date.toISOString();
@@ -193,5 +193,34 @@ describe('the Now line', () => {
 
   it('dims what has finished, never a task still to do', () => {
     expect([at(9, 10), at(9), at(12, 15), at(18), at(9, null, { kind: 'task' }), at(9, null, { kind: 'task', done: true }), at(0, null, { allDay: true })].map((i) => isOver(i, now))).toEqual([true, true, false, false, false, true, false]);
+  });
+});
+
+describe('plans beside the date', () => {
+  const day = new Date(2026, 11, 23);
+  const item = (key: string, patch: Partial<TimelineItem>): TimelineItem => ({
+    key, kind: 'event', title: key, start: new Date(2026, 11, 23, 9), end: null, allDay: false, memberIds: ['sam'], colour: '#64748B', ...patch,
+  });
+
+  test('the time in full', () => {
+    const plain = (i: TimelineItem) => planTime(i, day).replace(/\u00a0/g, ' ');
+    expect(plain(item('a', { end: new Date(2026, 11, 23, 11) }))).toBe('9:00 am to 11:00 am');
+    expect(plain(item('b', {}))).toBe('9:00 am');
+    expect(plain(item('c', { kind: 'work', start: new Date(2026, 11, 22, 22), end: new Date(2026, 11, 23, 6) }))).toBe('Until 6:00 am, since 10:00 pm Tue');
+    expect(plain(item('d', { kind: 'task', allDay: true }))).toBe('Any time');
+    expect(plain(item('e', { allDay: true }))).toBe('All day');
+  });
+
+  test('only the person’s own, still to come, with timed ones first', () => {
+    const items = [
+      item('any time', { kind: 'task', allDay: true, start: day }),
+      item('routine', { kind: 'routine' }),
+      item('over', { start: new Date(2026, 11, 23, 7), end: new Date(2026, 11, 23, 8) }),
+      item('later', { start: new Date(2026, 11, 23, 18) }),
+      item('theirs', { memberIds: ['priya'] }),
+      item('everyone', { memberIds: [], start: new Date(2026, 11, 23, 10) }),
+      item('ticked', { kind: 'task', done: true }),
+    ];
+    expect(stillToCome(items, 'sam', new Date(2026, 11, 23, 8, 30)).map((i) => i.key)).toEqual(['everyone', 'later', 'any time']);
   });
 });

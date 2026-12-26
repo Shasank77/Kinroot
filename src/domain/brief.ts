@@ -9,7 +9,7 @@ import { sortItems, type Routine } from './family';
 import type { FeatureTier } from './plans';
 import { joinNames, type BriefTask } from './tasks';
 import { formatTime } from './time';
-import { formatClock, isMine, timeOnDay, type TimelineItem } from './timeline';
+import { formatClock, isMine, isOver, timeOnDay, type TimelineItem } from './timeline';
 import { countdown, type UpcomingItem } from './upcoming';
 import type { Job, WorkEntry } from './work';
 
@@ -60,54 +60,6 @@ const HEADINGS = {
 } as const;
 
 export type BriefHeading = (typeof HEADINGS)[keyof typeof HEADINGS];
-
-/** What needs doing first; the rest of the day is on the timeline under the brief. */
-const SHORT_ORDER: BriefHeading[] = [HEADINGS.tasks, HEADINGS.helping, HEADINGS.birthdays, HEADINGS.birthdaysToday, HEADINGS.birthdaysSoon];
-
-/**
- * The brief cut down to three lines: tasks, then who to help, then
- * birthdays. With none of those, it has some of whatever the day holds.
- * A week keeps some of every kind, so a run of shifts can't push out the
- * other plans.
- */
-export function shortenBrief(brief: Brief, view: 'day' | 'week' = 'day'): { sections: BriefSection[]; hidden: number } {
-  const maxLines = 3;
-  const total = brief.sections.reduce((sum, s) => sum + s.lines.length, 0);
-  if (total <= maxLines) return { sections: brief.sections, hidden: 0 };
-  const urgent = SHORT_ORDER.flatMap((heading) => brief.sections.filter((s) => s.heading === heading));
-  if (view === 'day' && urgent.length) return cut(urgent, total, fillInOrder(urgent, maxLines));
-  const all = [...urgent, ...brief.sections.filter((s) => !urgent.includes(s))];
-  return cut(all, total, shareOut(all, maxLines));
-}
-
-function cut(from: BriefSection[], total: number, counts: number[]): { sections: BriefSection[]; hidden: number } {
-  const sections = from.map((s, i) => ({ heading: s.heading, lines: s.lines.slice(0, counts[i]) })).filter((s) => s.lines.length > 0);
-  return { sections, hidden: total - counts.reduce((sum, n) => sum + n, 0) };
-}
-
-/** How many lines each section gets when the first ones take all they need. */
-function fillInOrder(sections: BriefSection[], maxLines: number): number[] {
-  let left = maxLines;
-  return sections.map((s) => {
-    const count = Math.min(left, s.lines.length);
-    left -= count;
-    return count;
-  });
-}
-
-/** How many lines each section gets when they take turns, one line at a time. */
-function shareOut(sections: BriefSection[], maxLines: number): number[] {
-  const counts = sections.map(() => 0);
-  let left = Math.min(maxLines, sections.reduce((sum, s) => sum + s.lines.length, 0));
-  while (left > 0) {
-    sections.forEach((s, i) => {
-      if (left === 0 || counts[i] === s.lines.length) return;
-      counts[i] += 1;
-      left -= 1;
-    });
-  }
-  return counts;
-}
 
 export interface Brief {
   headline: string;
@@ -264,6 +216,70 @@ function daySentence(input: BriefInput, entries: DayEntries): string {
     return soon ? `A clear day for you. ${soon.title} ${countdown(soon.daysAway).toLowerCase()}.` : 'A clear day for you. Nothing planned yet.';
   }
   return [first, more.length ? joinNames(more) : null].filter((s) => s !== null).map((s) => `${capitalise(s)}.`).join(' ');
+}
+
+/** A piece of the greeting. The strong ones stand out, so it can be read at a glance. */
+export interface GreetingPart {
+  text: string;
+  strong?: boolean;
+}
+
+/** "Good morning", by the clock. In the small hours it is only "Hello", because a night shift is neither. */
+export function hello(now: Date): string {
+  const hour = now.getHours();
+  if (hour < 5) return 'Hello';
+  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+/**
+ * The rest of today in a sentence, such as "You have 1 shift at 8 am and 3
+ * tasks." Counts only what is still to come; names and times are beside it.
+ */
+export function greetingParts(input: BriefInput, now: Date): GreetingPart[] {
+  const full = input.tier !== 'free';
+  const mine = input.items.filter((i) => isMine(i, input.meId) || (full && i.helperId === input.meId));
+  const isLeft = (i: TimelineItem) => !isOver(i, now);
+
+  const have: GreetingPart[][] = [];
+  const work = mine.filter((i) => i.kind === 'work');
+  const shifts = work.filter(isLeft).sort((a, b) => a.start.getTime() - b.start.getTime());
+  if (shifts.length) {
+    const [first] = shifts;
+    const onNow = first.start <= now;
+    const lastEnd = new Date(Math.max(...shifts.map((s) => (s.end ?? s.start).getTime())));
+    const when = onNow ? `until ${shortClock(lastEnd)}` : `${shifts.length === 1 ? 'at' : 'from'} ${shortClock(first.start)}`;
+    const isShift = input.myWork.every((w) => w.kind === 'shift');
+    have.push([{ text: `${plural(shifts.length, isShift ? 'shift' : 'job')} ${when}`, strong: true }]);
+  }
+  if (input.tasks.length) have.push([{ text: plural(input.tasks.length, 'task'), strong: true }]);
+  const plans = mine.filter((i) => i.kind === 'event' || i.kind === 'activity' || i.kind === 'phone' || (full && i.kind === 'workout'));
+  const plansLeft = plans.filter(isLeft);
+  if (plansLeft.length) {
+    const [only] = plansLeft;
+    const when = plansLeft.length === 1 && !only.allDay && only.start > now ? ` at ${shortClock(only.start)}` : '';
+    have.push([{ text: `${plural(plansLeft.length, 'plan')}${when}`, strong: true }]);
+  }
+  const steps = full ? input.routines.flatMap((r) => r.items).filter((s) => s.helperMemberId === input.meId) : [];
+  const stepsLeft = steps.filter((s) => !s.atTime || at(input.day, s.atTime) > now);
+  if (stepsLeft.length) have.push([{ text: plural(stepsLeft.length, 'routine step'), strong: true }, { text: ' to help with' }]);
+
+  const parts: GreetingPart[] = [];
+  if (have.length) {
+    parts.push({ text: 'You have ' });
+    have.forEach((words, index) => {
+      if (index > 0) parts.push({ text: index === have.length - 1 ? ' and ' : ', ' });
+      parts.push(...words);
+    });
+    parts.push({ text: '.' });
+  } else if (work.length || plans.length || steps.length) {
+    parts.push({ text: 'That’s everything for today.' });
+  } else {
+    parts.push({ text: 'A clear day for you.' });
+  }
+  if (mine.some((i) => i.kind === 'off')) parts.push({ text: ' You’re ' }, { text: 'off work', strong: true }, { text: ' today.' });
+  const birthdays = input.items.filter((i) => i.kind === 'birthday').map((i) => (i.memberIds.includes(input.meId) ? 'your birthday' : withoutAge(i.title)));
+  if (birthdays.length) parts.push({ text: ' It’s ' }, { text: joinNames(birthdays), strong: true }, { text: '.' });
+  return parts;
 }
 
 /** Income so far and the shopping list, which are only known for now. */

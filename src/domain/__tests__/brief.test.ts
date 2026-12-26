@@ -1,4 +1,4 @@
-import { buildBrief, buildWeekBrief, planBriefNotifications, shortenBrief, type Brief, type BriefInput } from '../brief';
+import { buildBrief, buildWeekBrief, greetingParts, hello, planBriefNotifications, type BriefInput } from '../brief';
 import type { BriefTask } from '../tasks';
 
 const d = (h: number, m = 0) => new Date(2026, 11, 23, h, m);
@@ -349,69 +349,39 @@ describe('the brief is personal', () => {
   });
 });
 
-describe('the short brief on Today', () => {
-  const lines = (n: number, name: string) => Array.from({ length: n }, (_, i) => `${name} ${i + 1}`);
+describe('the greeting on Today', () => {
+  const said = (patch: Partial<BriefInput>, now: Date) => greetingParts({ ...input, ...patch }, now).map((p) => p.text).join('');
+  const task: BriefTask = { id: 't', householdId: 'h', title: 'Book the car', notes: null, memberIds: ['sam'], dueOn: null, dueTime: null, createdBy: null, doneAt: null, doneBy: null, late: false };
 
-  test('a brief with few lines stays whole', () => {
-    const brief: Brief = { headline: '', sections: [{ heading: 'Your work', lines: lines(2, 'shift') }, { heading: 'Shopping', lines: lines(1, 'item') }] };
-    expect(shortenBrief(brief)).toEqual({ sections: brief.sections, hidden: 0 });
+  test('goes by the clock', () => {
+    expect([2, 7, 13, 19].map((h) => hello(d(h)))).toEqual(['Hello', 'Good morning', 'Good afternoon', 'Good evening']);
   });
 
-  test('tasks and helping come first, and the rest is counted', () => {
-    const brief: Brief = {
-      headline: '',
-      sections: [
-        { heading: 'Your work', lines: lines(2, 'shift') },
-        { heading: 'Your tasks', lines: lines(3, 'task') },
-        { heading: 'You are helping with', lines: lines(2, 'help') },
-      ],
-    };
-    expect(shortenBrief(brief)).toEqual({
-      sections: [
-        { heading: 'Your tasks', lines: lines(3, 'task') },
-      ],
-      hidden: 4,
-    });
+  test('says what the day holds, with the numbers standing out', () => {
+    expect(said({ tasks: [task] }, d(6))).toBe('You have 1 shift at 12 pm, 1 task, 2 plans and 1 routine step to help with.');
+    expect(greetingParts(input, d(6)).filter((p) => p.strong).map((p) => p.text)).toEqual(['1 shift at 12 pm', '2 plans', '1 routine step']);
   });
 
-  test('with no tasks, helping or birthdays it starts with the day itself', () => {
-    const brief: Brief = { headline: '', sections: [{ heading: 'Your work', lines: lines(6, 'shift') }] };
-    expect(shortenBrief(brief)).toEqual({ sections: [{ heading: 'Your work', lines: lines(3, 'shift') }], hidden: 3 });
+  test('counts only what is still to come', () => {
+    expect(said({}, d(13))).toBe('You have 1 shift until 4 pm, 2 plans and 1 routine step to help with.');
+    expect(said({}, d(17))).toBe('You have 1 plan at 6:30 pm and 1 routine step to help with.');
+    expect(said({}, d(20))).toBe('That’s everything for today.');
   });
 
-  test('a week full of shifts still shows the family’s plans', () => {
-    const brief: Brief = {
-      headline: '',
-      sections: [
-        { heading: 'Your work', lines: lines(6, 'shift') },
-        { heading: 'Your plans', lines: lines(5, 'plan') },
-      ],
-    };
-    expect(shortenBrief(brief, 'week')).toEqual({
-      sections: [
-        { heading: 'Your work', lines: lines(2, 'shift') },
-        { heading: 'Your plans', lines: lines(1, 'plan') },
-      ],
-      hidden: 8,
-    });
-    expect(shortenBrief(brief).sections.map((s) => s.lines.length)).toEqual([2, 1]);
+  test('a shift that began last night still counts', () => {
+    const night = { ...input.items[2], start: new Date(2026, 11, 22, 22), end: d(6) };
+    expect(said({ items: [night], routines: [], myWork: [] }, d(5))).toBe('You have 1 shift until 6 am.');
   });
 
-  test('a week with tasks keeps the family’s plans too', () => {
-    const brief: Brief = {
-      headline: '',
-      sections: [
-        { heading: 'Your work', lines: lines(5, 'shift') },
-        { heading: 'Your tasks', lines: lines(9, 'task') },
-        { heading: 'Your plans', lines: lines(1, 'plan') },
-      ],
-    };
-    const short = shortenBrief(brief, 'week');
-    expect(short.sections.map((s) => [s.heading, s.lines.length])).toEqual([
-      ['Your tasks', 1],
-      ['Your work', 1],
-      ['Your plans', 1],
-    ]);
-    expect(short.hidden).toBe(12);
+  test('never counts other people’s plans', () => {
+    const theirs = { ...input.items[2], memberIds: ['priya'] };
+    expect(said({ items: [theirs], routines: [], myWork: [] }, d(6))).toBe('A clear day for you.');
+  });
+
+  test('says whose birthday it is, and days off', () => {
+    const birthday = { key: 'b', kind: 'birthday' as const, title: 'Mia’s birthday (4)', start: d(0), end: null, allDay: true, memberIds: ['mia'], colour: '#F59E0B' };
+    const off = { ...birthday, key: 'o', kind: 'off' as const, title: 'Sam is off', memberIds: ['sam'] };
+    expect(said({ items: [birthday, off], routines: [], myWork: [] }, d(6))).toBe('A clear day for you. You’re off work today. It’s Mia’s birthday.');
+    expect(said({ items: [{ ...birthday, memberIds: ['sam'] }], routines: [], myWork: [] }, d(6))).toBe('A clear day for you. It’s your birthday.');
   });
 });

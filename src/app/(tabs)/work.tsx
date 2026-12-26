@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { LoadState, type Loading } from '@/components/LoadState';
 import { AddButton } from '@/components/AddButton';
-import { AppText, Button, Card, CardTitle, Columns, ErrorText, LinkRow, Picture, Screen, TierBadge } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, Columns, ErrorText, LinkRow, Picture, Screen, SoftCard, TierBadge } from '@/components/ui';
 import { NextUpCard } from '@/components/work/NextUpCard';
 import { TaxEstimate } from '@/components/work/TaxEstimateCard';
 import { TimeOffCard } from '@/components/work/TimeOffCard';
@@ -265,40 +265,42 @@ export default function WorkScreen() {
                     <Pressable
                       key={entry.id}
                       accessibilityRole="button"
-                      onPress={() => router.push({ pathname: '/work/[id]', params: { id: entry.id, date: toDateText(start) } })}
-                      style={{ flexDirection: 'row', gap: theme.spacing.md, alignItems: 'center', minHeight: 48 }}>
-                      <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: job?.colour ?? theme.colours.border }} />
-                      <View style={{ flex: 1 }}>
-                        <AppText>{job?.name ?? 'Archived job'}</AppText>
-                        <AppText variant="caption" muted>
-                          {formatDayLabel(start)} · {formatClock(start)} to {formatClock(new Date(entry.endsAt))}
-                          {job && isAppWork(job) ? '' : ` · ${entry.regularShiftId ? 'Regular shift' : ENTRY_KIND_LABELS[entry.kind]}`}
-                          {entry.breakMinutes ? ` · ${entry.breakMinutes} min break` : ''}
-                        </AppText>
-                      </View>
-                      <View style={{ alignItems: 'flex-end' }}>
-                        {entry.off ? <AppText muted>{paidLeave ? 'Off, paid' : 'Off'}</AppText> : <AppText>{formatHours(entryHours(entry))}</AppText>}
-                        {amount ? (
-                          <AppText variant="caption" muted>
-                            {amount}
-                          </AppText>
-                        ) : null}
-                        {askEarnings ? (
-                          <AppText variant="caption" colour={theme.colours.primary}>
-                            Add earnings
-                          </AppText>
-                        ) : null}
-                        {entry.status === 'done' ? (
-                          <AppText variant="caption" colour={theme.colours.success}>
-                            Worked
-                          </AppText>
-                        ) : null}
-                        {!entry.off && !isWorked(entry, now) ? (
-                          <AppText variant="caption" muted>
-                            Planned
-                          </AppText>
-                        ) : null}
-                      </View>
+                      onPress={() => router.push({ pathname: '/work/[id]', params: { id: entry.id, date: toDateText(start) } })}>
+                      <SoftCard colour={job?.colour ?? theme.colours.border}>
+                        <View style={{ flexDirection: 'row', gap: theme.spacing.md, alignItems: 'center', minHeight: 44 }}>
+                          <View style={{ flex: 1 }}>
+                            <AppText>{job?.name ?? 'Archived job'}</AppText>
+                            <AppText variant="caption" colour={theme.colours.softMuted}>
+                              {formatDayLabel(start)} · {formatClock(start)} to {formatClock(new Date(entry.endsAt))}
+                              {job && isAppWork(job) ? '' : ` · ${entry.regularShiftId ? 'Regular shift' : ENTRY_KIND_LABELS[entry.kind]}`}
+                              {entry.breakMinutes ? ` · ${entry.breakMinutes} min break` : ''}
+                            </AppText>
+                          </View>
+                          <View style={{ alignItems: 'flex-end' }}>
+                            {entry.off ? <AppText colour={theme.colours.softMuted}>{paidLeave ? 'Off, paid' : 'Off'}</AppText> : <AppText>{formatHours(entryHours(entry))}</AppText>}
+                            {amount ? (
+                              <AppText variant="caption" colour={theme.colours.softMuted}>
+                                {amount}
+                              </AppText>
+                            ) : null}
+                            {askEarnings ? (
+                              <AppText variant="caption" colour={theme.colours.softPrimary}>
+                                Add earnings
+                              </AppText>
+                            ) : null}
+                            {entry.status === 'done' ? (
+                              <AppText variant="caption" colour={theme.colours.softSuccess}>
+                                Worked
+                              </AppText>
+                            ) : null}
+                            {!entry.off && !isWorked(entry, now) ? (
+                              <AppText variant="caption" colour={theme.colours.softMuted}>
+                                Planned
+                              </AppText>
+                            ) : null}
+                          </View>
+                        </View>
+                      </SoftCard>
                     </Pressable>
                   );
                 })}
