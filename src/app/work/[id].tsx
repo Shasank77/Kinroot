@@ -4,7 +4,7 @@ import { WorkForm } from '@/components/work/WorkForm';
 import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
 import { errorText, useAllJobs, useDeleteWork, useJobs, useUpdateWork, useWorkAnyway, useWorkEntries } from '@/data/hooks';
-import { parseDate } from '@/domain/eventInput';
+import { parseDate, toDateText } from '@/domain/eventInput';
 import { isPaidLeave } from '@/domain/pay';
 import { addDays } from '@/domain/recurrence';
 import { workDraftToInput, workToDraft } from '@/domain/workInput';
@@ -68,6 +68,13 @@ export default function EditWorkScreen() {
         onSubmit={(draft) => update.mutate({ id: entry.id, input: workDraftToInput(draft) }, { onSuccess: () => finishForm('Work entry saved') })}
       />
       <Card style={{ gap: theme.spacing.sm }}>
+        {jobs.data.some((active) => active.id === entry.jobId) ? (
+          <Button
+            label="Copy to another day"
+            variant="secondary"
+            onPress={() => router.replace({ pathname: '/work/new', params: { copy: entry.id, on: toDateText(new Date(entry.startsAt)) } })}
+          />
+        ) : null}
         {remove.error ? (
           <ErrorText>
             {errorText(remove.error)}

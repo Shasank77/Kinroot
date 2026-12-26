@@ -5,7 +5,7 @@ import type { Activity, Routine, RoutineCheck } from '@/domain/family';
 import type { HealthDay, HealthSettings, Workout } from '@/domain/health';
 import type { RateRule } from '@/domain/pay';
 import { findReminder, type ActivityReminder } from '@/domain/reminders';
-import type { ShoppingItem } from '@/domain/shopping';
+import type { ShoppingItem, UsualItem } from '@/domain/shopping';
 import { canAddDependent, canAddJob, FREE_ACCESS_UNTIL, isPromoCodeShape, planIncludes, type PlanId } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { FILL_DAYS, regularDays, regularEntry, type RegularShift } from '@/domain/regularShifts';
@@ -83,12 +83,14 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   let routines: Routine[] = options.empty ? [] : sampleRoutines();
   let checks: RoutineCheck[] = [];
   let tasks: FamilyTask[] = options.empty ? [] : sampleTasks(new Date());
-  let notices: Notice[] = options.empty ? [] : [{ id: 'n1', title: 'Priya gave you a task', body: 'Book the car service' }];
+  let notices: Notice[] = options.empty ? [] : [{ id: 'n1', title: 'Priya gave you a task', body: 'Book the car service', taskId: 't3' }];
   let healthSettings: HealthSettings | null = null;
   let workouts: Workout[] = [];
   let challenges: Challenge[] = options.empty ? [] : sampleChallenges(new Date());
   const healthDays = new Map<string, HealthDay>();
   let shopping: ShoppingItem[] = options.empty ? [] : sampleShopping();
+  // As the database counts what is ticked off.
+  const usuals = new Map<string, UsualItem>(options.empty ? [] : sampleUsuals().map((u) => [u.name.toLowerCase(), u]));
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string; access: MemberAccess }>();
 
   // Does what the database does for real households. Public holidays aren't known in sample mode.
@@ -619,7 +621,17 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       shopping.push(item);
       return item;
     },
+    async listUsualItems() {
+      return [...usuals.values()];
+    },
     async setShoppingItemChecked(id, checked, by) {
+      const item = shopping.find((i) => i.id === id);
+      if (item && !!item.checkedAt !== checked) {
+        const key = item.name.toLowerCase();
+        const times = (usuals.get(key)?.times ?? 0) + (checked ? 1 : -1);
+        if (times > 0) usuals.set(key, { name: item.name, times, lastAt: new Date().toISOString() });
+        else usuals.delete(key);
+      }
       shopping = shopping.map((i) =>
         i.id === id ? { ...i, checkedAt: checked ? new Date().toISOString() : null, checkedBy: checked ? by : null } : i,
       );
@@ -726,6 +738,17 @@ function sampleWorkouts(memberId: string, today: Date): Workout[] {
     list.push({ id: 'x2', memberId, title: 'Strength', startsAt: at(next, 17), endsAt: at(next, 17, 30), doneAt: null });
   }
   return list;
+}
+
+function sampleUsuals(): UsualItem[] {
+  const lastAt = new Date().toISOString();
+  return [
+    { name: 'Eggs', times: 6, lastAt },
+    { name: 'Milk', times: 5, lastAt },
+    { name: 'Yoghurt', times: 4, lastAt },
+    { name: 'Apples', times: 3, lastAt },
+    { name: 'Toilet paper', times: 2, lastAt },
+  ];
 }
 
 function sampleShopping(): ShoppingItem[] {

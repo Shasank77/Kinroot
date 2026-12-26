@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { useAppearance } from '@/lib/appearance';
+
 import { colours, radii, spacing, typeScale, type ColourScheme, type ThemeColours } from './tokens';
 
 export * from './tokens';
@@ -20,12 +22,14 @@ export function themeFor(scheme: ColourScheme): Theme {
 const neverChanges = () => () => undefined;
 
 /**
- * The current theme, following the phone's light or dark setting. Web pages
+ * The current theme: what the person chose, or else the device's light or dark setting. Web pages
  * are pre-rendered in light, so the first web render is light too; starting
  * in dark would leave the pre-rendered light colours behind dark-theme text.
  */
 export function useTheme(): Theme {
-  const scheme = useColorScheme();
+  const device = useColorScheme();
+  const choice = useAppearance();
+  const scheme = choice === 'system' ? device : choice;
   const started = useSyncExternalStore(neverChanges, () => true, () => false);
   return themeFor(started && scheme === 'dark' ? 'dark' : 'light');
 }

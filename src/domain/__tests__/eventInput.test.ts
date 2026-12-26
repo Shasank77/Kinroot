@@ -1,4 +1,4 @@
-import { draftToEvent, endsNextDay, eventToDraft, moveEnd, newEventDraft, nextStart, validateEventDraft, withType, type EventDraft } from '../eventInput';
+import { copyEvent, draftToEvent, endsNextDay, eventToDraft, moveEnd, newEventDraft, nextStart, validateEventDraft, withType, type EventDraft } from '../eventInput';
 
 const base: EventDraft = {
   ...newEventDraft(new Date(2026, 11, 24), 'event', new Date(2026, 11, 1)),
@@ -103,4 +103,10 @@ describe('changing the kind', () => {
     expect(withType({ ...withType(base, 'birthday'), repeat: 'monthly' }, 'event', base)).toMatchObject({ allDay: false, repeat: 'monthly' });
     expect(withType({ ...base, allDay: true }, 'school')).toMatchObject({ type: 'school', allDay: true });
   });
+});
+
+it('copies an event a week later, or to today when that has gone by', () => {
+  const event = { ...draftToEvent(base), id: 'e1', householdId: 'h1' };
+  expect(copyEvent(event, new Date(2026, 11, 20))).toMatchObject({ title: 'Football', date: '2026-12-31', startTime: '16:30' });
+  expect(copyEvent(event, new Date(2027, 1, 1)).date).toBe('2027-02-01');
 });

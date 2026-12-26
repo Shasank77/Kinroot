@@ -1,10 +1,11 @@
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from './SymbolView';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { Reveal } from './Reveal';
 
 interface DisclosureProps {
   label: string;
@@ -39,7 +40,7 @@ export function Disclosure({ label, summary, startsOpen = false, forceOpen = fal
         </View>
         <Chevron open={open} />
       </Pressable>
-      {open ? children : null}
+      {open ? <Reveal style={{ gap: theme.spacing.md }}>{children}</Reveal> : null}
     </View>
   );
 }

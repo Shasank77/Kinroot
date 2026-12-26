@@ -38,14 +38,18 @@ export function deserialiseCache<T>(text: string): T {
 
 interface QueryLike {
   queryKey: readonly unknown[];
-  state: { status: string };
+  state: { data?: unknown };
 }
 
-/** Saves loaded household data only; skips failed loads and anything read from the phone. */
+/**
+ * Saves loaded household data only, also when loading it again has failed,
+ * so opening offline doesn't lose what was saved. Skips anything read
+ * from the phone.
+ */
 export function shouldPersistQuery(query: QueryLike): boolean {
   const name = query.queryKey[0];
   // Phone calendar events, steps and sleep, and money settings are read fresh from the phone each time.
-  return query.state.status === 'success' && typeof name === 'string' && name !== 'phone' && name !== 'money';
+  return query.state.data !== undefined && typeof name === 'string' && name !== 'phone' && name !== 'money';
 }
 
 /** The cache from another person's sign-in is never shown. */

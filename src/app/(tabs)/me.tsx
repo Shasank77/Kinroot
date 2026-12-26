@@ -7,6 +7,7 @@ import { can, isPrimaryHolder } from '@/domain/access';
 import { COUNTRIES } from '@/domain/moneySettings';
 import { PLANS } from '@/domain/plans';
 import { formatTime } from '@/domain/time';
+import { APPEARANCE_LABELS, useAppearance } from '@/lib/appearance';
 import { useAuth } from '@/lib/auth';
 
 /** Everything about the person and their settings, one line each. */
@@ -16,6 +17,7 @@ export default function MeScreen() {
   const me = mine?.me;
   const { country, currency } = useMoney();
   const plan = usePlanStatus();
+  const appearance = useAppearance();
   const manages = !!mine && (isPrimaryHolder(mine.household, mine.me) || can(mine.me, 'people', 'edit'));
 
   return (
@@ -49,6 +51,12 @@ export default function MeScreen() {
             title="Location and currency"
             detail={`${COUNTRIES.find((c) => c.code === country)?.label ?? 'Somewhere else'}, ${currency}`}
             onPress={() => router.push('/settings/location')}
+          />
+          <LinkRow
+            icon={{ ios: 'circle.lefthalf.filled', android: 'contrast', web: 'contrast' }}
+            title="Light or dark"
+            detail={APPEARANCE_LABELS[appearance]}
+            onPress={() => router.push('/settings/appearance')}
           />
         </Card>
       ) : null}

@@ -4,7 +4,7 @@ import { PlanComparison } from '@/components/plans/PlanComparison';
 import { PlanOption } from '@/components/plans/PlanOption';
 import { PromoCodeCard } from '@/components/plans/PromoCodeCard';
 import { longDate, usePlanStatus } from '@/components/plans/usePlanStatus';
-import { AppText, Card, ChoiceChips, Screen } from '@/components/ui';
+import { AppText, Card, ChoiceChips, LoadingRows, Screen } from '@/components/ui';
 import { errorText, useMyHousehold } from '@/data/hooks';
 import { PLAN_ORDER, PLANS, type BillingPeriod, type PlanId } from '@/domain/plans';
 import { useTheme } from '@/theme';
@@ -22,9 +22,7 @@ export default function PlansScreen() {
     return (
       <Screen>
         <Card>
-          <AppText colour={status.error ? theme.colours.danger : undefined}>
-            {status.error ? errorText(status.error) : 'Loading…'}
-          </AppText>
+          {status.error ? <AppText colour={theme.colours.danger}>{errorText(status.error)}</AppText> : <LoadingRows rows={5} />}
         </Card>
       </Screen>
     );

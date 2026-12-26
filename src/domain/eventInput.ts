@@ -1,5 +1,5 @@
 /** What people type into the event form, and how it becomes a calendar event. */
-import { formatRule, parseRule, type Frequency } from './recurrence';
+import { addDays, formatRule, parseRule, startOfDay, type Frequency } from './recurrence';
 import { allDayStart, eventStart, type CalendarEvent, type EventType } from './timeline';
 
 export type RepeatChoice = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
@@ -142,6 +142,17 @@ export function eventToDraft(event: CalendarEvent): EventDraft {
     memberIds: event.memberIds,
     remindDaysBefore: event.remindDaysBefore,
   };
+}
+
+/** The same weekday a week on, or today when that has gone by. For a copy of something. */
+export function weekLater(start: Date, today: Date): string {
+  const next = addDays(startOfDay(start), 7);
+  return toDateText(next < startOfDay(today) ? today : next);
+}
+
+/** A copy of an event a week later, or today when that has gone by. */
+export function copyEvent(event: CalendarEvent, today: Date): EventDraft {
+  return { ...eventToDraft(event), date: weekLater(eventStart(event), today) };
 }
 
 export function repeatToRule(repeat: RepeatChoice, day: Date): string | null {

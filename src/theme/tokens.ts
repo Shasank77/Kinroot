@@ -16,6 +16,10 @@ export const palette = {
   violet500: '#8B5CF6',
   sky500: '#0EA5E9',
   pink700: '#BE185D',
+  blue700: '#1D4ED8',
+  brown800: '#92400E',
+  lime500: '#84CC16',
+  fuchsia500: '#D946EF',
   green700: '#15803D',
   green600: '#16A34A',
   red600: '#DC2626',
@@ -39,6 +43,10 @@ export const memberColours = [
   palette.sky500,
   palette.green600,
   palette.pink700,
+  palette.blue700,
+  palette.brown800,
+  palette.lime500,
+  palette.fuchsia500,
 ] as const;
 
 export type ColourScheme = 'light' | 'dark';
@@ -65,8 +73,6 @@ export interface ThemeColours {
   accentSoft: string;
   /** Red for text and outlines. */
   danger: string;
-  /** Red behind primaryText. */
-  dangerFill: string;
   success: string;
   tabInactive: string;
 }
@@ -88,7 +94,6 @@ export const colours: Record<ColourScheme, ThemeColours> = {
     accent: palette.amber500,
     accentSoft: palette.amber100,
     danger: palette.red600,
-    dangerFill: palette.red600,
     success: palette.green700,
     tabInactive: palette.slate500,
   },
@@ -108,7 +113,6 @@ export const colours: Record<ColourScheme, ThemeColours> = {
     accent: palette.amber500,
     accentSoft: '#3B2F12',
     danger: '#F87171',
-    dangerFill: palette.red600,
     success: '#4ADE80',
     tabInactive: palette.slate400,
   },

@@ -224,6 +224,20 @@ export function groupByDay(items: TimelineItem[], from: Date, days: number): Tim
   return result;
 }
 
+/** Finished by now. A task or routine nobody has ticked is still to do, however late. */
+export function isOver(item: Pick<TimelineItem, 'kind' | 'start' | 'end' | 'allDay' | 'done'>, now: Date): boolean {
+  if (item.kind === 'routine' || (item.kind === 'task' && !item.done)) return false;
+  const end = item.end ?? (item.allDay ? addDays(startOfDay(item.start), 1) : item.start);
+  return end <= now;
+}
+
+/** Which item of today's list the "Now" line goes above, or the list's length for the end. Null when the day has no times. */
+export function nowLineAt(items: Pick<TimelineItem, 'start' | 'allDay'>[], day: Date, now: Date): number | null {
+  if (startOfDay(day).getTime() !== startOfDay(now).getTime() || items.every((i) => i.allDay)) return null;
+  const next = items.findIndex((i) => !i.allDay && i.start > now);
+  return next === -1 ? items.length : next;
+}
+
 export function formatClock(date: Date): string {
   const h = date.getHours();
   const m = date.getMinutes();

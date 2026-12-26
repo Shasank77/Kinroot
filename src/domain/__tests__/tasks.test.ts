@@ -3,6 +3,7 @@ import {
   assignableMembers,
   canEditTask,
   canTickTask,
+  countOverdue,
   describeDue,
   draftToTask,
   newTaskDraft,
@@ -12,6 +13,7 @@ import {
   taskNotice,
   taskToDraft,
   validateTaskDraft,
+  withTaskText,
   type FamilyTask,
 } from '../tasks';
 
@@ -115,5 +117,18 @@ describe('the task form', () => {
     expect(taskNotice({ title: 'Cake', memberIds: ['b', 'c'] }, people, 'a')).toBe('Task given to Priya and Leo');
     expect(taskNotice({ title: 'Cake', memberIds: ['a', 'b'] }, people, 'a')).toBe('Task given to you and Priya');
     expect(taskNotice({ title: 'Cake ', memberIds: ['a'] }, people, 'a')).toBe('Cake added');
+  });
+});
+
+describe('late tasks and typed dates', () => {
+  it('counts only what is late and not done', () => {
+    const late = { dueOn: '2026-12-22' };
+    expect(countOverdue([task(late), task({ ...late, doneAt: 'x' }), task(), task({ dueOn: null }), task({ dueTime: '09:00' })], now)).toBe(2);
+  });
+
+  it('fills in the day and time that were typed', () => {
+    const draft = newTaskDraft(['wife']);
+    expect(withTaskText(draft, { title: 'Bins', date: '2026-12-24', time: '19:00' }, now)).toMatchObject({ title: 'Bins', due: 'tomorrow', time: '7:00 pm' });
+    expect(withTaskText(draft, { title: 'Bins', date: '2026-12-29', time: null }, now)).toMatchObject({ due: 'date', date: '2026-12-29' });
   });
 });

@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { can } from '@/domain/access';
 
 import { EventForm } from '@/components/calendar/EventForm';
@@ -89,6 +89,7 @@ export default function EditEventScreen() {
         }
       />
       <Card style={{ gap: theme.spacing.sm }}>
+        <Button label="Copy to another day" variant="secondary" onPress={() => router.replace({ pathname: '/event/new', params: { copy: value.id } })} />
         {remove.error ? (
           <ErrorText>
             {errorText(remove.error)}

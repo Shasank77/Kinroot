@@ -3,10 +3,11 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, View, type TextInput } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
-import { AppText, Button, Card, ErrorText, Screen, TextField } from '@/components/ui';
-import { errorText, useMembers, useMyHousehold, useShoppingActions, useShoppingList } from '@/data/hooks';
+import { AppText, Button, Card, CheckBox, ErrorText, Screen, TextField } from '@/components/ui';
+import { errorText, useMembers, useMyHousehold, useShoppingActions, useShoppingList, useUsualItems } from '@/data/hooks';
 import { can } from '@/domain/access';
-import { findOnList, groupForShopping, parseQuickAdd, type ShoppingItem } from '@/domain/shopping';
+import { findOnList, groupForShopping, parseQuickAdd, usualsToOffer, type ShoppingItem } from '@/domain/shopping';
+import { showNotice } from '@/lib/notice';
 import { useTheme } from '@/theme';
 
 export default function ShoppingScreen() {
@@ -19,6 +20,8 @@ export default function ShoppingScreen() {
   const canEdit = can(me, 'shopping', 'edit');
   const [text, setText] = useState('');
   const grouped = groupForShopping(items ?? []);
+  const usuals = useUsualItems();
+  const offered = items && canEdit ? usualsToOffer(usuals ?? [], items) : [];
 
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   // Opened from the plus button, so it's ready to type in.
@@ -29,6 +32,8 @@ export default function ShoppingScreen() {
   // An item still waiting to save can't be changed yet.
   const match = parsed ? findOnList((items ?? []).filter((i) => !i.id.startsWith('pending-')), parsed) : null;
   const already = asking ? match : null;
+
+  const problem = actions.add.error ?? actions.setQuantity.error ?? actions.toggle.error ?? actions.remove.error;
 
   const change = (next: string) => {
     setText(next);
@@ -50,6 +55,11 @@ export default function ShoppingScreen() {
     clear();
   };
 
+  const remove = ({ id, name, quantity, aisle }: ShoppingItem) => {
+    actions.remove.mutate(id);
+    showNotice(`${name} removed.`, { label: 'Undo', onPress: () => actions.add.mutate({ name, quantity, aisle }) });
+  };
+
   const row = (item: ShoppingItem) => {
     const done = !!item.checkedAt;
     const who = item.addedBy ? members.get(item.addedBy) : undefined;
@@ -63,16 +73,7 @@ export default function ShoppingScreen() {
           accessibilityLabel={`${item.quantity ? `${item.quantity} ` : ''}${item.name}`}
           onPress={() => actions.toggle.mutate({ id: item.id, checked: !done })}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>
-          <View
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: 12,
-              borderWidth: 2,
-              borderColor: done ? theme.colours.primary : theme.colours.outline,
-              backgroundColor: done ? theme.colours.primaryFill : 'transparent',
-            }}
-          />
+          <CheckBox on={done} round />
           <View style={{ flex: 1 }}>
             <AppText muted={done} style={done ? { textDecorationLine: 'line-through' } : undefined}>
               {item.quantity ? `${item.quantity} × ` : ''}
@@ -93,7 +94,7 @@ export default function ShoppingScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Remove ${item.name}`}
-            onPress={() => actions.remove.mutate(item.id)}
+            onPress={() => remove(item)}
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <AppText muted>✕</AppText>
           </Pressable>
@@ -113,7 +114,7 @@ export default function ShoppingScreen() {
   }
 
   return (
-    <Screen>
+    <Screen refreshes>
       {canEdit ? (
         <Card style={{ gap: theme.spacing.sm }}>
           <TextField
@@ -146,24 +147,50 @@ export default function ShoppingScreen() {
           ) : (
             <Button label="Add" disabled={!parsed || !list} onPress={submit} />
           )}
-          {actions.add.error || actions.setQuantity.error || actions.toggle.error ? (
-            <ErrorText>
-              {errorText(actions.add.error ?? actions.setQuantity.error ?? actions.toggle.error)}
-            </ErrorText>
+          {problem ? <ErrorText>{errorText(problem)}</ErrorText> : null}
+          {offered.length > 0 && !text ? (
+            <View style={{ gap: theme.spacing.xs }}>
+              <AppText variant="caption">You often buy</AppText>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                {offered.map((usual) => (
+                  <Pressable
+                    key={usual.name}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Add ${usual.name}`}
+                    disabled={!list}
+                    onPress={() => actions.add.mutate({ name: usual.name, quantity: null, aisle: null })}
+                    style={{
+                      minHeight: 44,
+                      maxWidth: '100%',
+                      justifyContent: 'center',
+                      paddingHorizontal: theme.spacing.md,
+                      borderRadius: theme.radii.pill,
+                      borderWidth: 1,
+                      borderColor: theme.colours.outline,
+                    }}>
+                    <AppText>+ {usual.name}</AppText>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
           ) : null}
         </Card>
       ) : null}
 
       <LoadState of={[shopping]} />
       {items && grouped.toBuy.length === 0 ? <AppText muted>{canEdit ? 'Nothing to buy. Add items above.' : 'Nothing to buy.'}</AppText> : null}
-      {grouped.toBuy.map((group) => (
-        <Card key={group.aisle}>
-          <AppText variant="caption" muted>
-            {group.aisle.toUpperCase()}
-          </AppText>
-          {group.items.map(row)}
+      {grouped.toBuy.length > 0 ? (
+        <Card>
+          {grouped.toBuy.map((group) => (
+            <View key={group.aisle}>
+              <AppText variant="caption" muted accessibilityRole="header">
+                {group.aisle.toUpperCase()}
+              </AppText>
+              {group.items.map(row)}
+            </View>
+          ))}
         </Card>
-      ))}
+      ) : null}
 
       {grouped.done.length > 0 ? (
         <Card>

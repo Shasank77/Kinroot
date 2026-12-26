@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from '@/components/ui/SymbolView';
 import { Image, View } from 'react-native';
 
 import { AppText, Button, Card, CardTitle, Screen } from '@/components/ui';

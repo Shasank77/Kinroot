@@ -1,11 +1,16 @@
 import { useState } from 'react';
+import { Pressable } from 'react-native';
 
 import { NO_REMINDER_EDITS, PlanReminderPicker, reminderHasError, reminderSummary, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, SymbolView, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import type { FormSource } from '@/domain/editing';
+import { parseDate } from '@/domain/eventInput';
 import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
-import { assignableMembers, noSignInNote, validateTaskDraft, type DueChoice, type TaskDraft, type TaskDraftErrors } from '@/domain/tasks';
+import { readTaskText } from '@/domain/taskText';
+import { assignableMembers, draftToTask, noSignInNote, validateTaskDraft, withTaskText, type DueChoice, type TaskDraft, type TaskDraftErrors } from '@/domain/tasks';
+import { formatTime } from '@/domain/time';
+import { formatDayInSentence } from '@/domain/timeline';
 import { useDraft } from '@/lib/draft';
 import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useRevealError } from '@/lib/revealError';
@@ -44,12 +49,43 @@ export function TaskForm({ isNew, initial, version, target, savedReminder, membe
     mine: (meId) => draft.memberIds.includes(meId),
   });
   useUnsavedGuard([draft, reminder.edits], [source.values, NO_REMINDER_EDITS]);
+  // Offered, not done for them, because "Buy the Friday paper" isn't about Friday.
+  const now = new Date();
+  const typed = readTaskText(draft.title, now);
+  const typedAlready = !!typed && draftToTask(draft, now).dueOn === typed.date && draftToTask(draft, now).dueTime === typed.time;
+  const typedDay = typed ? parseDate(typed.date) : null;
+  const typedWhen = typedDay ? `${formatDayInSentence(typedDay, now)}${typed?.time ? ` at ${formatTime(typed.time)}` : ''}` : '';
   const hasTime = draft.due !== 'any' && !!draft.time.trim();
   const note = noSignInNote(members, draft.memberIds);
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
-      <TextField label="Task" value={draft.title} onChangeText={(title) => update({ title })} placeholder="Pick up the cake" error={errors.title} />
+      <TextField
+        label="Task"
+        value={draft.title}
+        onChangeText={(title) => update({ title })}
+        placeholder={isNew ? 'Bins out Tuesday 7 pm' : 'Pick up the cake'}
+        error={errors.title}
+      />
+      {typed && !typedAlready ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setDraft((d) => withTaskText(d, typed, now))}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing.sm,
+            minHeight: 44,
+            paddingHorizontal: theme.spacing.md,
+            borderRadius: theme.radii.md,
+            backgroundColor: theme.colours.primarySoft,
+          }}>
+          <SymbolView name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} tintColor={theme.colours.primary} size={20} />
+          <AppText colour={theme.colours.primary} style={{ flex: 1 }}>
+            Set it for {typedWhen}
+          </AppText>
+        </Pressable>
+      ) : null}
       {canAssign ? (
         <MemberChips
           label="Who is it for? Pick one or more."

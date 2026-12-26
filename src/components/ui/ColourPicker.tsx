@@ -6,7 +6,7 @@ import { memberColours, useTheme } from '@/theme';
 import { AppText } from './AppText';
 
 /** Read out by screen readers, in the order of memberColours. */
-const COLOUR_NAMES = ['Violet', 'Amber', 'Coral', 'Sky blue', 'Green', 'Pink'];
+const COLOUR_NAMES = ['Violet', 'Amber', 'Coral', 'Sky blue', 'Green', 'Pink', 'Blue', 'Brown', 'Lime', 'Magenta'];
 
 export function ColourPicker({ value, onChange }: { value: string; onChange(colour: string): void }) {
   const theme = useTheme();

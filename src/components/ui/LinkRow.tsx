@@ -1,4 +1,4 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from './SymbolView';
 import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/theme';
