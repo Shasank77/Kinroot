@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/theme';
@@ -8,7 +9,7 @@ interface ChoiceChipsProps<T extends string> {
   label: string;
   /** Leaves the label out of sight, for places where the choice speaks for itself. */
   hideLabel?: boolean;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; /** Drawn under the words. */ picture?: ReactNode }[];
   value: T | null;
   onChange(value: T): void;
 }
@@ -32,13 +33,16 @@ export function ChoiceChips<T extends string>({ label, hideLabel, options, value
                 // A long name wraps inside its chip instead of running off the page.
                 maxWidth: '100%',
                 justifyContent: 'center',
+                gap: theme.spacing.xs,
                 paddingHorizontal: theme.spacing.md,
-                borderRadius: theme.radii.pill,
+                paddingVertical: option.picture ? theme.spacing.sm : 0,
+                borderRadius: option.picture ? theme.radii.md : theme.radii.pill,
                 borderWidth: 1,
                 borderColor: selected ? theme.colours.primary : theme.colours.outline,
                 backgroundColor: selected ? theme.colours.primarySoft : theme.colours.surface,
               }}>
               <AppText colour={selected ? theme.colours.primary : theme.colours.text}>{option.label}</AppText>
+              {option.picture}
             </Pressable>
           );
         })}

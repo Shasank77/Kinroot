@@ -32,6 +32,8 @@ export interface Member {
   name: string;
   kind: MemberKind;
   colour: string;
+  /** Shown in their circle in place of the initial. */
+  emoji?: string | null;
   birthday: string | null;
   briefTime: string; // HH:MM
   briefEnabled: boolean;
@@ -69,10 +71,11 @@ export interface NewDependent {
   name: string;
   kind: DependentKind;
   colour: string;
+  emoji?: string | null;
   birthday: string | null;
 }
 
-export type MemberPatch = Partial<Pick<Member, 'name' | 'kind' | 'colour' | 'birthday' | 'briefTime' | 'briefEnabled' | 'eveningBriefTime' | 'remindersEnabled' | 'reminderMinutes'>>;
+export type MemberPatch = Partial<Pick<Member, 'name' | 'kind' | 'colour' | 'emoji' | 'birthday' | 'briefTime' | 'briefEnabled' | 'eveningBriefTime' | 'remindersEnabled' | 'reminderMinutes'>>;
 
 export interface NewHousehold {
   name: string;
@@ -109,6 +112,7 @@ export interface PersonName {
   id: string;
   name: string;
   colour: string;
+  emoji?: string | null;
 }
 
 export interface MyHousehold {

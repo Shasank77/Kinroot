@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { TIME_COLUMN } from '@/components/calendar/TimeRangeFields';
-import { AppText, Button, Card, ChoiceChips, DateField, DayChips, ErrorText, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, DayChips, ErrorText, StickyFooter, TextField, TimeField } from '@/components/ui';
 import { usePublicHolidays } from '@/data/hooks';
 import { endsNextDay } from '@/domain/eventInput';
 import { draftToRegularShift, validateRegularShift, type PublicHolidayChoice, type RegularShiftDraft, type RegularShiftErrors } from '@/domain/regularShifts';
@@ -165,7 +165,7 @@ export function RegularShiftForm({ initial, jobs, editingId, submitLabel, busy, 
         ) : null}
       </Card>
       {preview && job ? <RosterPreview input={preview} job={job} shiftId={editingId} /> : null}
-      <View style={{ gap: theme.spacing.md }}>
+      <StickyFooter>
         {serverError ? <ErrorText>{serverError}</ErrorText> : null}
         <Button
           label={submitLabel}
@@ -177,7 +177,7 @@ export function RegularShiftForm({ initial, jobs, editingId, submitLabel, busy, 
             else onSubmit(draft);
           }}
         />
-      </View>
+      </StickyFooter>
     </>
   );
 }

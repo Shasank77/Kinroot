@@ -295,6 +295,20 @@ export function ratesToRules(draft: RatesDraft): RateRule[] {
   return rules;
 }
 
+/** The rates that are set, such as "Saturday 1.25, nights 1.15", or "None". */
+export function ratesSummary(draft: RatesDraft): string {
+  const set = [
+    ['Saturday', draft.saturday],
+    ['Sunday', draft.sunday],
+    ['public holiday', draft.publicHoliday],
+    ['afternoon', draft.afternoonOn ? draft.afternoon : ''],
+    ['night', draft.night],
+    ['overtime', draft.overtime],
+  ].filter(([, rate]) => rate.trim());
+  const text = set.map(([name, rate]) => `${name} ${rate.trim()}`).join(', ');
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : 'None';
+}
+
 export function rulesToRates(rules: RateRule[]): RatesDraft {
   const draft = { ...EMPTY_RATES };
   for (const rule of rules) {

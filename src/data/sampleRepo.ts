@@ -42,6 +42,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         name: m.name,
         kind: m.kind,
         colour: m.colour,
+        emoji: m.emoji ?? null,
         birthday: null,
         briefTime: '06:00',
         briefEnabled: true,
@@ -205,6 +206,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
         name: input.name.trim(),
         kind: input.kind,
         colour: input.colour,
+        emoji: input.emoji,
         birthday: input.birthday,
         briefTime: '06:00',
         briefEnabled: true,
@@ -257,7 +259,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       throw new FriendlyError('Sample mode has no household to leave.');
     },
     async peopleOnMyPlans() {
-      return members.map(({ id, name, colour }) => ({ id, name, colour }));
+      return members.map(({ id, name, colour, emoji }) => ({ id, name, colour, emoji }));
     },
 
     async myInvites() {
@@ -804,10 +806,10 @@ function sampleBirthday(today: Date): string {
 
 function sampleEvents(today: Date): CalendarEvent[] {
   const day = startOfDay(today);
-  const base = { householdId: 'h1', endsAt: null, allDay: false, remindDaysBefore: 0 };
+  const base = { householdId: 'h1', endsAt: null, allDay: false, place: null, remindDaysBefore: 0 };
   return [
     { ...base, id: 'e1', title: 'Daycare drop-off', type: 'school', startsAt: at(day, 8, 30), repeatRule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', memberIds: ['m3', 'm2'] },
-    { ...base, id: 'e2', title: 'Football training', type: 'event', startsAt: at(day, 16, 30), endsAt: at(day, 17, 30), repeatRule: 'FREQ=WEEKLY;BYDAY=TU,TH', memberIds: ['m4', 'm1'] },
+    { ...base, id: 'e2', title: 'Football training', place: 'Riverside Park', type: 'event', startsAt: at(day, 16, 30), endsAt: at(day, 17, 30), repeatRule: 'FREQ=WEEKLY;BYDAY=TU,TH', memberIds: ['m4', 'm1'] },
     { ...base, id: 'e4', title: 'Dinner with Nan', type: 'gathering', startsAt: at(addDays(day, 2), 18, 30), endsAt: at(addDays(day, 2), 20, 30), repeatRule: null, memberIds: [] },
   ];
 }

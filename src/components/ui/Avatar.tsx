@@ -4,7 +4,20 @@ import { textOn } from '@/theme';
 
 import { AppText } from './AppText';
 
-export function Avatar({ name, colour, size = 32 }: { name: string; colour: string; size?: number }) {
+/** The smallest an initial gets, however small its circle. */
+const MIN_INITIAL = 12;
+
+interface AvatarProps {
+  name: string;
+  colour: string;
+  /** Shown in place of the initial. */
+  emoji?: string | null;
+  size?: number;
+}
+
+/** Someone's circle, in their colour. */
+export function Avatar({ name, colour, emoji, size = 32 }: AvatarProps) {
+  const text = emoji ? size * 0.55 : Math.max(MIN_INITIAL, size * 0.42);
   return (
     <View
       accessibilityLabel={name}
@@ -16,8 +29,8 @@ export function Avatar({ name, colour, size = 32 }: { name: string; colour: stri
         alignItems: 'center',
         justifyContent: 'center',
       }}>
-      <AppText variant="caption" colour={textOn(colour)} style={{ fontSize: size * 0.4 }}>
-        {name.slice(0, 1).toUpperCase()}
+      <AppText variant="caption" colour={textOn(colour)} allowFontScaling={false} style={{ fontSize: text, lineHeight: Math.min(size, Math.round(text * 1.3)) }}>
+        {emoji || name.slice(0, 1).toUpperCase()}
       </AppText>
     </View>
   );

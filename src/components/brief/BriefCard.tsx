@@ -43,6 +43,7 @@ export function BriefCard({ title, view, brief, enabled, briefTime, full, read, 
   const on = theme.colours.primaryText;
   const [open, setOpen] = useState(false);
   const short = brief ? shortenBrief(brief, view) : null;
+  const whole = open || !short?.hidden;
   return (
     <Card style={{ backgroundColor: theme.colours.primaryFill, borderColor: theme.colours.primaryFill }}>
       <Pressable
@@ -72,7 +73,22 @@ export function BriefCard({ title, view, brief, enabled, briefTime, full, read, 
           <CardTitle colour={on}>
             {brief.headline}
           </CardTitle>
-          {(read ? [] : open || !short ? brief.sections : short.sections).map((section) => (
+          {read || whole
+            ? null
+            : // Three lines at most, each with its icon in place of a heading, so the plans show without scrolling.
+              short.sections.flatMap((section) =>
+                section.lines.map((line) => (
+                  <View key={`${section.heading}:${line}`} accessible accessibilityLabel={`${section.heading}: ${line}`} style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+                    <View style={{ paddingTop: 3 }}>
+                      <SymbolView name={ICONS[section.heading]} tintColor={on} size={16} />
+                    </View>
+                    <AppText colour={on} style={{ flex: 1 }}>
+                      {line}
+                    </AppText>
+                  </View>
+                )),
+              )}
+          {(read || !whole ? [] : brief.sections).map((section) => (
             <View key={section.heading} style={{ gap: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
                 <SymbolView name={ICONS[section.heading]} tintColor={on} size={16} />
@@ -101,7 +117,7 @@ export function BriefCard({ title, view, brief, enabled, briefTime, full, read, 
         </>
       )}
       {/* The web app can't send reminders. */}
-      {Platform.OS !== 'web' && !read && (open || !short?.hidden) ? (
+      {Platform.OS !== 'web' && !read && whole ? (
         <Pressable accessibilityRole="link" onPress={() => router.push('/settings/brief')} style={{ minHeight: 44, justifyContent: 'center' }}>
           <AppText variant="caption" colour={on}>
             {enabled

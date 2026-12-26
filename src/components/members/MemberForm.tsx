@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, ChoiceChips, ColourPicker, DateField, ErrorText, TextField } from '@/components/ui';
+import { Button, Card, ChoiceChips, ColourPicker, DateField, EmojiPicker, ErrorText, TextField } from '@/components/ui';
 import { toDateText } from '@/domain/eventInput';
 import { validateDraft, type DraftErrors, type MemberDraft } from '@/domain/memberInput';
 import { MEMBER_KINDS, type MemberKind } from '@/domain/members';
@@ -39,6 +39,7 @@ export function MemberForm({ initial, kinds, submitLabel, busy, serverError, onS
         />
       ) : null}
       <ColourPicker value={draft.colour} onChange={(colour) => update({ colour })} />
+      <EmojiPicker name={draft.name} colour={draft.colour} value={draft.emoji ?? null} onChange={(emoji) => update({ emoji })} />
       <DateField
         label="Birthday (optional)"
         optional

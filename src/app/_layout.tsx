@@ -3,10 +3,11 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BackArrow } from '@/components/BackArrow';
+import { SideMenu } from '@/components/navigation/SideMenu';
 import { PageTitle } from '@/components/PageTitle';
 import { NoticeBar } from '@/components/ui';
 import { RepoProvider } from '@/data/RepoProvider';
@@ -73,6 +74,9 @@ function RootNavigation() {
       }}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       {/* Without a back title, the arrow is named after the page before it, which can be a code name like "(tabs)". */}
+      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: theme.colours.background }}>
+      {inside ? <SideMenu /> : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
       <Stack
         screenOptions={({ navigation }) => ({
           headerBackTitle: 'Back',
@@ -134,6 +138,8 @@ function RootNavigation() {
           <Stack.Screen name="settings/account" options={{ title: 'Sign-in and account' }} />
         </Stack.Protected>
       </Stack>
+      </View>
+      </View>
       <NoticeBar />
     </ThemeProvider>
   );

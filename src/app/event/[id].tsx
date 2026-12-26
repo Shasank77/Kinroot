@@ -1,18 +1,21 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { can } from '@/domain/access';
 
+import { PlaceCard } from '@/components/calendar/PlaceCard';
 import { EventForm } from '@/components/calendar/EventForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
 import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteEvent, useEvent, useMembers, useMyHousehold, useSaveEvent } from '@/data/hooks';
+import { useReminders } from '@/data/reminders';
 import { changedParts } from '@/domain/editing';
 import { draftToEvent, EVENT_PARTS, eventToDraft } from '@/domain/eventInput';
 import { describeRule, parseRule } from '@/domain/recurrence';
+import { findReminder } from '@/domain/reminders';
 import { eventStart, formatClock, isMine } from '@/domain/timeline';
-import { confirm } from '@/lib/confirm';
 import { finishForm } from '@/lib/leaveForm';
 import { saveEdit } from '@/lib/saveEdit';
+import { deleteWithUndo } from '@/lib/undo';
 import { useTheme } from '@/theme';
 
 export default function EditEventScreen() {
@@ -23,6 +26,8 @@ export default function EditEventScreen() {
   const event = useEvent(id);
   const update = useSaveEvent();
   const remove = useDeleteEvent();
+  const restore = useSaveEvent();
+  const reminders = useReminders().data ?? [];
 
   if (!event.data) {
     return <MissingItem needs={[event]} gone="This event no longer exists." />;
@@ -44,6 +49,7 @@ export default function EditEventScreen() {
           </AppText>
           <AppText muted>{describeRule(parseRule(value.repeatRule))}</AppText>
         </Card>
+        <PlaceCard place={value.place} />
         {value.allDay ? null : (
           <ReminderCard
             target={{ eventId: value.id }}
@@ -66,6 +72,7 @@ export default function EditEventScreen() {
           Changes apply to every time this event repeats.
         </AppText>
       ) : null}
+      <PlaceCard place={value.place} />
       <EventForm
         savedReminder={value.reminder}
         initial={eventToDraft(value)}
@@ -99,12 +106,15 @@ export default function EditEventScreen() {
           label="Delete event"
           variant="danger"
           loading={remove.isPending}
-          onPress={async () => {
-            const what = value.repeatRule ? 'This deletes every time it repeats.' : 'This cannot be undone.';
-            if (await confirm(`Delete ${value.title}?`, what, 'Delete')) {
-              remove.mutate(value.id, { onSuccess: () => finishForm(`${value.title} deleted`) });
-            }
-          }}
+          onPress={() =>
+            deleteWithUndo({
+              name: value.title,
+              ask: value.repeatRule ? 'This deletes every time it repeats.' : undefined,
+              remove,
+              id: value.id,
+              restore: () => restore.mutateAsync({ input: value, myReminder: findReminder(reminders, { eventId: value.id }) }),
+            })
+          }
         />
       </Card>
     </Screen>

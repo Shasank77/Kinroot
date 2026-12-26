@@ -20,6 +20,7 @@ import {
 } from '@/domain/rosters';
 import { useTheme } from '@/theme';
 
+import { PatternKey, PatternPicture } from './PatternPicture';
 import { RosterSquare } from './RosterSquare';
 
 interface RosterFieldsProps {
@@ -46,8 +47,9 @@ export function RosterFields({ draft, errors, onChange }: RosterFieldsProps) {
           setOwn(value === OWN);
           onChange({ cycle: value === OWN ? cycle || 'DDDDOOOO' : value });
         }}
-        options={[...ROSTER_PRESETS.map((p) => ({ value: p.cycle, label: p.label })), { value: OWN, label: 'Make your own' }]}
+        options={[...ROSTER_PRESETS.map((p) => ({ value: p.cycle, label: p.label, picture: <PatternPicture cycle={p.cycle} /> })), { value: OWN, label: 'Make your own' }]}
       />
+      <PatternKey />
       {own ? (
         <View style={{ gap: theme.spacing.sm }}>
           <AppText variant="caption" muted>

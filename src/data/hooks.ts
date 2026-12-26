@@ -901,22 +901,22 @@ export function useShoppingActions(listId: string | undefined) {
   const key = ['shopping', 'items', listId];
   const refresh = () => client.invalidateQueries({ queryKey: ['shopping'] });
   const add = useMutation({
-    mutationFn: (input: { name: string; quantity: string | null; aisle: string | null }) =>
-      repo.addShoppingItem(mine!.household.id, listId!, input, mine?.me.id ?? null),
-    // Show the item straight away, also when offline; it saves once the phone is back online.
-    onMutate: async (input) => {
+    mutationFn: (inputs: { name: string; quantity: string | null; aisle: string | null }[]) =>
+      Promise.all(inputs.map((input) => repo.addShoppingItem(mine!.household.id, listId!, input, mine?.me.id ?? null))),
+    // Show the items straight away, also when offline; they save once the phone is back online.
+    onMutate: async (inputs) => {
       await client.cancelQueries({ queryKey: key });
       const before = client.getQueryData<ShoppingItem[]>(key);
-      const pending: ShoppingItem = {
-        id: `pending-${Date.now()}`,
+      const pending = inputs.map((input, index): ShoppingItem => ({
+        id: `pending-${Date.now()}-${index}`,
         listId: listId!,
         ...input,
         addedBy: mine?.me.id ?? null,
         checkedAt: null,
         checkedBy: null,
         createdAt: new Date().toISOString(),
-      };
-      client.setQueryData<ShoppingItem[]>(key, (items) => [...(items ?? []), pending]);
+      }));
+      client.setQueryData<ShoppingItem[]>(key, (items) => [...(items ?? []), ...pending]);
       return { before };
     },
     onError: (_e, _v, context) => client.setQueryData(key, context?.before),

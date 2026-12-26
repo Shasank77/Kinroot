@@ -27,6 +27,7 @@ interface MemberRow {
   name: string;
   kind: MemberKind;
   colour: string;
+  emoji: string | null;
   birthday: string | null;
   brief_time: string;
   brief_enabled: boolean;
@@ -88,6 +89,7 @@ interface EventRow extends RemindColumns {
   id: string;
   household_id: string;
   title: string;
+  place: string | null;
   type: EventType;
   starts_at: string;
   ends_at: string | null;
@@ -98,13 +100,14 @@ interface EventRow extends RemindColumns {
   updated_at: string;
 }
 
-const EVENT_COLUMNS = 'id, household_id, title, type, starts_at, ends_at, all_day, repeat_rule, member_ids, remind_days_before, remind, remind_minutes, updated_at';
+const EVENT_COLUMNS = 'id, household_id, title, place, type, starts_at, ends_at, all_day, repeat_rule, member_ids, remind_days_before, remind, remind_minutes, updated_at';
 
 export function toEvent(row: EventRow): CalendarEvent {
   return {
     id: row.id,
     householdId: row.household_id,
     title: row.title,
+    place: row.place,
     type: row.type,
     startsAt: row.starts_at,
     endsAt: row.ends_at,
@@ -120,6 +123,7 @@ export function toEvent(row: EventRow): CalendarEvent {
 function eventRow(input: EventInput) {
   return {
     title: input.title,
+    place: input.place ?? null,
     type: input.type,
     starts_at: input.startsAt,
     ends_at: input.endsAt,
@@ -389,7 +393,7 @@ interface SubscriptionRow {
 }
 
 const MEMBER_COLUMNS =
-  'id, household_id, user_id, name, kind, colour, birthday, brief_time, brief_enabled, evening_brief_time, reminders_enabled, reminder_minutes, access, can_people, can_calendar, can_schedules, can_routines, can_tasks, can_shopping, can_work_times';
+  'id, household_id, user_id, name, kind, colour, emoji, birthday, brief_time, brief_enabled, evening_brief_time, reminders_enabled, reminder_minutes, access, can_people, can_calendar, can_schedules, can_routines, can_tasks, can_shopping, can_work_times';
 
 export function toMember(row: MemberRow): Member {
   return {
@@ -399,6 +403,7 @@ export function toMember(row: MemberRow): Member {
     name: row.name,
     kind: row.kind,
     colour: row.colour,
+    emoji: row.emoji,
     birthday: row.birthday,
     briefTime: row.brief_time.slice(0, 5),
     briefEnabled: row.brief_enabled,
@@ -434,6 +439,7 @@ function toRow(patch: MemberPatch): Record<string, unknown> {
   if (patch.name !== undefined) row.name = patch.name.trim();
   if (patch.kind !== undefined) row.kind = patch.kind;
   if (patch.colour !== undefined) row.colour = patch.colour;
+  if (patch.emoji !== undefined) row.emoji = patch.emoji;
   if (patch.birthday !== undefined) row.birthday = patch.birthday;
   if (patch.briefTime !== undefined) row.brief_time = patch.briefTime;
   if (patch.briefEnabled !== undefined) row.brief_enabled = patch.briefEnabled;
@@ -560,6 +566,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
           name: input.name.trim(),
           kind: input.kind,
           colour: input.colour,
+          emoji: input.emoji ?? null,
           birthday: input.birthday,
         })
         .select(MEMBER_COLUMNS)

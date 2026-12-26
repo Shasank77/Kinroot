@@ -1486,6 +1486,29 @@ do $$ begin
   assert (select count(*) from public.people_on_my_plans(current_setting('test.hf')::uuid)) = 0, 'a stranger gets no names';
 end $$;
 
+-- A place and an emoji are kept, up to their longest, and the emoji comes with the names on someone's plans.
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000001', false);
+insert into public.events (household_id, title, starts_at, place) values (:'hf', 'Zoo trip', now(), 'Taronga Zoo, Mosman');
+update public.members set emoji = '🦊' where id = :'joy';
+do $$ begin
+  assert (select place from public.events where title = 'Zoo trip') = 'Taronga Zoo, Mosman', 'an event keeps its place';
+  begin
+    update public.events set place = repeat('a', 201) where title = 'Zoo trip';
+    raise exception 'expected a very long place to be refused';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.members set emoji = repeat('a', 17) where name = 'Joy';
+    raise exception 'expected a long emoji to be refused';
+  exception when check_violation then null;
+  end;
+end $$;
+delete from public.events where title = 'Zoo trip';
+select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000002', false);
+do $$ begin
+  assert (select emoji from public.people_on_my_plans(current_setting('test.hf')::uuid) where name = 'Joy') = '🦊', 'the emoji comes with the name';
+end $$;
+
 -- Saving a routine keeps the ticks of the steps that stay, and never saves over someone else's change.
 select set_config('request.jwt.claim.sub', 'a7100000-0000-4000-8000-000000000001', false);
 insert into public.routine_checks (household_id, routine_item_id, on_date, done_by)

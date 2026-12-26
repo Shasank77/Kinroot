@@ -12,6 +12,7 @@ export interface CalendarEvent {
   id: string;
   householdId: string;
   title: string;
+  place?: string | null;
   type: EventType;
   startsAt: string; // ISO
   endsAt: string | null;
@@ -48,6 +49,8 @@ export interface TimelineItem {
   allDay: boolean;
   memberIds: string[];
   colour: string;
+  /** Where an event or activity is. */
+  place?: string;
   eventId?: string;
   activityId?: string;
   /** The person's own workout, never shown to anyone else. */
@@ -118,6 +121,7 @@ export function buildTimeline(
         memberIds: event.memberIds,
         colour: colourFor(event.memberIds),
         eventId: event.id,
+        ...(event.place ? { place: event.place } : {}),
         ...(event.repeatRule ? { repeats: true } : {}),
         ...(event.reminder ? { reminder: event.reminder } : {}),
       });
@@ -140,6 +144,7 @@ export function buildTimeline(
         memberIds: activity.helperMemberId ? [activity.memberId, activity.helperMemberId] : [activity.memberId],
         colour: who?.colour ?? NEUTRAL,
         activityId: activity.id,
+        ...(activity.place ? { place: activity.place } : {}),
         ...(activity.repeatRule ? { repeats: true } : {}),
         ...(activity.reminder ? { reminder: activity.reminder } : {}),
         helperId: activity.helperMemberId,

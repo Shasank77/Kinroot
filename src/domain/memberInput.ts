@@ -9,6 +9,8 @@ export interface MemberDraft {
   name: string;
   kind: MemberKind;
   colour: string;
+  /** Shown in their circle in place of the initial. */
+  emoji?: string | null;
   birthday: string; // YYYY-MM-DD or empty
 }
 

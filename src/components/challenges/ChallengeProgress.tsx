@@ -36,7 +36,7 @@ export function ChallengeProgress({ challenge, now }: { challenge: Challenge; no
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.lg, rowGap: theme.spacing.sm }}>
         {members.map((m) => (
           <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
-            <Avatar name={m.name} colour={m.colour} size={24} />
+            <Avatar name={m.name} colour={m.colour} emoji={m.emoji} size={24} />
             <AppText variant="caption">
               {m.name} {number(each.get(m.id) ?? 0)}
             </AppText>

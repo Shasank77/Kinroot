@@ -2,7 +2,7 @@ import { router, useNavigation, usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { confirm } from './confirm';
-import { showNotice } from './notice';
+import { showNotice, type Notice } from './notice';
 
 type Leave = () => void;
 
@@ -12,9 +12,9 @@ const openForms: ((leave: Leave) => void)[] = [];
 const goBack: Leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 /** Closes a form after it was saved or its item deleted, and says what happened. */
-export function finishForm(message: string) {
+export function finishForm(message: string, action?: Notice['action']) {
   leaveOpenForm(goBack);
-  showNotice(message);
+  showNotice(message, action);
 }
 
 /** Leaves the page without asking about an open form, for when the form can no longer be saved. */
