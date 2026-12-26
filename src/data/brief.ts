@@ -22,6 +22,7 @@ import {
   useMyHousehold,
   useMyPlan,
   usePeople,
+  useRoutineChecks,
   useRoutines,
   useShoppingList,
   useTasks,
@@ -146,9 +147,11 @@ export function useBrief(view: 'day' | 'week', from: Date): { brief?: Brief; err
 /** Today's brief for the top of the Today tab: the greeting that counts what is still to come, and the full brief under it. */
 export function useTodaysBrief(): { brief?: Brief; greeting?: GreetingPart[]; error?: unknown } {
   const now = useNow();
-  const { days, error } = useBriefInputs(useToday(), 1);
+  const today = useToday();
+  const { days, error } = useBriefInputs(today, 1);
+  const checks = useRoutineChecks(today).data ?? [];
   if (!days) return { error };
-  return { brief: buildBrief(days[0].input), greeting: greetingParts(days[0].input, now) };
+  return { brief: buildBrief(days[0].input), greeting: greetingParts(days[0].input, now, new Set(checks.map((c) => c.routineItemId))) };
 }
 
 /**

@@ -373,6 +373,25 @@ describe('the greeting on Today', () => {
     expect(said({ items: [night], routines: [], myWork: [] }, d(5))).toBe('You have 1 shift until 6 am.');
   });
 
+  test('leaves out routine steps that are ticked', () => {
+    const words = (ticked: string[], patch: Partial<BriefInput> = {}) => greetingParts({ ...input, ...patch }, d(17), new Set(ticked)).map((p) => p.text).join('');
+    expect(words(['i1'])).toBe('You have 1 plan at 6:30 pm and 1 routine step to help with.');
+    expect(words(['i2'])).toBe('You have 1 plan at 6:30 pm.');
+    expect(words(['i2'], { items: [], myWork: [] })).toBe('That’s everything for today.');
+  });
+
+  test('tells the shift that is on from one much later', () => {
+    const shift = (start: Date, end: Date) => ({ ...input.items[2], key: `w${start.getTime()}`, start, end });
+    const lastNight = shift(new Date(2026, 11, 22, 19, 15), d(6, 25));
+    const tonight = shift(d(19, 15), new Date(2026, 11, 24, 5, 15));
+    const words = (items: BriefInput['items'], now: Date) => said({ items, routines: [], myWork: [] }, now);
+    expect(words([lastNight, tonight], d(5))).toBe('You have 1 shift until 6:25 am and another at 7:15 pm.');
+    expect(words([lastNight, tonight], d(8))).toBe('You have 1 shift at 7:15 pm.');
+    expect(words([lastNight, shift(d(12), d(14)), tonight], d(5))).toBe('You have 1 shift until 6:25 am and 2 more from 12 pm.');
+    // Back to back, they are one stretch with one end.
+    expect(words([shift(d(7), d(11)), shift(d(12), d(16))], d(8))).toBe('You have 2 shifts until 4 pm.');
+  });
+
   test('never counts other people’s plans', () => {
     const theirs = { ...input.items[2], memberIds: ['priya'] };
     expect(said({ items: [theirs], routines: [], myWork: [] }, d(6))).toBe('A clear day for you.');
