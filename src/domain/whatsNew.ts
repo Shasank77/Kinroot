@@ -1,8 +1,8 @@
 /** The short "What's new" on Today after an update. Change the id and the lines with each update worth telling people about. */
 export const WHATS_NEW = {
-  id: '2026-12-27',
+  id: '2026-12-27-soft-cards',
   lines: [
-    'Your week is at the top of Today. Tap a day to go to it.',
+    'Today greets you with your day in a sentence, your next plans, and your hours and next shift.',
     'Deleted something by mistake? Tap Undo at the top.',
     'Add a place to an event, and open it in maps.',
     'Add several shopping items at once, with commas between them.',

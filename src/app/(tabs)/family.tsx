@@ -7,7 +7,7 @@ import { DaysOffCard } from '@/components/family/DaysOffCard';
 import { RoutinesCard } from '@/components/family/RoutinesCard';
 import { TasksCard } from '@/components/family/TasksCard';
 import { LoadState } from '@/components/LoadState';
-import { AppText, Avatar, AvatarStack, Button, Card, CardTitle, Columns, ErrorText, Screen } from '@/components/ui';
+import { AppText, Avatar, AvatarStack, Button, Card, CardTitle, Columns, ErrorText, Screen, SoftCard } from '@/components/ui';
 import {
   errorText,
   useActivities,
@@ -110,19 +110,21 @@ export default function FamilyScreen() {
                       <Pressable
                         key={activity.id}
                         accessibilityRole="button"
-                        onPress={() => router.push({ pathname: '/activity/[id]', params: { id: activity.id } })}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48 }}>
-                        <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: who?.colour ?? theme.colours.border }} />
-                        <View style={{ flex: 1 }}>
-                          <AppText>
-                            {who?.name ?? 'Someone'}: {activity.title}
-                          </AppText>
-                          <AppText variant="caption" muted>
-                            {describeRule(parseRule(activity.repeatRule))} at {formatClock(new Date(activity.startsAt))}
-                            {helper ? ` · ${helper.name} helps` : ''}
-                          </AppText>
-                        </View>
-                        <AvatarStack members={[who, helper].filter((m) => !!m)} />
+                        onPress={() => router.push({ pathname: '/activity/[id]', params: { id: activity.id } })}>
+                        <SoftCard colour={who?.colour ?? theme.colours.border}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>
+                            <View style={{ flex: 1 }}>
+                              <AppText>
+                                {who?.name ?? 'Someone'}: {activity.title}
+                              </AppText>
+                              <AppText variant="caption" colour={theme.colours.softMuted}>
+                                {describeRule(parseRule(activity.repeatRule))} at {formatClock(new Date(activity.startsAt))}
+                                {helper ? ` · ${helper.name} helps` : ''}
+                              </AppText>
+                            </View>
+                            <AvatarStack members={[who, helper].filter((m) => !!m)} />
+                          </View>
+                        </SoftCard>
                       </Pressable>
                     );
                   })}

@@ -78,6 +78,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- A softer look. Today greets you with what is still to come in one sentence, then shows the date with your own next plans beside it and two coloured tiles: your hours this week and your next shift, or your tasks and the shopping list if you don't log work. The week is a row of round day buttons, and plans on Today, Work and Family are soft cards in each person's or job's colour, with their faces. The rest of the brief is behind Full brief, in place of folding it away. Plans shows monthly and yearly prices side by side (27 Dec 2026).
 - Today starts with your week, with dots for plans, and Month shows a day's plans under the calendar. The brief says the day in a sentence and keeps to three lines until you open it. Whose plans is remembered, and the plus button starts a task for that person (27 Dec 2026).
 - Work shows one income figure at a time, for the week or the tax year, with the rest under How this is worked out. Extra rates and the pay period fold away in a job, and roster patterns are drawn as coloured squares (27 Dec 2026).
 - Family folds each routine to one row and shows days off together on a calendar. Long forms keep their Save button in view, and brief and reminder settings save by themselves (27 Dec 2026).

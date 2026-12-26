@@ -22,6 +22,7 @@ export { Picture } from './Picture';
 export { Reveal } from './Reveal';
 export { SaveState } from './SaveState';
 export { Screen } from './Screen';
+export { SoftCard } from './SoftCard';
 export { StickyFooter } from './StickyFooter';
 export { SwitchRow } from './SwitchRow';
 export { SymbolView, type SymbolViewProps } from './SymbolView';

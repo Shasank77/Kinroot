@@ -18,7 +18,9 @@ import {
   planIncludes,
   planStatus,
   PLAN_COMPARISON,
+  monthlyEquivalent,
   needsPlan,
+  priceFigure,
   staysFree,
   PLANS,
   TRIAL_DAYS,
@@ -169,6 +171,17 @@ describe('plans page', () => {
     expect(row('Kids and teens')).toEqual({ free: '2', plus: '6', pro: 'No limit', family: 'No limit' });
     expect(row('All dependents and pets')).toEqual({ free: '3', plus: '6', pro: 'No limit', family: 'No limit' });
     expect(row('Income estimate')).toEqual({ free: false, plus: true, pro: true, family: true });
+  });
+});
+
+describe('the price cards', () => {
+  it('shows the figure, and what a year works out to', () => {
+    expect(priceFigure('pro', 'AUD', 'month')).toBe('A$7.99');
+    expect(priceFigure('pro', 'USD', 'year')).toBe('US$44.99');
+    expect(monthlyEquivalent('pro', 'AUD')).toBe('A$6.25 a month');
+    // Never rounded down: 24.99 / 12 is 2.0825.
+    expect(monthlyEquivalent('plus', 'AUD')).toBe('A$2.09 a month');
+    expect(monthlyEquivalent('free', 'AUD')).toBeNull();
   });
 });
 

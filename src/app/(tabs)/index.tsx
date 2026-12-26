@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Platform, Pressable, View, type ViewStyle } from 'react-native';
 
 import { BriefCard } from '@/components/brief/BriefCard';
+import { BriefLines, BriefReminder } from '@/components/brief/BriefLines';
 import { AddButton } from '@/components/AddButton';
 import { WhatsNewCard } from '@/components/help/WhatsNewCard';
 import { RoutineSteps } from '@/components/family/RoutineSteps';
@@ -13,19 +14,22 @@ import { GetStartedCard } from '@/components/help/GetStartedCard';
 import { NoticesCard } from '@/components/notices/NoticesCard';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { TimelineList, type TimelineTicks } from '@/components/calendar/TimelineList';
+import { WeekStrip } from '@/components/calendar/WeekStrip';
+import { DateCard } from '@/components/today/DateCard';
+import { GlanceTiles } from '@/components/today/GlanceTiles';
+import { Greeting } from '@/components/today/Greeting';
 import { AppText, Card, CardTitle, ChoiceChips, Columns, Disclosure, ErrorText, LoadingRows, MemberChips, Screen } from '@/components/ui';
-import { useBrief } from '@/data/brief';
-import { errorText, useMembers, useMyHousehold, useMyPlan, usePeople, useRoutineChecks, useRoutines, useTasks, useTimeline, useTimelineAhead, useToggleCheck, useToggleTask } from '@/data/hooks';
+import { useBrief, useTodaysBrief } from '@/data/brief';
+import { errorText, useAllJobs, useMembers, useMyHousehold, useMyPlan, usePeople, useRoutineChecks, useRoutines, useTasks, useTimeline, useTimelineAhead, useToggleCheck, useToggleTask, useWorkEntries } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { withFamilyPlans } from '@/domain/familyPlans';
 import { addMonths, formatMonth, monthGrid } from '@/domain/month';
 import { addDays } from '@/domain/recurrence';
 import { canTickTask } from '@/domain/tasks';
 import { PLANS } from '@/domain/plans';
-import { filterByMember, formatDayLabel, formatLongDate, formatDayRange, groupByDay, type TimelineDay } from '@/domain/timeline';
-import { useBriefRead } from '@/lib/briefRead';
+import { filterByMember, formatDayLabel, formatDayRange, groupByDay, stillToCome, type TimelineDay, type TimelineItem } from '@/domain/timeline';
 import { isText, useSaved } from '@/lib/saved';
-import { useToday } from '@/lib/useNow';
+import { useNow, useToday } from '@/lib/useNow';
 import { useSwipe } from '@/lib/useSwipe';
 import { useTheme } from '@/theme';
 
@@ -65,6 +69,7 @@ export default function TodayScreen() {
   const loadFrom = view === 'month' ? grid.from : monday;
   const loadDays = view === 'month' ? grid.days : 7;
   const { brief, error: briefError } = useBrief(view === 'week' ? 'week' : 'day', view === 'month' ? today : from);
+  const todays = useTodaysBrief();
   const timeline = useTimeline(loadFrom, addDays(loadFrom, loadDays));
   useTimelineAhead(loadFrom, loadDays, view !== 'month' && !!timeline.items);
   const move = (to: 'earlier' | 'later') => {
@@ -76,11 +81,17 @@ export default function TodayScreen() {
   };
   const swipe = useSwipe(move);
   const people = usePeople();
+  const now = useNow();
+  // The date card is always about today, whichever day is picked under it.
+  const todaysPlans = useTimeline(today, addDays(today, 1));
+  // From yesterday, for a night shift that is still on.
+  const myWork = useWorkEntries(addDays(today, -1), addDays(today, 1)).data;
+  const jobs = useAllJobs().data;
   const peopleById = useMemo(() => new Map((people ?? []).map((p) => [p.id, p])), [people]);
   const tasks = useTasks();
   const routines = useRoutines();
   // The rest of the plans still show if tasks or routines can't be loaded.
-  const familyError = tasks.error ?? routines.error ?? (brief ? null : briefError);
+  const familyError = tasks.error ?? routines.error ?? todaysPlans.error ?? (brief ? null : briefError) ?? (todays.brief ? null : todays.error);
   const plansFor = (first: Date, count: number) =>
     groupByDay(
       filterByMember(
@@ -95,7 +106,6 @@ export default function TodayScreen() {
   const past = view === 'week' && today < to ? grouped.filter((day) => day.date < today && today >= from) : [];
   const coming = grouped.slice(past.length);
 
-  const { read, setRead } = useBriefRead(me?.id, `${view}:${toDateText(from)}`);
   const checks = useRoutineChecks(today).data ?? [];
   const toggleTask = useToggleTask();
   const toggleCheck = useToggleCheck(today);
@@ -130,9 +140,27 @@ export default function TodayScreen() {
   const isToday = view === 'day' && anchor.getTime() === today.getTime();
   const title = view === 'day' ? formatDayLabel(anchor) : view === 'month' ? formatMonth(anchor) : formatDayRange(from, addDays(to, -1));
   const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
+  const nextPlans =
+    me && todaysPlans.items && people && !tasks.isLoading
+      ? stillToCome(withFamilyPlans(todaysPlans.items, { tasks: tasks.data ?? [], routines: [], people }, { from: today, days: 1, today }), me.id, now)
+      : undefined;
+  /** The person's own shift, which is named after its job beside the date. */
+  const shiftOf = (item: TimelineItem) => (item.kind === 'work' ? myWork?.find((w) => !w.off && new Date(w.startsAt).getTime() === item.start.getTime()) : undefined);
+  const jobName = (item: TimelineItem) => jobs?.find((j) => j.id === shiftOf(item)?.jobId)?.name;
+  const openPlan = (item: TimelineItem) => {
+    const { eventId, activityId, workoutId, taskId, timeOffId } = item;
+    const shift = shiftOf(item);
+    if (eventId) return () => openEvent(eventId);
+    if (activityId) return () => router.push({ pathname: '/activity/[id]', params: { id: activityId } });
+    if (workoutId) return () => router.push({ pathname: '/workout/[id]', params: { id: workoutId } });
+    if (taskId) return () => router.push({ pathname: '/task/[id]', params: { id: taskId } });
+    if (timeOffId) return () => router.push({ pathname: '/time-off/[id]', params: { id: timeOffId } });
+    if (shift) return () => router.push({ pathname: '/work/[id]', params: { id: shift.id, date: toDateText(item.start) } });
+    return undefined;
+  };
 
   const dayCard = (day: TimelineDay) => (
-    <Card key={day.date.getTime()}>
+    <View key={day.date.getTime()} style={{ gap: theme.spacing.sm }}>
       {view === 'day' ? null : <CardTitle>{formatDayLabel(day.date)}</CardTitle>}
       <TimelineList
         items={day.items}
@@ -154,7 +182,7 @@ export default function TodayScreen() {
         emptyPicture={view === 'day'}
         emptyText={isToday ? 'Nothing planned today.' : 'Nothing planned.'}
       />
-    </Card>
+    </View>
   );
 
   /** Days with dots for what is on them. Routines run most days, so they have none. */
@@ -163,12 +191,32 @@ export default function TodayScreen() {
   const addOn = view === 'week' ? (from < today && today < to ? today : from) : anchor;
 
   return (
-    <Screen title="Today" subtitle={formatLongDate(today)} columns action={<SearchButton />} floating={<AddButton date={toDateText(addOn)} memberId={person ?? undefined} />}>
+    <Screen title="Today" header={<Greeting name={me?.name} parts={todays.greeting} />} columns action={<SearchButton />} floating={<AddButton date={toDateText(addOn)} memberId={person ?? undefined} />}>
       <Columns
         parts={[
+          {
+            key: 'glance',
+            side: true,
+            node: (
+              <View style={{ gap: theme.spacing.md }}>
+                <DateCard today={today} plans={nextPlans?.map((item) => ({ ...item, title: jobName(item) ?? item.title }))} onOpen={openPlan} />
+                <GlanceTiles />
+                {todays.brief?.sections.length ? (
+                  <Disclosure label="Full brief">
+                    <Card>
+                      <BriefLines brief={todays.brief} />
+                      <BriefReminder enabled={me?.briefEnabled ?? true} briefTime={me?.briefTime ?? '06:00'} full={PLANS[plan].tier !== 'free'} />
+                    </Card>
+                  </Disclosure>
+                ) : null}
+              </View>
+            ),
+          },
           { key: 'notices', side: true, node: <NoticesCard /> },
           { key: 'start', side: true, node: <GetStartedCard /> },
           { key: 'tasks', side: true, node: familyHidden ? <TasksCard /> : null },
+          // Above the days, so it never comes between them and their plans.
+          { key: 'new', side: true, node: <WhatsNewCard /> },
           {
             key: 'days',
             node: (
@@ -193,29 +241,18 @@ export default function TodayScreen() {
                     ]}
                   />
                 </View>
-                {view === 'day' ? <MonthGrid days={withDots(plansFor(monday, 7))} today={today} selected={anchor} onOpenDay={goTo} /> : null}
+                {view === 'day' ? <WeekStrip days={withDots(plansFor(monday, 7))} today={today} selected={anchor} onOpenDay={goTo} /> : null}
               </View>
             ),
           },
           {
             key: 'brief',
-            side: true,
+            // Today's own is at the top of the page.
             node:
-              view !== 'month' && (brief || !briefError) ? (
-                <BriefCard
-                  title={isToday ? 'MORNING BRIEF' : view === 'day' ? 'DAY BRIEF' : 'WEEK BRIEF'}
-                  view={view}
-                  brief={read === undefined ? undefined : brief}
-                  read={!!read}
-                  onRead={setRead}
-                  enabled={me?.briefEnabled ?? true}
-                  briefTime={me?.briefTime ?? '06:00'}
-                  full={PLANS[plan].tier !== 'free'}
-                />
+              view !== 'month' && !isToday && (brief || !briefError) ? (
+                <BriefCard title={view === 'day' ? 'Day brief' : 'Week brief'} brief={brief} />
               ) : null,
           },
-          // After the brief, so an update never pushes the day away.
-          { key: 'new', side: true, node: <WhatsNewCard /> },
           {
             key: 'whose',
             node:

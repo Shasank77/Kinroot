@@ -268,6 +268,27 @@ export function timeOnDay(item: Pick<TimelineItem, 'start' | 'end' | 'allDay'>, 
   return { time: formatClock(start), detail: end ? `until ${formatClock(end)}${endsLater ? ` ${weekday(end)}` : ''}` : null };
 }
 
+/** An item's whole time on one day: "7:00 am to 11:00 am", "Until 6:00 am, since 10:00 pm Tue" or "Any time". */
+export function planTime(item: Pick<TimelineItem, 'kind' | 'start' | 'end' | 'allDay'>, day: Date): string {
+  // A task or routine without a time can be done at any point in the day.
+  if (item.allDay && (item.kind === 'task' || item.kind === 'routine')) return 'Any time';
+  const { time, detail } = timeOnDay(item, day);
+  const text = !detail ? time : detail.startsWith('until ') ? `${time} to ${detail.slice(6)}` : `${time}, ${detail}`;
+  // Keeps "9:00 am" together when the time takes two lines.
+  return text.replace(/ (?=[ap]m\b)/g, '\u00a0');
+}
+
+/**
+ * What one person still has on today, for beside the date: timed plans in
+ * order, then the ones for any time. Routines are left out, because they run
+ * most days and would hide the rest.
+ */
+export function stillToCome(items: TimelineItem[], meId: string, now: Date): TimelineItem[] {
+  return items
+    .filter((i) => isMine(i, meId) && i.kind !== 'routine' && i.kind !== 'birthday' && !i.done && !isOver(i, now))
+    .sort((a, b) => Number(a.allDay) - Number(b.allDay) || a.start.getTime() - b.start.getTime());
+}
+
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function formatDayLabel(date: Date, today: Date = new Date()): string {
