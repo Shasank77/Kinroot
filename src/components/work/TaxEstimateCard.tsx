@@ -25,7 +25,7 @@ interface TaxEstimateProps {
   weekEnd: Date;
   /** The week on screen: its pay before tax, and whether some of that is for work still to come. */
   week: { label: string; pay: number; planned: boolean };
-  /** Pay before tax for today and the week, or null when there is none. */
+  /** The week's pay before tax, for when tax can't be taken off it. Null when there is none. */
   gross: ReactNode;
   /** Small print about the pay. */
   notes: ReactNode;
@@ -34,7 +34,7 @@ interface TaxEstimateProps {
 const HOW = 'How this is worked out';
 const ONLY_NOTE = 'Taxable income and after-tax income are only available for Australia and the United States for now.';
 
-/** Income after tax first, then before tax, with the working out folded away. */
+/** One figure at a time, after tax where that's known, with the working out folded away. */
 export function TaxEstimate(props: TaxEstimateProps) {
   const theme = useTheme();
   const { country: place, currency, settings } = useMoney();
@@ -82,8 +82,11 @@ interface FiguresProps extends TaxEstimateProps {
   details: TaxDetails;
 }
 
+type Period = 'week' | 'year';
+
 function Figures({ country, currency, details, weekEnd, week, gross, notes }: FiguresProps) {
   const theme = useTheme();
+  const [period, setPeriod] = useState<Period>('week');
   const now = new Date();
   const year = taxYearFor(now, country);
   const loaded = useTaxYearPay(year.start, weekEnd);
@@ -110,17 +113,27 @@ function Figures({ country, currency, details, weekEnd, week, gross, notes }: Fi
 
   return (
     <View style={{ gap: theme.spacing.md }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
-        {week.pay > 0 ? (
-          <Big
-            value={money(week.pay * (1 - estimate.averageRate))}
-            label={`${week.label}, after tax`}
-            note={week.planned ? 'Planned work included' : undefined}
-          />
-        ) : null}
-        <Big value={money(estimate.afterTax)} label={`${label} tax year, after tax`} note="If you keep working at this pace" />
-      </View>
-      {gross}
+      <ChoiceChips<Period>
+        label="Income for"
+        hideLabel
+        value={period}
+        onChange={setPeriod}
+        options={[
+          { value: 'week', label: week.label },
+          { value: 'year', label: 'Tax year' },
+        ]}
+      />
+      {period === 'year' ? (
+        <Big value={money(estimate.afterTax)} label={`${label} tax year, after tax`} note={`${money(estimate.pay)} before tax, if you keep working at this pace`} />
+      ) : week.pay > 0 ? (
+        <Big
+          value={money(week.pay * (1 - estimate.averageRate))}
+          label={`${week.label}, after tax`}
+          note={`${money(week.pay)} before tax${week.planned ? ', planned work included' : ''}`}
+        />
+      ) : (
+        <AppText muted>No paid work in this week yet.</AppText>
+      )}
       <AppText variant="caption" muted>
         Estimate only, not tax advice.
       </AppText>

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useSegments } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Platform, RefreshControl, ScrollView, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,9 +8,11 @@ import { ErrorSpotsProvider, useErrorSpots } from '@/lib/revealError';
 import { isBackendReady } from '@/lib/supabase';
 import { usePullToRefresh } from '@/lib/pullToRefresh';
 import { useTheme } from '@/theme';
+import { useWide } from '@/theme/useWide';
 
 import { AppText } from './AppText';
 import { OfflineBanner } from './OfflineBanner';
+import { FooterContext } from './StickyFooter';
 
 interface ScreenProps {
   /** Leave out on stack screens, where the navigation header shows the title. */
@@ -20,8 +22,10 @@ interface ScreenProps {
   header?: ReactNode;
   /** False on pages before sign-in, which show no household data. */
   sampleNote?: boolean;
-  /** How wide the content may get on a computer. */
+  /** How wide the content may get. */
   maxWidth?: number;
+  /** Uses the width of a computer, for a page with Columns. */
+  columns?: boolean;
   /** Stays in the corner while the page scrolls, such as the plus button. */
   floating?: ReactNode;
   /** Beside the title, such as search. */
@@ -31,6 +35,9 @@ interface ScreenProps {
   children: ReactNode;
 }
 
+/** How wide a page with columns gets on a computer. */
+export const COLUMNS_WIDTH = 1120;
+
 /** Room at the end of the page, so what floats never covers the last row. */
 const FLOATING_SPACE = 72;
 
@@ -38,8 +45,10 @@ const FLOATING_SPACE = 72;
 const CLEAR_OF_FLOATING = Platform.OS === 'web' ? ({ scrollPaddingBottom: FLOATING_SPACE } as ViewStyle) : undefined;
 
 /** A tab screen: title, optional subtitle and scrolling content, centred on wide web screens. */
-export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 720, floating, action, refreshes, children }: ScreenProps) {
+export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 720, columns, floating, action, refreshes, children }: ScreenProps) {
   const theme = useTheme();
+  const wide = useWide();
+  const [footer, setFooter] = useState<ReactNode>(null);
   const insets = useSafeAreaInsets();
   // The tab bar already keeps the tabs clear of a phone's home bar.
   const inTabs = useSegments()[0] === '(tabs)';
@@ -60,10 +69,10 @@ export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 
           style={floating ? CLEAR_OF_FLOATING : undefined}
           contentContainerStyle={{
             padding: theme.spacing.lg,
-            paddingBottom: theme.spacing.lg + (inTabs ? 0 : insets.bottom) + (floating ? FLOATING_SPACE : 0),
+            paddingBottom: theme.spacing.lg + (inTabs || footer ? 0 : insets.bottom) + (floating ? FLOATING_SPACE : 0),
             gap: theme.spacing.lg,
             width: '100%',
-            maxWidth,
+            maxWidth: columns && wide ? COLUMNS_WIDTH : maxWidth,
             alignSelf: 'center',
           }}>
           {title ? (
@@ -80,11 +89,20 @@ export function Screen({ title, subtitle, header, sampleNote = true, maxWidth = 
             </View>
           ) : null}
           {isBackendReady ? <OfflineBanner /> : sampleNote ? <SampleDataNote /> : null}
-          <ErrorSpotsProvider value={value}>{children}</ErrorSpotsProvider>
+          <ErrorSpotsProvider value={value}>
+            <FooterContext value={setFooter}>{children}</FooterContext>
+          </ErrorSpotsProvider>
         </ScrollView>
         {pull.indicator}
         {floating}
       </View>
+      {footer ? (
+        <View style={{ backgroundColor: theme.colours.surface, borderTopWidth: 1, borderColor: theme.colours.border, paddingBottom: inTabs ? 0 : insets.bottom }}>
+          <View style={{ width: '100%', maxWidth, alignSelf: 'center', paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.md, gap: theme.spacing.sm }}>
+            {footer}
+          </View>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }

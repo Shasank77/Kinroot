@@ -6,7 +6,9 @@ import { BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native
 import { AppText } from '@/components/ui';
 import { useJobs, useMyHousehold } from '@/data/hooks';
 import { can, isPrimaryHolder, visibleTabs } from '@/domain/access';
+import { COLUMNS_WIDTH } from '@/components/ui/Screen';
 import { useTheme } from '@/theme';
+import { useWide } from '@/theme/useWide';
 
 interface Choice {
   label: string;
@@ -14,9 +16,10 @@ interface Choice {
   open(): void;
 }
 
-/** The plus button on Today, Work and Family: adds anything this person may add. `date` is the day on screen. */
-export function AddButton({ date }: { date?: string }) {
+/** The plus button on Today, Work and Family: adds anything this person may add. `date` is the day on screen, and `memberId` whose plans. */
+export function AddButton({ date, memberId }: { date?: string; memberId?: string }) {
   const theme = useTheme();
+  const wide = useWide();
   const mine = useMyHousehold().data;
   const me = mine?.me;
   const jobs = useJobs().data;
@@ -77,7 +80,7 @@ export function AddButton({ date }: { date?: string }) {
         : { label: 'Job, to add shifts to', icon: { ios: 'briefcase', android: 'work', web: 'work' }, open: () => router.push('/job/new') },
     );
   }
-  choices.push({ label: 'Task', icon: { ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' }, open: () => router.push('/task/new') });
+  choices.push({ label: 'Task', icon: { ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' }, open: () => router.push({ pathname: '/task/new', params: memberId ? { memberId } : {} }) });
   if (can(me, 'schedules', 'edit')) {
     choices.push({ label: 'Activity', icon: { ios: 'figure.run', android: 'directions_run', web: 'directions_run' }, open: () => router.push('/activity/new') });
   }
@@ -99,7 +102,7 @@ export function AddButton({ date }: { date?: string }) {
       <View
         // Lines up with the end of the page's content on a wide screen.
         style={[{ position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center' }, styles.letThrough]}>
-        <View ref={menu} style={[{ width: '100%', maxWidth: 720, padding: theme.spacing.lg, alignItems: 'flex-end', gap: theme.spacing.md }, styles.letThrough]}>
+        <View ref={menu} style={[{ width: '100%', maxWidth: wide ? COLUMNS_WIDTH : 720, padding: theme.spacing.lg, alignItems: 'flex-end', gap: theme.spacing.md }, styles.letThrough]}>
           {open ? (
             <View
               accessibilityViewIsModal

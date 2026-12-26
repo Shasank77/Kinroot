@@ -1,17 +1,20 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { can } from '@/domain/access';
 
+import { PlaceCard } from '@/components/calendar/PlaceCard';
 import { ActivityForm } from '@/components/family/ActivityForm';
 import { ReminderCard } from '@/components/reminders/ReminderPicker';
 import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { errorText, useActivities, useDeleteActivity, useMembers, useMyHousehold, usePeople, useSaveActivity } from '@/data/hooks';
 import { ACTIVITY_PARTS, activityDraftToInput, activityToDraft } from '@/domain/activityInput';
+import { useReminders } from '@/data/reminders';
 import { changedParts } from '@/domain/editing';
 import { describeRule, parseRule } from '@/domain/recurrence';
-import { confirm } from '@/lib/confirm';
+import { findReminder } from '@/domain/reminders';
 import { finishForm } from '@/lib/leaveForm';
 import { saveEdit } from '@/lib/saveEdit';
+import { deleteWithUndo } from '@/lib/undo';
 import { useTheme } from '@/theme';
 
 export default function EditActivityScreen() {
@@ -23,6 +26,8 @@ export default function EditActivityScreen() {
   const activities = useActivities();
   const save = useSaveActivity();
   const remove = useDeleteActivity();
+  const restore = useSaveActivity();
+  const reminders = useReminders().data ?? [];
   const activity = activities.data?.find((a) => a.id === id);
 
   if (!activity) {
@@ -40,9 +45,9 @@ export default function EditActivityScreen() {
         <Card>
           <CardTitle>{who}: {activity.title}</CardTitle>
           <AppText muted>{describeRule(parseRule(activity.repeatRule))}</AppText>
-          {activity.place ? <AppText muted>{activity.place}</AppText> : null}
           <AppText muted>{helper ? `${helper} helps` : 'No helper set'}</AppText>
         </Card>
+        <PlaceCard place={activity.place} />
         <ReminderCard
           target={{ activityId: activity.id }}
           plan={{
@@ -58,6 +63,7 @@ export default function EditActivityScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: activity.title }} />
+      <PlaceCard place={activity.place} />
       <ActivityForm
         savedReminder={activity.reminder}
         initial={activityToDraft(activity)}
@@ -86,11 +92,15 @@ export default function EditActivityScreen() {
           label="Delete activity"
           variant="danger"
           loading={remove.isPending}
-          onPress={async () => {
-            if (await confirm(`Delete ${activity.title}?`, 'This removes every time it repeats.', 'Delete')) {
-              remove.mutate(activity.id, { onSuccess: () => finishForm(`${activity.title} deleted`) });
-            }
-          }}
+          onPress={() =>
+            deleteWithUndo({
+              name: activity.title,
+              ask: activity.repeatRule ? 'This deletes every time it repeats.' : undefined,
+              remove,
+              id: activity.id,
+              restore: () => restore.mutateAsync({ input: activity, myReminder: findReminder(reminders, { activityId: activity.id }) }),
+            })
+          }
         />
       </Card>
     </Screen>

@@ -9,6 +9,15 @@ export interface HelpTopic {
   questions: HelpQuestion[];
 }
 
+/** Questions with all the words, those with them in the question first. */
+export function searchHelp(query: string): HelpQuestion[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const has = (text: string) => words.every((word) => text.toLowerCase().includes(word));
+  const all = HELP_TOPICS.flatMap((topic) => topic.questions);
+  const inQuestion = all.filter((q) => has(q.question));
+  return [...inQuestion, ...all.filter((q) => !inQuestion.includes(q) && has(`${q.question} ${q.answer}`))];
+}
+
 export const HELP_TOPICS: HelpTopic[] = [
   {
     title: 'Signing in',
@@ -32,6 +41,14 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     title: 'Your household',
     questions: [
+      {
+        question: 'Can people have a picture?',
+        answer: 'Yes, an emoji. Open Me and tap Your details, or tap someone under Family, then choose Emoji in the circle.',
+      },
+      {
+        question: 'How do I see the Get started list again?',
+        answer: 'If you hid it with steps still to do, tap Show the Get started list again at the top of this page.',
+      },
       {
         question: 'How do I add kids or pets?',
         answer: 'Open Me, then Manage users, and tap Add someone you look after. They don’t need an email address or a sign-in.',
@@ -80,12 +97,21 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         question: 'How do I add to the shopping list?',
-        answer: 'Tap the plus button and choose Shopping item, or open Family and tap Shopping list. Start with a number to set how many, such as 6 bananas. Things you often buy show under the box, ready to tap. If you remove something by mistake, tap Undo at the top.',
+        answer: 'Tap the plus button and choose Shopping item, or open Family and tap Shopping list. Put commas between items to add several at once, and start with a number to set how many, such as 6 bananas. Things you often buy show under the box, ready to tap. If you remove something by mistake, tap Undo at the top.',
       },
       {
         question: 'How do I find a plan, or see the whole month?',
         answer:
-          'On Today, tap the magnifying glass to search by name, person or note. Tap Month to see which days have plans, then tap a day to open it. On a phone you can also swipe sideways to move to the next day.',
+          'On Today, tap the magnifying glass to search by name, person or note. Tap a day in the week at the top to go to it. Tap Month to see which days have plans, then tap a day to see its plans under the calendar. On a phone you can also swipe sideways to move to the next day.',
+      },
+      {
+        question: 'I deleted something by mistake',
+        answer:
+          'Tap Undo at the top of the page within 10 seconds. It works for events, activities, tasks, shifts, workouts and shopping. Other people’s own reminders for it start again as usual.',
+      },
+      {
+        question: 'Can I open a place in maps?',
+        answer: 'Yes. Add a place to the event or activity, then open it and tap the place at the top.',
       },
       {
         question: 'Can I copy an event or a shift?',
@@ -137,7 +163,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     questions: [
       {
         question: 'How do I change the time of my morning brief?',
-        answer: 'Open Me, tap Morning brief, pick a time and save. You can also add an evening look at tomorrow.',
+        answer: 'Open Me, tap Morning brief, and pick a time. It saves by itself. You can also turn on an evening look at tomorrow.',
       },
       {
         question: 'I’m getting too many reminders',

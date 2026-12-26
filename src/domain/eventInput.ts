@@ -6,6 +6,7 @@ export type RepeatChoice = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
 
 export interface EventDraft {
   title: string;
+  place: string;
   type: EventType;
   date: string; // YYYY-MM-DD, local
   allDay: boolean;
@@ -23,6 +24,7 @@ export type EventInput = Omit<CalendarEvent, 'id' | 'householdId' | 'updatedAt'>
 /** What each part of the form is called when someone else changed it. */
 export const EVENT_PARTS: Record<keyof EventDraft, string> = {
   title: 'title',
+  place: 'place',
   type: 'kind',
   date: 'date',
   allDay: 'time',
@@ -40,6 +42,7 @@ export function newEventDraft(day: Date, type: EventType = 'event', now: Date = 
   const startTime = toTimeText(start);
   return {
     title: '',
+    place: '',
     type,
     // A birthday has no time, so it stays on the day that was picked.
     date: toDateText(type === 'birthday' ? day : start),
@@ -117,6 +120,7 @@ export function draftToEvent(draft: EventDraft): EventInput {
   const end = draft.allDay || !draft.endTime ? null : endAt(day, draft.startTime, draft.endTime);
   return {
     title: draft.title.trim(),
+    place: draft.place.trim() || null,
     type: draft.type,
     startsAt,
     endsAt: end ? end.toISOString() : null,
@@ -132,6 +136,7 @@ export function eventToDraft(event: CalendarEvent): EventDraft {
   const end = event.endsAt ? new Date(event.endsAt) : null;
   return {
     title: event.title,
+    place: event.place ?? '',
     type: event.type,
     date: toDateText(start),
     allDay: event.allDay,

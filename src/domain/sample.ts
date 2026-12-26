@@ -11,6 +11,7 @@ export interface SampleMember {
   name: string;
   kind: MemberKind;
   colour: string;
+  emoji?: string;
 }
 
 export const sampleMembers: SampleMember[] = [
@@ -18,5 +19,5 @@ export const sampleMembers: SampleMember[] = [
   { id: 'm2', name: 'Priya', kind: 'adult', colour: palette.violet500 },
   { id: 'm3', name: 'Mia', kind: 'kid', colour: palette.amber500 },
   { id: 'm4', name: 'Leo', kind: 'teen', colour: palette.sky500 },
-  { id: 'm5', name: 'Biscuit', kind: 'pet', colour: palette.coral500 },
+  { id: 'm5', name: 'Biscuit', kind: 'pet', colour: palette.coral500, emoji: '🐶' },
 ];

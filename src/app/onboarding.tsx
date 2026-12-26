@@ -14,6 +14,7 @@ import type { PendingSetup } from '@/domain/signIn';
 import { useAuth } from '@/lib/auth';
 import { clearPendingSetup, usePendingSetup } from '@/lib/pendingSetup';
 import { startTour } from '@/lib/tour';
+import { skipWhatsNew } from '@/lib/whatsNew';
 import { useTheme } from '@/theme';
 
 type Mode = 'create' | 'join';
@@ -61,6 +62,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
   // Leaving this page can come before mutate's own callbacks, so tidy up on the promise.
   const done = () => {
     startTour();
+    skipWhatsNew();
     return clearPendingSetup().catch(() => undefined);
   };
 

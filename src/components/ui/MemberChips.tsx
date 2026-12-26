@@ -7,7 +7,7 @@ import { Avatar } from './Avatar';
 
 interface MemberChipsProps {
   label?: string;
-  members: { id: string; name: string; colour: string }[];
+  members: { id: string; name: string; colour: string; emoji?: string | null }[];
   selected: string[];
   /** Single: picking one replaces the choice, and picking it again clears it. */
   mode?: 'multiple' | 'single';
@@ -48,7 +48,7 @@ export function MemberChips({ label, members, selected, mode = 'multiple', every
         onPress={() => toggle(member.id)}
         // A long name wraps inside its chip instead of running off the page.
         style={[chip(on), { paddingLeft: 4 }, oneRow ? null : { maxWidth: '100%' }]}>
-        <Avatar name={member.name} colour={member.colour} size={32} />
+        <Avatar name={member.name} colour={member.colour} emoji={member.emoji} size={32} />
         <AppText style={{ flexShrink: 1 }}>{member.name}</AppText>
       </Pressable>
     );

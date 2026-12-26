@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ClashNote } from '@/components/calendar/ClashNote';
 import { TimeRangeFields } from '@/components/calendar/TimeRangeFields';
 import { NO_REMINDER_EDITS, PlanReminderPicker, reminderHasError, reminderSummary, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, SwitchRow, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, StickyFooter, SwitchRow, TextField } from '@/components/ui';
 import { draftTime, validateEventDraft, withType, type EventDraft, type EventDraftErrors, type RepeatChoice } from '@/domain/eventInput';
 import type { FormSource } from '@/domain/editing';
 import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
@@ -65,6 +65,9 @@ export function EventForm({ isNew, initial, version, target, savedReminder, memb
   return (
     <Card style={{ gap: theme.spacing.md }}>
       <TextField label="Title" value={draft.title} onChangeText={(title) => update({ title })} error={errors.title} />
+      {draft.type === 'birthday' && !draft.place ? null : (
+        <TextField label="Place (optional)" value={draft.place} onChangeText={(place) => update({ place })} maxLength={200} placeholder="12 High Street" />
+      )}
       <ChoiceChips
         label="Kind"
         value={draft.type}
@@ -123,22 +126,24 @@ export function EventForm({ isNew, initial, version, target, savedReminder, memb
           <PlanReminderPicker state={reminder} />
         )}
       </Disclosure>
-      {serverError ? (
-        <ErrorText>
-          {serverError}
-        </ErrorText>
-      ) : null}
-      <Button
-        label={submitLabel}
-        loading={busy}
-        onPress={() => {
-          const found = validateEventDraft(draft);
-          setErrors(found);
-          const reminderOk = draft.allDay || reminder.check();
-          if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(!draft.allDay), source);
-          else revealError();
-        }}
-      />
+      <StickyFooter>
+        {serverError ? (
+          <ErrorText>
+            {serverError}
+          </ErrorText>
+        ) : null}
+        <Button
+          label={submitLabel}
+          loading={busy}
+          onPress={() => {
+            const found = validateEventDraft(draft);
+            setErrors(found);
+            const reminderOk = draft.allDay || reminder.check();
+            if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(!draft.allDay), source);
+            else revealError();
+          }}
+        />
+      </StickyFooter>
     </Card>
   );
 }

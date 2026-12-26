@@ -3,13 +3,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { WorkForm } from '@/components/work/WorkForm';
 import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
-import { errorText, useAllJobs, useDeleteWork, useJobs, useUpdateWork, useWorkAnyway, useWorkEntries } from '@/data/hooks';
+import { errorText, useAddWork, useAllJobs, useDeleteWork, useJobs, useUpdateWork, useWorkAnyway, useWorkEntries } from '@/data/hooks';
 import { parseDate, toDateText } from '@/domain/eventInput';
 import { isPaidLeave } from '@/domain/pay';
 import { addDays } from '@/domain/recurrence';
+import { formatDay } from '@/domain/timeline';
 import { workDraftToInput, workToDraft } from '@/domain/workInput';
-import { confirm } from '@/lib/confirm';
 import { finishForm } from '@/lib/leaveForm';
+import { deleteWithUndo } from '@/lib/undo';
 import { useTheme } from '@/theme';
 
 export default function EditWorkScreen() {
@@ -22,6 +23,7 @@ export default function EditWorkScreen() {
   const entries = useWorkEntries(addDays(day, -1), addDays(day, 2));
   const update = useUpdateWork();
   const remove = useDeleteWork();
+  const restore = useAddWork();
   const workAnyway = useWorkAnyway();
   const entry = entries.data?.find((e) => e.id === id);
 
@@ -84,11 +86,16 @@ export default function EditWorkScreen() {
           label="Delete entry"
           variant="danger"
           loading={remove.isPending}
-          onPress={async () => {
-            if (await confirm('Delete this work entry?', entry.regularShiftId ? 'Only this day’s shift goes. Your other regular shifts stay.' : 'This cannot be undone.', 'Delete')) {
-              remove.mutate(entry.id, { onSuccess: () => finishForm('Work entry deleted') });
-            }
-          }}
+          onPress={() =>
+            deleteWithUndo({
+              name: job?.name ? `${job.name}, ${formatDay(new Date(entry.startsAt))}` : 'Work entry',
+              ask: entry.regularShiftId ? 'Only this day’s shift goes. Your other regular shifts stay.' : undefined,
+              remove,
+              id: entry.id,
+              // A shift that was off would come back as one to work, and an archived job takes no new work.
+              restore: entry.off || !jobs.data.some((active) => active.id === entry.jobId) ? undefined : () => restore.mutateAsync([entry]),
+            })
+          }
         />
       </Card>
     </Screen>

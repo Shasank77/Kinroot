@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { FreeOfferCard } from '@/components/plans/FreeOfferCard';
 import { PlanComparison } from '@/components/plans/PlanComparison';
 import { PlanOption } from '@/components/plans/PlanOption';
 import { PromoCodeCard } from '@/components/plans/PromoCodeCard';
 import { longDate, usePlanStatus } from '@/components/plans/usePlanStatus';
-import { AppText, Card, ChoiceChips, LoadingRows, Screen } from '@/components/ui';
+import { AppText, Card, ChoiceChips, Disclosure, LoadingRows, Screen } from '@/components/ui';
 import { errorText, useMyHousehold } from '@/data/hooks';
 import { PLAN_ORDER, PLANS, type BillingPeriod, type PlanId } from '@/domain/plans';
 import { useTheme } from '@/theme';
@@ -22,9 +23,7 @@ export default function PlansScreen() {
   if (!status.ready) {
     return (
       <Screen>
-        <Card>
-          {status.error ? <AppText colour={theme.colours.danger}>{errorText(status.error)}</AppText> : <LoadingRows rows={5} />}
-        </Card>
+        <Card>{status.error ? <AppText colour={theme.colours.danger}>{errorText(status.error)}</AppText> : <LoadingRows rows={5} />}</Card>
       </Screen>
     );
   }
@@ -35,25 +34,8 @@ export default function PlansScreen() {
     offerUntil ? ` You have every feature free until ${longDate(offerUntil)}.` : ''
   }`;
 
-  return (
-    <Screen>
-      <Card>
-        <AppText variant="caption" muted>
-          Your plan
-        </AppText>
-        <AppText variant="title">
-          {PLANS[status.plan].name}
-          {status.note ? ` (${status.note})` : ''}
-        </AppText>
-        {subscription?.endsAt ? (
-          <AppText muted>
-            {subscription.status === 'trialing' ? 'Free trial until' : 'Current period ends'} {longDate(subscription.endsAt)}
-          </AppText>
-        ) : null}
-      </Card>
-
-      {offerUntil ? <FreeOfferCard until={offerUntil} /> : null}
-
+  const choices = (
+    <>
       <ChoiceChips<BillingPeriod>
         label="Pay"
         value={period}
@@ -79,6 +61,36 @@ export default function PlansScreen() {
       ))}
 
       <PlanComparison current={status.plan} />
+    </>
+  );
+
+  return (
+    <Screen>
+      <Card>
+        <AppText variant="caption" muted>
+          Your plan
+        </AppText>
+        <AppText variant="title">
+          {PLANS[status.plan].name}
+          {status.note ? ` (${status.note})` : ''}
+        </AppText>
+        {subscription?.endsAt ? (
+          <AppText muted>
+            {subscription.status === 'trialing' ? 'Free trial until' : 'Current period ends'} {longDate(subscription.endsAt)}
+          </AppText>
+        ) : null}
+      </Card>
+
+      {offerUntil ? <FreeOfferCard until={offerUntil} /> : null}
+
+      {offerUntil ? (
+        // Nobody needs to choose yet, so the prices wait behind one tap.
+        <Disclosure label="Compare the plans and prices" summary="You don’t need to choose anything until the offer ends.">
+          <View style={{ gap: theme.spacing.lg }}>{choices}</View>
+        </Disclosure>
+      ) : (
+        choices
+      )}
       <PromoCodeCard promo={status.promo} />
     </Screen>
   );

@@ -30,7 +30,7 @@ export default function ManageUsersScreen() {
       accessibilityHint={hint}
       onPress={onPress}
       style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 56 }}>
-      <Avatar name={member.name} colour={member.colour} />
+      <Avatar name={member.name} colour={member.colour} emoji={member.emoji} />
       <View style={{ flex: 1 }}>
         <AppText>
           {member.name}
