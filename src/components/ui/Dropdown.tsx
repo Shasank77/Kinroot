@@ -1,5 +1,5 @@
-import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
@@ -18,6 +18,16 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const field = useRef<ComponentRef<typeof Pressable>>(null);
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web') return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      field.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
   const chosen = options.find((o) => o.value === value)?.label ?? value;
   const box = { borderWidth: 1, borderColor: theme.colours.outline, borderRadius: theme.radii.md, backgroundColor: theme.colours.surface };
   return (

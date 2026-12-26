@@ -5,6 +5,7 @@ import { errorText, useUpdateMember } from '@/data/hooks';
 import { useNotifyPermission } from '@/data/reminders';
 import type { Member } from '@/data/types';
 import { formatTime, parseTime } from '@/domain/time';
+import { useUnsavedGuard } from '@/lib/leaveForm';
 import type { NotifyStatus } from '@/lib/notifications';
 import { useTheme } from '@/theme';
 
@@ -24,6 +25,10 @@ export function BriefSettings({ me }: { me: Member }) {
   const [onOff, setOnOff] = useState<OnOff>(me.briefEnabled ? 'on' : 'off');
   const [morning, setMorning] = useState(formatTime(me.briefTime));
   const [evening, setEvening] = useState(me.eveningBriefTime ? formatTime(me.eveningBriefTime) : '');
+  useUnsavedGuard(
+    [onOff, morning, evening],
+    [me.briefEnabled ? 'on' : 'off', formatTime(me.briefTime), me.eveningBriefTime ? formatTime(me.eveningBriefTime) : ''],
+  );
   const [errors, setErrors] = useState<{ morning?: string; evening?: string }>({});
   const { status, ask } = useNotifyPermission();
   const [saved, setSaved] = useState(false);

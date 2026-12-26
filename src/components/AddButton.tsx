@@ -23,6 +23,7 @@ export function AddButton({ date }: { date?: string }) {
   const [open, setOpen] = useState(false);
   const button = useRef<ComponentRef<typeof Pressable>>(null);
   const first = useRef<ComponentRef<typeof Pressable>>(null);
+  const menu = useRef<ComponentRef<typeof View>>(null);
   const close = () => {
     setOpen(false);
     button.current?.focus();
@@ -43,10 +44,21 @@ export function AddButton({ date }: { date?: string }) {
       setOpen(false);
       button.current?.focus();
     };
-    if (Platform.OS === 'web') document.addEventListener('keydown', onKey);
+    // Tabbing on past the menu closes it, or it would cover what is focused next.
+    const onFocus = (event: FocusEvent) => {
+      const area = menu.current as unknown as HTMLElement | null;
+      if (area && !area.contains(event.target as Node)) setOpen(false);
+    };
+    if (Platform.OS === 'web') {
+      document.addEventListener('keydown', onKey);
+      document.addEventListener('focusin', onFocus);
+    }
     return () => {
       back.remove();
-      if (Platform.OS === 'web') document.removeEventListener('keydown', onKey);
+      if (Platform.OS === 'web') {
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('focusin', onFocus);
+      }
     };
   }, [open]);
 
@@ -87,7 +99,7 @@ export function AddButton({ date }: { date?: string }) {
       <View
         // Lines up with the end of the page's content on a wide screen.
         style={[{ position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center' }, styles.letThrough]}>
-        <View style={[{ width: '100%', maxWidth: 720, padding: theme.spacing.lg, alignItems: 'flex-end', gap: theme.spacing.md }, styles.letThrough]}>
+        <View ref={menu} style={[{ width: '100%', maxWidth: 720, padding: theme.spacing.lg, alignItems: 'flex-end', gap: theme.spacing.md }, styles.letThrough]}>
           {open ? (
             <View
               accessibilityViewIsModal
