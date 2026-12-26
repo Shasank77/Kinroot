@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { AppText, Button, Card, ErrorText, Screen } from '@/components/ui';
+import { MissingItem } from '@/components/MissingItem';
+import { Button, Card, ErrorText, Screen } from '@/components/ui';
 import { TimeOffForm } from '@/components/work/TimeOffForm';
 import { errorText, useDeleteTimeOff, useJobs, useSaveTimeOff, useTimeOff } from '@/data/hooks';
 import { addDays } from '@/domain/recurrence';
@@ -15,20 +16,16 @@ export default function EditTimeOffScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   // Past time off opens too, from an earlier day on Today.
   const list = useTimeOff(addDays(useToday(), -366));
-  const jobs = useJobs().data;
+  const jobs = useJobs();
   const save = useSaveTimeOff();
   const remove = useDeleteTimeOff();
   const off = list.data?.find((t) => t.id === id);
 
-  if (!off || !jobs) {
-    return (
-      <Screen>
-        <AppText muted>{list.isLoading || !jobs ? 'Loading…' : 'This time off no longer exists.'}</AppText>
-      </Screen>
-    );
+  if (!off || !jobs.data) {
+    return <MissingItem needs={[list, jobs]} gone="This time off no longer exists." />;
   }
 
-  const asksPaid = off.paid || jobs.some((j) => j.kind === 'employer');
+  const asksPaid = off.paid || jobs.data.some((j) => j.kind === 'employer');
   return (
     <Screen>
       <TimeOffForm

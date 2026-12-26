@@ -36,11 +36,12 @@ export const BRIEF_DAYS = 8;
 /**
  * What the signed-in person's brief is built from, for each day from `from`.
  * It all comes from the household's own data on the device, so it works
- * offline and needs no server job. Undefined while the data loads.
+ * offline and needs no server job. `days` is undefined while the data loads,
+ * and `error` says why when it can't.
  * `readEachDay` is for briefs read on their own day, like the phone's; late
  * and undated tasks go on each of those, and otherwise only on today.
  */
-function useBriefInputs(from: Date, days: number, readEachDay = false): { date: Date; input: BriefInput }[] | undefined {
+function useBriefInputs(from: Date, days: number, readEachDay = false): { days?: { date: Date; input: BriefInput }[]; error?: unknown } {
   const mine = useMyHousehold().data;
   const me = mine?.me;
   const plan = useMyPlan().data ?? 'free';
@@ -51,7 +52,8 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
   const to = addDays(from, days);
 
   const timeline = useTimeline(from, to);
-  const routines = useRoutines().data;
+  const routineQuery = useRoutines();
+  const routines = routineQuery.data;
   const tasks = useTasks();
   // The rest of the brief still shows if tasks can't be loaded.
   const taskList = tasks.data ?? (tasks.isError ? [] : undefined);
@@ -68,11 +70,14 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
   const workList = isAdult ? work.data : [];
 
   const tier = PLANS[plan].tier;
-  const pays = useIncome(isAdult && tier !== 'free' ? work.data : undefined, workFrom, workTo);
-  const upcomingList = useUpcoming();
+  const { pays } = useIncome(isAdult && tier !== 'free' ? work.data : undefined, workFrom, workTo);
+  const upcomingQuery = useUpcoming();
+  const upcomingList = upcomingQuery.data;
   const shopping = useShoppingList();
 
-  if (!me || !people || !timeline.items || !routines || !taskList || !jobList || !workList || !upcomingList) return undefined;
+  if (!me || !people || !timeline.items || !routines || !taskList || !jobList || !workList || !upcomingList) {
+    return { error: timeline.error ?? routineQuery.error ?? upcomingQuery.error ?? (isAdult ? (jobs.error ?? work.error) : null) };
+  }
 
   const now = new Date();
   let income: { soFar: number; planned: number } | undefined;
@@ -88,9 +93,9 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
   }
 
   const names = new Map(people.map((p) => [p.id, p.name]));
-  const toBuy = (shopping.items ?? []).filter((i) => !i.checkedAt).length;
+  const toBuy = (shopping.data ?? []).filter((i) => !i.checkedAt).length;
 
-  return groupByDay(timeline.items, from, days).map((day) => {
+  const inputs = groupByDay(timeline.items, from, days).map((day) => {
     // Rounded, because a day is an hour longer or shorter when daylight saving changes.
     const daysFromToday = Math.round((day.date.getTime() - today.getTime()) / 86_400_000);
     const dayEnd = addDays(day.date, 1);
@@ -120,21 +125,22 @@ function useBriefInputs(from: Date, days: number, readEachDay = false): { date: 
       },
     };
   });
+  return { days: inputs };
 }
 
 /** The brief for today and each of the next days, as read on the day. */
 export function useDayBriefs(): DayBrief[] | undefined {
-  return useBriefInputs(useToday(), BRIEF_DAYS, true)?.map(({ date, input }) => ({ date, brief: buildBrief(input) }));
+  return useBriefInputs(useToday(), BRIEF_DAYS, true).days?.map(({ date, input }) => ({ date, brief: buildBrief(input) }));
 }
 
-/** The brief for the day or week showing on Today. `from` is the day, or the week's Monday. */
-export function useBrief(view: 'day' | 'week', from: Date): Brief | undefined {
+/** The brief for the day or week showing on Today, or why it can't be read. `from` is the day, or the week's Monday. */
+export function useBrief(view: 'day' | 'week', from: Date): { brief?: Brief; error?: unknown } {
   const today = useToday();
-  const inputs = useBriefInputs(from, view === 'week' ? 7 : 1);
-  if (!inputs) return undefined;
-  if (view === 'week') return buildWeekBrief(inputs);
+  const { days: inputs, error } = useBriefInputs(from, view === 'week' ? 7 : 1);
+  if (!inputs) return { error };
+  if (view === 'week') return { brief: buildWeekBrief(inputs) };
   const isToday = from.getTime() === today.getTime();
-  return buildBrief({ ...inputs[0].input, readOnTheDay: isToday });
+  return { brief: buildBrief({ ...inputs[0].input, readOnTheDay: isToday }) };
 }
 
 /**

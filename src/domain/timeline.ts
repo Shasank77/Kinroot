@@ -256,6 +256,16 @@ export function formatDayLabel(date: Date, today: Date = new Date()): string {
   if (diff === 0) return 'Today';
   if (diff === 1) return 'Tomorrow';
   if (diff === -1) return 'Yesterday';
+  return formatDay(date);
+}
+
+/** Today, tomorrow and yesterday in small letters, for the middle of a sentence. */
+export function formatDayInSentence(date: Date, today: Date = new Date()): string {
+  return formatDayLabel(date, today).replace(/^(Today|Tomorrow|Yesterday)$/, (word) => word.toLowerCase());
+}
+
+/** Always the date, like "Thu 24 Dec", for the start or end of a week or pay period. */
+export function formatDay(date: Date): string {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return `${days[date.getDay()]} ${date.getDate()} ${months[date.getMonth()]}`;

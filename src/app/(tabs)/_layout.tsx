@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TourCard } from '@/components/help/TourCard';
 import { LoadFailed } from '@/components/LoadFailed';
+import { PageTitle } from '@/components/PageTitle';
 import { useBriefNotifications } from '@/data/brief';
 import { useSyncChallengeMinutes } from '@/data/challenges';
 import { useSyncQuietWindows } from '@/data/health';
@@ -68,10 +69,10 @@ export default function TabLayout() {
   return (
     <View style={{ flex: 1 }}>
       <Tabs
-        screenLayout={({ children }) => (
+        screenLayout={({ children, options }) => (
           <View style={{ flex: 1 }}>
             <TourCard />
-            {children}
+            <PageTitle title={options.title}>{children}</PageTitle>
           </View>
         )}
         screenOptions={{

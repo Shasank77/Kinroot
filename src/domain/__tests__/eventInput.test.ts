@@ -17,6 +17,9 @@ describe('event form', () => {
     expect(validateEventDraft(base)).toEqual({});
     expect(validateEventDraft({ ...base, title: ' ' }).title).toBeDefined();
     expect(validateEventDraft({ ...base, date: '24/12/2026' }).date).toBeDefined();
+    // A year still being typed, such as 0002, and one the app can't show.
+    expect(validateEventDraft({ ...base, date: '0202-12-24' }).date).toBeDefined();
+    expect(validateEventDraft({ ...base, date: '2200-01-01' }).date).toBeDefined();
     expect(validateEventDraft({ ...base, startTime: '4:30pm' }).startTime).toBeDefined();
     expect(validateEventDraft({ ...base, endTime: '16:00' }).endTime).toMatch(/after/);
     expect(validateEventDraft({ ...base, allDay: true, startTime: 'x' })).toEqual({});

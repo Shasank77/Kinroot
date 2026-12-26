@@ -54,7 +54,13 @@ export function FieldFrame({ label, detail, error, hint, onClear, noteId, focus,
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.sm }}>
         <AppText variant="caption">{label}</AppText>
         {onClear ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Clear ${label}`} hitSlop={14} onPress={onClear}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Clear ${label}`}
+            hitSlop={14}
+            onPress={onClear}
+            // The web ignores hitSlop, so padding that takes no room makes the word easier to tap there.
+            style={{ paddingTop: 14, marginTop: -14, paddingBottom: theme.spacing.xs, marginBottom: -theme.spacing.xs, paddingLeft: 16, marginLeft: -16 }}>
             <AppText variant="caption" colour={theme.colours.primary}>
               Clear
             </AppText>

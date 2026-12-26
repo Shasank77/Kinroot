@@ -8,6 +8,9 @@ import { askToNotify, notifyStatus, type NotifyStatus } from '@/lib/notification
 import { registerForPush } from '@/lib/push';
 import { useTheme } from '@/theme';
 
+/** More than this would push the day's plans off a phone's screen. */
+const SHOWN = 4;
+
 /** Unread notifications, such as being given a task. Shows nothing when there are none. */
 export function NoticesCard() {
   const theme = useTheme();
@@ -24,12 +27,13 @@ export function NoticesCard() {
   return (
     <Card style={{ borderColor: theme.colours.primary }}>
       <CardTitle>New for you</CardTitle>
-      {notices.map((notice) => (
+      {notices.slice(0, SHOWN).map((notice) => (
         <View key={notice.id}>
           <AppText>{notice.title}</AppText>
           {notice.body ? <AppText muted>{notice.body}</AppText> : null}
         </View>
       ))}
+      {notices.length > SHOWN ? <AppText muted>And {notices.length - SHOWN} more</AppText> : null}
       {status === 'not-asked' ? (
         <Pressable
           accessibilityRole="button"

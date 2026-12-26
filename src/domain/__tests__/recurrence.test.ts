@@ -21,6 +21,16 @@ describe('repeat rules', () => {
 });
 
 describe('occurrences', () => {
+  it('comes to an end for rules and dates that make no sense', () => {
+    const from = d(2026, 12, 1);
+    const to = d(2026, 12, 31);
+    for (const interval of ['999999999999', '1e999', '0.5', '-3', 'x']) {
+      expect(occurrences(d(2026, 11, 5), hour, parseRule(`FREQ=MONTHLY;INTERVAL=${interval}`), from, to)).toEqual([d(2026, 12, 5)]);
+    }
+    expect(occurrences(new Date(NaN), hour, parseRule('FREQ=MONTHLY'), from, to)).toEqual([]);
+    expect(occurrences(d(2026, 12, 5), NaN, parseRule('FREQ=DAILY'), from, to)).toEqual([]);
+  });
+
   it('returns a one-off event only when it overlaps the window', () => {
     const start = d(2026, 12, 24, 9);
     expect(occurrences(start, hour, null, d(2026, 12, 24), d(2026, 12, 25))).toEqual([start]);

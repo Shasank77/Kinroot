@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { MemberForm } from '@/components/members/MemberForm';
+import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import {
   errorText,
@@ -26,11 +27,7 @@ export default function EditMemberScreen() {
   const member = members.data?.find((m) => m.id === id);
 
   if (!member) {
-    return (
-      <Screen>
-        <AppText muted>{members.isLoading ? 'Loading…' : 'This person is no longer in the household.'}</AppText>
-      </Screen>
-    );
+    return <MissingItem needs={[members]} gone="This person is no longer in the household." />;
   }
 
   const isMe = me?.id === member.id;
