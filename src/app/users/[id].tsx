@@ -1,9 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { LevelBadge } from '@/components/account/LevelBadge';
 import { MissingItem } from '@/components/MissingItem';
-import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, Disclosure, ErrorText, Screen } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useSetMemberPermissions, useTransferPrimary } from '@/data/hooks';
 import {
   ACCESS_LEVELS,
@@ -14,7 +14,6 @@ import {
   levelsFor,
   matchingAccess,
   PERMISSION_AREAS,
-  type MemberAccess,
   type PermissionLevel,
 } from '@/domain/access';
 import { confirm } from '@/lib/confirm';
@@ -57,23 +56,72 @@ export default function UserPermissionsScreen() {
     );
   }
 
+  const areas = PERMISSION_AREAS.map((info) => (
+  <View key={info.area} style={{ gap: theme.spacing.xs }}>
+    {canChange ? (
+      <ChoiceChips<PermissionLevel>
+        label={info.label}
+        value={permissions[info.area]}
+        onChange={(level) =>
+          save.mutate({ memberId: member.id, permissions: { ...permissions, [info.area]: level } })
+        }
+        options={levelsFor(info).map((level) => ({ value: level, label: LEVEL_LABELS[level] }))}
+      />
+    ) : (
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md }}>
+        <AppText variant="subtitle" style={{ flex: 1 }}>
+          {info.label}
+        </AppText>
+        <LevelBadge level={permissions[info.area]} />
+      </View>
+    )}
+    <AppText variant="caption" muted>
+      {info.levels[permissions[info.area]]}
+    </AppText>
+  </View>
+));
+
   return (
     <Screen>
       <Stack.Screen options={{ title: member.name }} />
       <Card style={{ gap: theme.spacing.sm }}>
         <CardTitle>{title}</CardTitle>
         {canChange ? (
-          <ChoiceChips<MemberAccess>
-            label="Start from"
-            value={preset}
-            onChange={(access) => save.mutate({ memberId: member.id, permissions: ACCESS_PRESETS[access] })}
-            options={ACCESS_ORDER.map((access) => ({ value: access, label: ACCESS_LEVELS[access].label }))}
-          />
+          <View accessibilityRole="radiogroup" accessibilityLabel={title} style={{ gap: theme.spacing.sm }}>
+            {ACCESS_ORDER.map((access) => {
+              const selected = access === preset;
+              return (
+                <Pressable
+                  key={access}
+                  accessibilityRole="radio"
+                  aria-checked={selected}
+                  accessibilityLabel={`${ACCESS_LEVELS[access].label}. ${ACCESS_LEVELS[access].description}`}
+                  onPress={() => (selected ? undefined : save.mutate({ memberId: member.id, permissions: ACCESS_PRESETS[access] }))}
+                  style={{
+                    padding: theme.spacing.md,
+                    borderRadius: theme.radii.md,
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? theme.colours.primary : theme.colours.outline,
+                    backgroundColor: selected ? theme.colours.primarySoft : theme.colours.surface,
+                  }}>
+                  <AppText variant="subtitle" colour={selected ? theme.colours.primary : undefined}>
+                    {ACCESS_LEVELS[access].label}
+                    {selected ? ' ✓' : ''}
+                  </AppText>
+                  <AppText variant="caption" colour={selected ? theme.colours.text : theme.colours.textMuted}>
+                    {ACCESS_LEVELS[access].description}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
         ) : null}
-        <AppText variant="caption" muted>
-          {preset ? ACCESS_LEVELS[preset].description : 'Custom: set area by area below.'}
-          {canChange ? '' : ' Only the primary account holder can change this.'}
-        </AppText>
+        {canChange && preset ? null : (
+          <AppText variant="caption" muted>
+            {preset ? ACCESS_LEVELS[preset].description : canChange ? 'Now a mix of its own, set area by area below.' : 'A mix set area by area.'}
+            {canChange ? '' : ' Only the primary account holder can change this.'}
+          </AppText>
+        )}
         {save.error ? (
           <ErrorText>
             {errorText(save.error)}
@@ -82,30 +130,13 @@ export default function UserPermissionsScreen() {
       </Card>
 
       <Card style={{ gap: theme.spacing.lg }}>
-        {PERMISSION_AREAS.map((info) => (
-          <View key={info.area} style={{ gap: theme.spacing.xs }}>
-            {canChange ? (
-              <ChoiceChips<PermissionLevel>
-                label={info.label}
-                value={permissions[info.area]}
-                onChange={(level) =>
-                  save.mutate({ memberId: member.id, permissions: { ...permissions, [info.area]: level } })
-                }
-                options={levelsFor(info).map((level) => ({ value: level, label: LEVEL_LABELS[level] }))}
-              />
-            ) : (
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.md }}>
-                <AppText variant="subtitle" style={{ flex: 1 }}>
-                  {info.label}
-                </AppText>
-                <LevelBadge level={permissions[info.area]} />
-              </View>
-            )}
-            <AppText variant="caption" muted>
-              {info.levels[permissions[info.area]]}
-            </AppText>
-          </View>
-        ))}
+        {canChange ? (
+          <Disclosure label="Customise" summary="Choose area by area, such as calendar or tasks" startsOpen={!preset}>
+            <View style={{ gap: theme.spacing.lg }}>{areas}</View>
+          </Disclosure>
+        ) : (
+          areas
+        )}
         <AppText variant="caption" muted>
           Everyone can always see and edit their own details. Jobs, pay and work logs are private to each person.
         </AppText>

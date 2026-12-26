@@ -4,7 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { DeleteAccountCard } from '@/components/account/DeleteAccountCard';
 import { LoadFailed } from '@/components/LoadFailed';
-import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, Dropdown, ErrorText, Screen, TextField } from '@/components/ui';
 import { errorText, useAcceptEmailInvite, useCreateHousehold, useHowILeft, useJoinHousehold, useMyHousehold, useMyInvites } from '@/data/hooks';
 import { ACCESS_LEVELS } from '@/domain/access';
 import { AU_STATES, isValidInviteCode, validateName } from '@/domain/memberInput';
@@ -135,7 +135,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
               onChangeText={setHouseholdName}
               placeholder="The Smith home"
             />
-            <ChoiceChips
+            <Dropdown
               label="Where do you live?"
               value={country}
               onChange={setCountry}

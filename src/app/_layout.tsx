@@ -5,8 +5,10 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { BackArrow } from '@/components/BackArrow';
 import { PageTitle } from '@/components/PageTitle';
 import { NoticeBar } from '@/components/ui';
 import { RepoProvider } from '@/data/RepoProvider';
@@ -77,7 +79,14 @@ function RootNavigation() {
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       {/* Without a back title, the arrow is named after the page before it, which can be a code name like "(tabs)". */}
       <Stack
-        screenOptions={{ headerBackTitle: 'Back', headerTitleStyle: { fontFamily: theme.type.title.fontFamily } }}
+        screenOptions={({ navigation }) => ({
+          headerBackTitle: 'Back',
+          headerTitleStyle: { fontFamily: theme.type.title.fontFamily },
+          // The web's own arrow is 30 by 30, too small for a thumb. Phones keep their system one.
+          ...(Platform.OS === 'web'
+            ? { headerLeft: ({ canGoBack }: { canGoBack?: boolean }) => (canGoBack ? <BackArrow onPress={navigation.goBack} /> : null) }
+            : null),
+        })}
         screenLayout={({ children, options }) => <PageTitle title={options.title}>{children}</PageTitle>}>
         {/* Signed out, only the login pages exist, so any link lands on the welcome page. */}
         <Stack.Protected guard={!inside} redirectTo={{ name: '(tabs)' }}>
@@ -118,6 +127,12 @@ function RootNavigation() {
           <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />
           <Stack.Screen name="shopping" options={{ title: 'Shopping list' }} />
           <Stack.Screen name="plans" options={{ title: 'Plans' }} />
+          <Stack.Screen name="settings/brief" options={{ title: 'Morning brief' }} />
+          <Stack.Screen name="settings/reminders" options={{ title: 'Activity reminders' }} />
+          <Stack.Screen name="settings/location" options={{ title: 'Location and currency' }} />
+          <Stack.Screen name="settings/calendars" options={{ title: 'Phone calendars' }} />
+          <Stack.Screen name="settings/about" options={{ title: 'Privacy and contact' }} />
+          <Stack.Screen name="settings/account" options={{ title: 'Sign-in and account' }} />
         </Stack.Protected>
       </Stack>
       <NoticeBar />

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { NO_REMINDER_EDITS, PlanReminderPicker, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
+import { NO_REMINDER_EDITS, PlanReminderPicker, reminderHasError, reminderSummary, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
+import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import type { FormSource } from '@/domain/editing';
 import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
@@ -88,14 +88,19 @@ export function TaskForm({ isNew, initial, version, target, savedReminder, membe
           error={errors.time}
         />
       ) : null}
-      {hasTime ? (
-        <PlanReminderPicker state={reminder} />
-      ) : (
-        <AppText variant="caption" muted>
-          {draft.due === 'any' ? 'Pick a day and time to set a reminder.' : 'Add a time to set a reminder.'} The task shows in the brief either way.
-        </AppText>
-      )}
-      <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} maxLength={1000} placeholder="Anything they need to know" />
+      <Disclosure
+        label="More options"
+        summary={[hasTime ? reminderSummary(reminder) : 'Reminder', draft.notes.trim() ? 'Notes added' : 'Notes'].join(' · ')}
+        forceOpen={hasTime && reminderHasError(reminder)}>
+        {hasTime ? (
+          <PlanReminderPicker state={reminder} />
+        ) : (
+          <AppText variant="caption" muted>
+            {draft.due === 'any' ? 'Pick a day and time to set a reminder.' : 'Add a time to set a reminder.'} The task shows in the brief either way.
+          </AppText>
+        )}
+        <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} maxLength={1000} placeholder="Anything they need to know" />
+      </Disclosure>
       {serverError ? <ErrorText>{serverError}</ErrorText> : null}
       <Button
         label={submitLabel}

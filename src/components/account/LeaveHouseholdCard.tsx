@@ -5,7 +5,7 @@ import { leaveMessage } from '@/domain/account';
 import { confirm } from '@/lib/confirm';
 import { useIsOnline } from '@/lib/online';
 
-/** Me tab: leave this household, to join or start another. For adults; a teen is removed by an adult. */
+/** Settings: leave this household, to join or start another. For adults; a teen is removed by an adult. */
 export function LeaveHouseholdCard() {
   const mine = useMyHousehold().data;
   // Loaded when asked for, so the message is about the household as it is then.

@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
 
-import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText, MemberChips, TextField } from '@/components/ui';
+import { Button, Card, CardTitle, ChoiceChips, ErrorText, MemberChips, SwitchRow, TextField } from '@/components/ui';
 import { canShareMinutes, useAddChallengeMinutes } from '@/data/challenges';
 import { useHealthSettings, usePhoneHealthChoices, useSavePhoneHealthChoices } from '@/data/health';
 import { errorText, useMembers, useMyHousehold } from '@/data/hooks';
@@ -59,25 +58,17 @@ export function AddMinutesCard({ challenge, now }: { challenge: Challenge; now: 
 
 /** Off until the person turns it on, and only once My Health is on. */
 function ShareSwitch() {
-  const theme = useTheme();
   const healthOn = !!useHealthSettings().data;
   const choices = usePhoneHealthChoices().data;
   const save = useSavePhoneHealthChoices();
   if (!canShareMinutes || !healthOn || !choices) return null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>
-      <View style={{ flex: 1 }}>
-        <AppText>Add mine by itself</AppText>
-        <AppText variant="caption" muted>
-          Uses your finished workouts, and your phone’s active minutes if you connected them. Your household sees only the number of minutes.
-        </AppText>
-      </View>
-      <Switch
-        accessibilityLabel="Add my active minutes by itself"
-        value={choices.shareMinutes}
-        onValueChange={(shareMinutes) => save.mutate({ shareMinutes })}
-        trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
-      />
-    </View>
+    <SwitchRow
+      label="Add mine by itself"
+      accessibilityLabel="Add my active minutes by itself"
+      hint="Uses your finished workouts, and your phone’s active minutes if you connected them. Your household sees only the number of minutes."
+      value={choices.shareMinutes}
+      onChange={(shareMinutes) => save.mutate({ shareMinutes })}
+    />
   );
 }

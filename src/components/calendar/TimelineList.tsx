@@ -1,16 +1,27 @@
 import { SymbolView } from 'expo-symbols';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText } from '@/components/ui';
+import { AppText, AvatarStack, CheckBox, Chevron } from '@/components/ui';
+import type { PersonName } from '@/data/types';
 import { joinNames } from '@/domain/tasks';
 import { formatDayLabel, timeOnDay, type TimelineItem } from '@/domain/timeline';
 import { useTheme } from '@/theme';
+
+/** Ticking things off from the list. */
+export interface TimelineTicks {
+  canTickTask(id: string): boolean;
+  onToggleTask(id: string, done: boolean): void;
+  /** How far a routine is and its steps, on the day they can be ticked. */
+  routine(id: string): { done: number; steps: ReactNode } | undefined;
+}
 
 interface TimelineListProps {
   items: TimelineItem[];
   /** The day these are shown under. */
   day: Date;
-  memberName(id: string): string | undefined;
+  people: Map<string, PersonName>;
+  ticks?: TimelineTicks;
   onOpenEvent(id: string): void;
   onOpenActivity?: (id: string) => void;
   onOpenWorkout?: (id: string) => void;
@@ -24,8 +35,10 @@ interface TimelineListProps {
   onAddEvent?: () => void;
 }
 
-export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivity, onOpenWorkout, onOpenTask, onOpenRoutine, onOpenTimeOff, emptyText = 'Nothing planned.', onAddEvent }: TimelineListProps) {
+export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenActivity, onOpenWorkout, onOpenTask, onOpenRoutine, onOpenTimeOff, emptyText = 'Nothing planned.', onAddEvent }: TimelineListProps) {
   const theme = useTheme();
+  const [openRoutine, setOpenRoutine] = useState<string | null>(null);
+  const memberName = (id: string) => people.get(id)?.name;
   if (items.length === 0) {
     return (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.spacing.sm }}>
@@ -55,14 +68,19 @@ export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivi
         // A task or routine without a time can be done at any point in the day.
         const time = item.allDay && (item.kind === 'task' || item.kind === 'routine') ? 'Any time' : clock;
         // Workouts and phone calendars are never shown to anyone else.
+        const routine = item.routineId ? ticks?.routine(item.routineId) : undefined;
+        const stepsOpen = !!routine && openRoutine === item.key;
+        const canTick = !!item.taskId && !!ticks?.canTickTask(item.taskId);
+        // The circles say who, so the names aren't written out as well.
+        const circles = item.memberIds.length > 1 ? item.memberIds.flatMap((id) => people.get(id) ?? []) : [];
         const isPrivate = item.kind === 'workout' || item.kind === 'phone';
         const detail = [
           span,
           item.kind === 'task' ? (item.done ? 'Task done' : item.late ? 'Late task' : 'Task') : null,
-          item.kind === 'routine' ? `Routine, ${item.steps === 1 ? '1 step' : `${item.steps} steps`}` : null,
-          item.kind === 'routine' && helpers.length ? `${joinNames(helpers)} ${helpers.length === 1 ? 'helps' : 'help'}` : null,
-          (item.kind === 'event' || item.kind === 'task') && names.length ? names.join(', ') : null,
-          item.kind === 'activity' && item.helperId ? `${memberName(item.helperId) ?? 'Someone'} helps` : null,
+          item.kind === 'routine' ? `Routine, ${routine ? `${routine.done} of ${item.steps} done` : item.steps === 1 ? '1 step' : `${item.steps} steps`}` : null,
+          item.kind === 'routine' && helpers.length && !circles.length ? `${joinNames(helpers)} ${helpers.length === 1 ? 'helps' : 'help'}` : null,
+          (item.kind === 'event' || item.kind === 'task') && names.length && !circles.length ? names.join(', ') : null,
+          item.kind === 'activity' && item.helperId && !circles.length ? `${memberName(item.helperId) ?? 'Someone'} helps` : null,
           item.kind === 'phone' ? item.source : null,
           isPrivate ? 'Only you see this' : null,
         ]
@@ -79,18 +97,25 @@ export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivi
               <AppText muted={item.done} style={item.done ? { textDecorationLine: 'line-through' } : undefined}>
                 {item.title}
               </AppText>
-              {detail ? (
-                <AppText variant="caption" muted>
-                  {detail}
-                </AppText>
+              {detail || circles.length ? (
+                // The bar can only show one person's colour. Under the title, the circles leave it room on a narrow phone.
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
+                  <AvatarStack size={20} members={circles} />
+                  <AppText variant="caption" muted style={{ flex: 1 }}>
+                    {detail}
+                  </AppText>
+                </View>
               ) : null}
             </View>
+            {routine ? <Chevron open={stepsOpen} /> : null}
             {isPrivate ? (
               <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} tintColor={theme.colours.textMuted} size={16} />
             ) : null}
           </View>
         );
-        const open = item.eventId
+        const open = routine
+          ? () => setOpenRoutine(stepsOpen ? null : item.key)
+          : item.eventId
           ? () => onOpenEvent(item.eventId!)
           : item.activityId && onOpenActivity
             ? () => onOpenActivity(item.activityId!)
@@ -103,12 +128,55 @@ export function TimelineList({ items, day, memberName, onOpenEvent, onOpenActivi
                   : item.timeOffId && onOpenTimeOff && item.memberIds.includes(onOpenTimeOff.memberId)
                     ? () => onOpenTimeOff.open(item.timeOffId!)
                     : null;
-        return open ? (
-          <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.title}, ${time}${isPrivate ? ', only you see this' : ''}`} onPress={open}>
+        const label = `${item.title}, ${time}${circles.length ? `, ${joinNames(circles.map((p) => p.name))}` : ''}${routine ? `, ${routine.done} of ${item.steps} done` : ''}${isPrivate ? ', only you see this' : ''}`;
+        const row = open ? (
+          <Pressable
+            key={item.key}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            aria-expanded={routine ? stepsOpen : undefined}
+            onPress={open}
+            style={canTick ? { flex: 1 } : undefined}>
             {content}
           </Pressable>
         ) : (
-          <View key={item.key}>{content}</View>
+          <View key={item.key} style={canTick ? { flex: 1 } : undefined}>
+            {content}
+          </View>
+        );
+        if (canTick) {
+          return (
+            <View key={item.key} style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {row}
+              <Pressable
+                accessibilityRole="checkbox"
+                aria-checked={!!item.done}
+                accessibilityLabel={`${item.title}, done`}
+                onPress={() => ticks!.onToggleTask(item.taskId!, !item.done)}
+                style={{ width: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
+                <CheckBox on={!!item.done} />
+              </Pressable>
+            </View>
+          );
+        }
+        if (!routine) return row;
+        return (
+          <View key={item.key}>
+            {row}
+            {stepsOpen ? (
+              <View style={{ paddingLeft: theme.spacing.lg, paddingTop: theme.spacing.xs }}>
+                {routine.steps}
+                {onOpenRoutine ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => onOpenRoutine(item.routineId!)}
+                    style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+                    <AppText colour={theme.colours.primary}>Edit routine</AppText>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
         );
       })}
     </View>

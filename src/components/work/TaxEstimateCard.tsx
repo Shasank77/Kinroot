@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, ChoiceChips, ErrorText, TextField } from '@/components/ui';
+import { AppText, Button, ChoiceChips, Disclosure, ErrorText, TextField } from '@/components/ui';
 import { errorText, useMoney, useSaveMoneySettings, useTaxYearPay } from '@/data/hooks';
 import { countryCurrency, currencySymbol } from '@/domain/moneySettings';
 import {
@@ -23,41 +23,50 @@ import { useTheme } from '@/theme';
 interface TaxEstimateProps {
   /** End of the current week, exclusive. */
   weekEnd: Date;
-  /** Pay for the week on screen, before tax. */
-  weekPay: number;
-  /** Whether some of that pay is for work still to come. */
-  weekHasPlanned: boolean;
+  /** The week on screen: its pay before tax, and whether some of that is for work still to come. */
+  week: { label: string; pay: number; planned: boolean };
+  /** Pay before tax for today and the week, or null when there is none. */
+  gross: ReactNode;
+  /** Small print about the pay. */
+  notes: ReactNode;
 }
 
+const HOW = 'How this is worked out';
 const ONLY_NOTE = 'Taxable income and after-tax income are only available for Australia and the United States for now.';
 
-/** Taxable income, tax and after-tax income for the tax year, at the person's current pace. */
-export function TaxEstimate({ weekEnd, weekPay, weekHasPlanned }: TaxEstimateProps) {
+/** Income after tax first, then before tax, with the working out folded away. */
+export function TaxEstimate(props: TaxEstimateProps) {
   const theme = useTheme();
   const { country: place, currency, settings } = useMoney();
   const [editing, setEditing] = useState(false);
   const country = taxCountryOf(place);
+  const local = country ? countryCurrency(country)! : null;
 
   if (!settings) return <AppText muted>Working it out…</AppText>;
-  if (!country) {
+  if (!country || currency !== local) {
     return (
-      <AppText variant="caption" muted>
-        {ONLY_NOTE} You can change your location in Me.
-      </AppText>
-    );
-  }
-  const local = countryCurrency(country)!;
-  if (currency !== local) {
-    return (
-      <AppText variant="caption" muted>
-        Tax in {TAX_COUNTRY_LABELS[country]} is worked out in {currencySymbol(local)}, but your currency is set to {currency}. Change
-        your location or currency in Me to see taxable income and income after tax.
-      </AppText>
+      <>
+        {props.gross ?? <AppText muted>Log some work to see your income.</AppText>}
+        {country && local ? (
+          <AppText variant="caption" muted>
+            Tax in {TAX_COUNTRY_LABELS[country]} is worked out in {currencySymbol(local)}, but your currency is set to {currency}. Change
+            your location or currency in Me to see income after tax.
+          </AppText>
+        ) : null}
+        <Disclosure label={HOW}>
+          {props.notes}
+          {country ? null : (
+            <AppText variant="caption" muted>
+              {ONLY_NOTE} You can change your location in Me.
+            </AppText>
+          )}
+        </Disclosure>
+      </>
     );
   }
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <Figures country={country} currency={currency} details={settings} weekEnd={weekEnd} weekPay={weekPay} weekHasPlanned={weekHasPlanned} />
+      <Figures {...props} country={country} currency={currency} details={settings} />
       {editing ? (
         <TaxDetailsForm country={country} details={settings} onDone={() => setEditing(false)} />
       ) : (
@@ -73,60 +82,100 @@ interface FiguresProps extends TaxEstimateProps {
   details: TaxDetails;
 }
 
-function Figures({ country, currency, details, weekEnd, weekPay, weekHasPlanned }: FiguresProps) {
+function Figures({ country, currency, details, weekEnd, week, gross, notes }: FiguresProps) {
   const theme = useTheme();
   const now = new Date();
   const year = taxYearFor(now, country);
   const loaded = useTaxYearPay(year.start, weekEnd);
   const money = (amount: number) => formatMoney(Math.round(amount), currency);
 
-  if (loaded.error) return <ErrorText variant="body">{errorText(loaded.error)}</ErrorText>;
-  if (!loaded.data) return <AppText muted>Working out your tax…</AppText>;
+  // The pay before tax still shows while the tax can't be worked out.
+  const only = (message: ReactNode) => (
+    <>
+      {gross}
+      {message}
+      {gross ? <Disclosure label={HOW}>{notes}</Disclosure> : null}
+    </>
+  );
+  if (loaded.error) return only(<ErrorText variant="body">{errorText(loaded.error)}</ErrorText>);
+  if (!loaded.data) return only(<AppText muted>Working out your tax…</AppText>);
 
   const forecast = forecastPay(loaded.data.pays, loaded.data.entries, loaded.data.jobs, year, weekEnd, now);
   if (!forecast && details.otherPay === 0) {
-    return <AppText muted>Log some work to see your estimated taxable income and tax.</AppText>;
+    return only(<AppText muted>Log some work to see your estimated income after tax.</AppText>);
   }
   const estimate = estimateTax(country, forecast?.fullYear ?? { employer: 0, client: 0 }, details, year.startYear);
   const drivesRideshare = loaded.data.jobs.some((j) => jobChoice(j) === 'rideshare');
   const label = taxYearLabel(year.startYear, country);
 
   return (
-    <View style={{ gap: theme.spacing.xs }}>
+    <View style={{ gap: theme.spacing.md }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.spacing.xl, rowGap: theme.spacing.sm }}>
+        {week.pay > 0 ? (
+          <Big
+            value={money(week.pay * (1 - estimate.averageRate))}
+            label={`${week.label}, after tax`}
+            note={week.planned ? 'Planned work included' : undefined}
+          />
+        ) : null}
+        <Big value={money(estimate.afterTax)} label={`${label} tax year, after tax`} note="If you keep working at this pace" />
+      </View>
+      {gross}
       <AppText variant="caption" muted>
-        {TAX_COUNTRY_LABELS[country]}, full {label} tax year, if you keep working at this pace
+        Estimate only, not tax advice.
       </AppText>
-      <Row label="Gross income" value={money(estimate.pay)} />
-      <Row label="Deductions" value={money(estimate.deductions)} />
-      <Row label="Estimated taxable income" value={money(estimate.taxableIncome)} strong />
-      <Row label="Estimated tax" value={money(estimate.tax)} strong />
-      {estimate.parts.length > 1
-        ? estimate.parts.map((part) => <Row key={part.label} label={part.label} value={money(part.amount)} small />)
-        : null}
-      <Row label="Estimated income after tax" value={money(estimate.afterTax)} strong />
-      <AppText variant="caption" muted>
-        Tax is about {Math.round(estimate.averageRate * 100)}% of your gross income
-        {weekPay > 0 ? `, so this week is about ${money(weekPay * (1 - estimate.averageRate))} after tax${weekHasPlanned ? ', planned work included' : ''}` : ''}.
-        {forecast ? ` Earned so far this tax year: ${money(forecast.soFar)}.` : ''}
-      </AppText>
-      {estimate.ratesYear !== year.startYear ? (
+      <Disclosure label={HOW}>
         <AppText variant="caption" muted>
-          Uses {taxYearLabel(estimate.ratesYear, country)} rates, because {label} rates aren’t in Kinroot yet.
+          {TAX_COUNTRY_LABELS[country]}, full {label} tax year, if you keep working at this pace
+        </AppText>
+        <View style={{ gap: theme.spacing.xs }}>
+          <Row label="Income before tax" value={money(estimate.pay)} />
+          <Row label="Deductions" value={money(estimate.deductions)} />
+          <Row label="Taxable income" value={money(estimate.taxableIncome)} />
+          <Row label="Tax" value={money(estimate.tax)} />
+          {estimate.parts.length > 1
+            ? estimate.parts.map((part) => <Row key={part.label} label={part.label} value={money(part.amount)} small />)
+            : null}
+          <Row label="Income after tax" value={money(estimate.afterTax)} strong />
+        </View>
+        <AppText variant="caption" muted>
+          Tax is about {Math.round(estimate.averageRate * 100)}% of your income before tax, and the week uses the same share.
+          {forecast ? ` Earned so far this tax year, before tax: ${money(forecast.soFar)}.` : ''}
+        </AppText>
+        {estimate.ratesYear !== year.startYear ? (
+          <AppText variant="caption" muted>
+            Uses {taxYearLabel(estimate.ratesYear, country)} rates, because {label} rates aren’t in Kinroot yet.
+          </AppText>
+        ) : null}
+        <AppText variant="caption" muted>
+          {country === 'AU'
+            ? 'For Australian residents, with the low income offset. Leaves out HELP debts, GST, the Medicare levy surcharge, family levy reductions and other offsets.'
+            : 'US federal tax only: state and local income tax is not included. Leaves out tax credits and special deductions, such as those for tips, overtime and business income.'}
+        </AppText>
+        {country === 'AU' && drivesRideshare ? (
+          <AppText variant="caption" muted>
+            Rideshare drivers in Australia have to register for GST, however much they earn. This estimate doesn’t take GST off your fares.
+          </AppText>
+        ) : null}
+        {notes}
+      </Disclosure>
+    </View>
+  );
+}
+
+function Big({ value, label, note }: { value: string; label: string; note?: string }) {
+  const theme = useTheme();
+  return (
+    <View accessible>
+      <AppText variant="display" colour={theme.colours.primary}>
+        {value}
+      </AppText>
+      <AppText variant="caption">{label}</AppText>
+      {note ? (
+        <AppText variant="caption" muted>
+          {note}
         </AppText>
       ) : null}
-      <AppText variant="caption" muted>
-        {country === 'AU'
-          ? 'Estimate only, not tax advice. For Australian residents, with the low income offset. Leaves out HELP debts, GST, the Medicare levy surcharge, family levy reductions and other offsets.'
-          : 'Estimate only, not tax advice. US federal tax only: state and local income tax is not included. Leaves out tax credits and special deductions, such as those for tips, overtime and business income.'}
-      </AppText>
-      {country === 'AU' && drivesRideshare ? (
-        <AppText variant="caption" muted>
-          Rideshare drivers in Australia have to register for GST, however much they earn. This estimate doesn’t take GST off your fares.
-        </AppText>
-      ) : null}
-      <AppText variant="caption" muted>
-        {ONLY_NOTE}
-      </AppText>
     </View>
   );
 }

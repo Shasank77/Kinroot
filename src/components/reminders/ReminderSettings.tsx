@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, CardTitle, ChoiceChips, ErrorText } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ErrorText } from '@/components/ui';
 import { errorText, useUpdateMember } from '@/data/hooks';
 import { useNotifyPermission, usePlannedReminders } from '@/data/reminders';
 import type { Member } from '@/data/types';
@@ -10,7 +10,7 @@ import { useTheme } from '@/theme';
 
 import { MinutesChoice } from './MinutesChoice';
 
-/** Me tab: all activity reminders on or off, and the usual time before. */
+/** Settings: all activity reminders on or off, and the usual time before. */
 export function ReminderSettings({ me }: { me: Member }) {
   const theme = useTheme();
   const update = useUpdateMember();
@@ -50,7 +50,6 @@ export function ReminderSettings({ me }: { me: Member }) {
 
   return (
     <Card>
-      <CardTitle>Activity reminders</CardTitle>
       <AppText muted>
         A notification before an activity or event starts or a task is due, apart from your brief. Unless whoever made it chose
         otherwise, they’re on for one-off plans you’re part of and off for ones that repeat. Open any plan to change yours.

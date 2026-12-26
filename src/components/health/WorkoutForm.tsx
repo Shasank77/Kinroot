@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, TextField, TimeField } from '@/components/ui';
+import { Button, Card, ChoiceChips, DateField, ErrorText, SwitchRow, TextField, TimeField } from '@/components/ui';
 import { validateWorkoutDraft, WORKOUT_IDEAS, type WorkoutDraft, type WorkoutDraftErrors } from '@/domain/workoutInput';
 import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useRevealError } from '@/lib/revealError';
@@ -57,15 +57,7 @@ export function WorkoutForm({ initial, submitLabel, busy, serverError, onSubmit 
           />
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-        <AppText>Done</AppText>
-        <Switch
-          accessibilityLabel="Done"
-          value={draft.done}
-          onValueChange={(done) => update({ done })}
-          trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
-        />
-      </View>
+      <SwitchRow label="Done" value={draft.done} onChange={(done) => update({ done })} />
       {serverError ? (
         <ErrorText>
           {serverError}

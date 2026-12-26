@@ -20,7 +20,7 @@ export function GetStartedCard() {
     family: () => router.push('/users'),
     work: () => (hasJob ? router.push('/work/new') : router.push('/job/new')),
     event: () => router.push('/event/new'),
-    brief: () => router.navigate('/me'),
+    brief: () => router.push('/settings/brief'),
   };
 
   return (

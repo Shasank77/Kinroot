@@ -77,6 +77,14 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- Today: tasks and today's routine steps can be ticked in the list. A ticked task stays until the end of the day, so a wrong tap can be undone. The brief folds away once read, plans for several people show their coloured circles, and the week starts at today with the earlier days folded (26 Dec 2026).
+- Me is a short list, and each line opens its own page. Location and currency are drop-down lists (26 Dec 2026).
+- Event, activity and task forms keep reminders, repeat and notes under More options, which says what is set (26 Dec 2026).
+- Family starts with tasks and routines, and the household list comes last. Work starts with Add a job for someone who has none, and leaves out empty totals (26 Dec 2026).
+- The income card leads with income after tax. How it's worked out and the small print open below it (26 Dec 2026).
+- Permissions offers Full, Family and Own items first, with area by area under Customise. Plans marks the plan you have now, also during the free offer (26 Dec 2026).
+- People no longer get Kinroot's teal as their colour, because it marks buttons and links. Anyone who had it moves to a colour nobody else in the household has (26 Dec 2026).
+- Switches and the back arrow are larger in browsers (26 Dec 2026).
 - Work shows hours and pay for work that's done in large figures, with what's still planned in small text under them, so planned pay no longer looks earned. Work you've ticked as worked counts straight away, on Work and in the brief (25 Dec 2026).
 - On Today, days with nothing planned in Week have an "Add event" link, and workouts and phone calendar events carry a lock because only you see them. The brief has a small icon beside each heading (25 Dec 2026).
 - Free time for a workout points out one suggested slot, the soonest one that doesn't leave the kids without an adult (25 Dec 2026).
@@ -103,6 +111,9 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- A plus button on Today, Work and Family adds an event, shift, task, activity or shopping item (26 Dec 2026).
+- Adding or changing work, an event or an activity says what else is on at the same time, such as the helper being at work. It can still be saved. Part of Pro (26 Dec 2026).
+- The work form shows the hours and, on Plus, the estimated pay of an hourly shift while you pick its times, with your extra rates (26 Dec 2026).
 - Regular shifts, on the Work page: set the days and times once and Kinroot adds the shifts for about a year ahead, every week or every 2 to 4 weeks. You can change or delete one shift for that day only, and choose what happens on public holidays (25 Dec 2026).
 - Days off and holidays, on the Work page: planned shifts on those days no longer count, the family sees who is off on Today, and paid leave counts in expected pay at the base rate (25 Dec 2026).
 - Afternoon shift loading for hourly jobs, under Extra rates. Switch it on and it starts at 15% for the whole of a weekday shift that finishes after 6 pm and by midnight; you can change the rate and the times. It counts in expected pay and the tax estimate (25 Dec 2026).

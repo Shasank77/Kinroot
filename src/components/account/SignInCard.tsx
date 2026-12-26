@@ -5,7 +5,7 @@ import { errorText, useMyHousehold } from '@/data/hooks';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 
-/** Me tab: who is signed in, and signing out of this device or all of them. */
+/** Settings: who is signed in, and signing out of this device or all of them. */
 export function SignInCard() {
   const { session, sampleMode, signOut, signOutEverywhere, stopExploring } = useAuth();
   const me = useMyHousehold().data?.me;

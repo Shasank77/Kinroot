@@ -10,10 +10,9 @@ function spoken(value: boolean | string): string {
   return value;
 }
 
-/** Every plan side by side. */
-export function PlanComparison({ subscribed }: { subscribed: PlanId | null }) {
+/** Every plan side by side, with the one the person has now marked. */
+export function PlanComparison({ current }: { current: PlanId }) {
   const theme = useTheme();
-  const current = subscribed ?? 'free';
   const cell = { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: theme.spacing.sm, paddingHorizontal: 2 } as const;
   const highlight = (id: PlanId) => (id === current ? { backgroundColor: theme.colours.primarySoft } : null);
   return (
