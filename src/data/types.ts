@@ -9,7 +9,7 @@ import type { RateRule } from '@/domain/pay';
 import type { PlanId } from '@/domain/plans';
 import type { RegularShift, RegularShiftInput } from '@/domain/regularShifts';
 import type { ActivityReminder, ReminderSetting, ReminderTarget } from '@/domain/reminders';
-import type { ShoppingItem, ShoppingList } from '@/domain/shopping';
+import type { ShoppingItem, ShoppingList, UsualItem } from '@/domain/shopping';
 import type { FamilyTask, Notice, TaskInput } from '@/domain/tasks';
 import type { FamilyTimeOff, TimeOff, TimeOffInput } from '@/domain/timeOff';
 import type { BusyBlock, CalendarEvent } from '@/domain/timeline';
@@ -262,6 +262,8 @@ export interface HouseholdRepo {
   setShoppingItemChecked(id: string, checked: boolean, by: string | null): Promise<void>;
   setShoppingItemQuantity(id: string, quantity: string): Promise<void>;
   deleteShoppingItem(id: string): Promise<void>;
+  /** What the household has bought before, most often first. */
+  listUsualItems(householdId: string): Promise<UsualItem[]>;
   /** Removes every ticked item from a list. */
   clearCheckedItems(listId: string): Promise<void>;
 }

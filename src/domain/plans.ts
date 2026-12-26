@@ -116,6 +116,23 @@ export const PLAN_COMPARISON: ComparisonRow[] = [
   { label: 'People who get the paid features', values: everyPlan((p) => (p.id === 'free' ? false : p.seats === 1 ? '1' : `Up to ${p.seats}`)) },
 ];
 
+/** What everyone keeps without paying, in words: "Calendar and timeline", "Jobs and clients: 1". */
+export function staysFree(): string[] {
+  return PLAN_COMPARISON.flatMap(({ label, values }) => {
+    const { free } = values;
+    if (free === false) return [];
+    return [free === true ? label : `${label}: ${free}`];
+  });
+}
+
+/** What needs a paid plan once the launch offer ends, with the smallest plan that has it. */
+export function needsPlan(): string[] {
+  return PLAN_COMPARISON.flatMap(({ label, values }) => {
+    const first = values.free === false ? PLAN_ORDER.find((id) => values[id] === true) : undefined;
+    return first ? [`${label} (${PLANS[first].name})`] : [];
+  });
+}
+
 /**
  * What a plan's button does for someone paying for `subscribed` (null when
  * they pay for nothing, which makes Free their plan).

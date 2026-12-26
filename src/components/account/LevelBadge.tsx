@@ -1,4 +1,4 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from '@/components/ui/SymbolView';
 import { View } from 'react-native';
 
 import { AppText } from '@/components/ui';

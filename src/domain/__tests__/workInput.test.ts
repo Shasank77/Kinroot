@@ -1,6 +1,7 @@
-import type { Job } from '../work';
+import type { Job, WorkEntry } from '../work';
 import {
   amountText,
+  copyWork,
   EMPTY_RATES,
   formatMoney,
   ratesToRules,
@@ -8,6 +9,7 @@ import {
   validateRates,
   chooseJob,
   jobDraftToInput,
+  lastTimes,
   newJobDraft,
   newWorkDraft,
   parseMoney,
@@ -148,4 +150,22 @@ describe('extra rates', () => {
 
 it('starts an amount field with its cents, or none when it is whole', () => {
   expect([143.5, 30, 12.75].map(amountText)).toEqual(['143.50', '30', '12.75']);
+});
+
+describe('starting from an earlier shift', () => {
+  const shift = (id: string, day: number, from: number, patch: Partial<WorkEntry> = {}) =>
+    ({ id, jobId: 'j2', kind: 'shift', startsAt: new Date(2026, 11, day, from).toISOString(), endsAt: new Date(2026, 11, day, from + 6).toISOString(), breakMinutes: 20, fixedAmount: null, status: 'done', notes: null, ...patch }) as WorkEntry;
+  const now = new Date(2026, 11, 23, 13);
+
+  it('uses the last one worked at that job, else the first one planned', () => {
+    const entries = [shift('a', 20, 8), shift('b', 22, 10), shift('c', 26, 12), shift('d', 23, 5, { jobId: 'other' }), shift('e', 23, 6, { off: 'unpaid' })];
+    expect(lastTimes(entries, 'j2', now)).toMatchObject({ startTime: '10:00', endTime: '16:00', breakMinutes: '20' });
+    expect(lastTimes([shift('c', 27, 12), shift('f', 26, 9)], 'j2', now)).toMatchObject({ startTime: '09:00' });
+    expect(lastTimes(entries, 'new', now)).toBeNull();
+  });
+
+  it('copies to a week later, or today when that has gone by', () => {
+    expect(copyWork(shift('a', 20, 8), now)).toMatchObject({ date: '2026-12-27', startTime: '08:00', done: false });
+    expect(copyWork(shift('a', 1, 8), now).date).toBe('2026-12-23');
+  });
 });

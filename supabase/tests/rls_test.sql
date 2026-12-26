@@ -756,9 +756,18 @@ insert into public.tasks (household_id, title, member_ids) values (:'ha', 'From 
 
 -- Editing people doesn't let Uma set permissions, find Pia's invites, or give more than she has.
 select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+update public.shopping_items set checked_at = now();
+select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select times from public.usual_items) = 1, 'shopping view sees what is often bought';
+end $$;
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+update public.shopping_items set checked_at = null;
+update public.shopping_items set checked_at = now();
 update public.members set can_people = 'edit', can_shopping = 'none' where name = 'Uma';
 select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
 do $$ declare n int; begin
+  assert (select count(*) from public.usual_items) = 0, 'no access hides what is often bought';
   update public.members set birthday = '2020-05-02' where name = 'Kai'; get diagnostics n = row_count;
   assert n = 1, 'people edit changes details';
   assert (select count(*) from public.shopping_lists) = 0, 'no access hides the shopping list';
@@ -1372,6 +1381,15 @@ do $$ begin
   assert (select colour from public.members where name = 'Teal kid') = '#F97362', 'nobody gets the colour of buttons';
   assert (select colour from public.members where name = 'Yan') = '#0EA5E9', 'someone who joins gets a free colour';
 end $$;
+begin;
+update public.app_settings set free_access_until = now() + interval '1 day'; -- past the plan's limit
+insert into public.members (household_id, name, kind, colour)
+  select :'hz', 'More ' || n, 'kid', '#0F766E' from generate_series(1, 7) n;
+do $$ begin
+  assert (select count(distinct colour) from public.members where name like 'More %') = 7
+     and (select count(*) from public.members where name like 'More %' and colour = '#8B5CF6') = 1, 'ten people have their own colours, then violet comes again';
+end $$;
+rollback;
 
 -- ---------------------------------------------------------------------------
 -- Leaving a household, and jobs that stay with their owner
@@ -1612,6 +1630,41 @@ do $$ declare mon date := (select t.mon from public.t_days t); begin
 end $$;
 update public.regular_shifts set every_weeks = 1 where id = :'reg';
 
+-- A rotating roster in place of the week: two days, two nights and four off.
+update public.regular_shifts set roster = 'DDNNOOOO', start_time = '07:00', end_time = '19:00', night_start = '19:00', night_end = '07:00' where id = :'reg';
+do $$
+declare
+  reg uuid := current_setting('test.reg')::uuid;
+  mon date := (select t.mon from public.t_days t);
+begin
+  -- Day 2 was changed by hand and day 3 deleted, so look at the second and third rounds.
+  assert (select array_agg(regular_on - mon order by regular_on) from public.work_entries
+           where regular_shift_id = reg and regular_on between mon + 8 and mon + 23) = '{8,9,10,11,16,17,18,19}', 'the pattern repeats every eight days';
+  assert (select (starts_at at time zone 'Australia/Sydney')::time from public.work_entries where regular_on = mon + 9) = '07:00', 'a day shift';
+  assert (select (starts_at at time zone 'Australia/Sydney')::time = '19:00' and ends_at - starts_at = interval '12 hours'
+            from public.work_entries where regular_on = mon + 10), 'a night shift, into the next day';
+  -- The same place in the pattern months later, after daylight saving changes.
+  assert not exists (select 1 from public.work_entries where regular_shift_id = reg and not edited and (regular_on - mon) % 8 > 3), 'never on a day off';
+  assert public.top_up_shifts() = 0, 'nothing to top up';
+
+  begin
+    update public.regular_shifts set roster = 'OOOO' where id = reg;
+    raise exception 'expected a roster without shifts to be refused';
+  exception when check_violation then null; end;
+  begin
+    update public.regular_shifts set roster = 'DDXX' where id = reg;
+    raise exception 'expected unknown letters to be refused';
+  exception when check_violation then null; end;
+  begin
+    update public.regular_shifts set roster = 'AAOO' where id = reg;
+    raise exception 'expected afternoons without times to be refused';
+  exception when check_violation then null; end;
+end $$;
+update public.regular_shifts set roster = null, start_time = '10:00', end_time = '17:00', night_start = null, night_end = null where id = :'reg';
+do $$ declare mon date := (select t.mon from public.t_days t); begin
+  assert (select count(*) from public.work_entries where regular_on between mon + 7 and mon + 13) = 4, 'back to the same days each week';
+end $$;
+
 -- A holiday takes its shifts out, for the family too. It comes back when the holiday goes.
 insert into public.time_off (household_id, member_id, kind, title, starts_on, ends_on, paid)
 select :'hr', :'rosa', 'holiday', 'Bali', mon + 7, mon + 13, true from public.t_days returning id as bali \gset
@@ -1809,6 +1862,39 @@ begin
   assert not exists (select 1 from public.shopping_items where name = 'Signed' and added_by is distinct from private.my_member_id(hid)),
     'an item carries the name of the person who added it';
 end $$;
+
+-- What the household often buys is counted from ticks, and nobody writes it directly.
+do $$
+declare
+  hid uuid := (select id from public.households limit 1);
+  item uuid;
+begin
+  insert into public.shopping_items (household_id, list_id, name)
+  select hid, l.id, ' Oat Milk' from public.shopping_lists l where l.household_id = hid limit 1 returning id into item;
+  assert not exists (select 1 from public.usual_items where item_key = 'oat milk'), 'adding isn''t buying';
+  update public.shopping_items set checked_at = now() where id = item;
+  update public.shopping_items set checked_at = now(), quantity = '2' where id = item;
+  assert (select times from public.usual_items where item_key = 'oat milk') = 1, 'one tick counts once';
+  update public.shopping_items set checked_at = null where id = item;
+  assert not exists (select 1 from public.usual_items where item_key = 'oat milk'), 'a tick taken back doesn''t count';
+  update public.shopping_items set checked_at = now() where id = item;
+  delete from public.shopping_items where id = item;
+  insert into public.shopping_items (household_id, list_id, name)
+  select hid, l.id, 'oat milk' from public.shopping_lists l where l.household_id = hid limit 1 returning id into item;
+  update public.shopping_items set checked_at = now() where id = item;
+  assert (select name || times from public.usual_items where item_key = 'oat milk') = 'oat milk2', 'it counts on after the list is cleared';
+  delete from public.shopping_items where id = item;
+  begin
+    update public.usual_items set times = 50;
+    raise exception 'expected the counts to be read only';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert not exists (select 1 from public.usual_items where item_key = 'oat milk'), 'other households don''t see it';
+end $$;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 
 -- Every table has row-level security, and signed-out visitors have no rights.
 reset role;

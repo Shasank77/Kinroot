@@ -10,7 +10,7 @@ describe.each(['light', 'dark'] as const)('%s colours are readable', (scheme) =>
     ['brand text on a card', c.primary, c.surface],
     ['a chosen option', c.primary, c.primarySoft],
     ['a main button', c.primaryText, c.primaryFill],
-    ['a delete button', c.primaryText, c.dangerFill],
+    ['a delete button on the page', c.danger, c.background],
     ['an error', c.danger, c.surface],
     ['a success note', c.success, c.surface],
   ])('%s', (_, front, back) => {

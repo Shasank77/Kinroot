@@ -18,6 +18,8 @@ import {
   planIncludes,
   planStatus,
   PLAN_COMPARISON,
+  needsPlan,
+  staysFree,
   PLANS,
   TRIAL_DAYS,
   type PlanId,
@@ -118,6 +120,13 @@ describe('yearly plans and the launch offer', () => {
   it('keeps everything free until the end of 31 Jan 2027 in Sydney', () => {
     expect(freeAccessActive(new Date('2027-01-31T12:00:00Z'))).toBe(true);
     expect(freeAccessActive(new Date('2027-01-31T13:00:00Z'))).toBe(false);
+  });
+
+  it('says what stays free and what needs a plan, from the comparison', () => {
+    expect(staysFree()).toEqual(expect.arrayContaining(['Calendar and timeline', 'Shared shopping list', `Jobs and clients: ${PLANS.free.limits.maxJobs}`]));
+    expect(staysFree()).toEqual(expect.arrayContaining(['Adults sharing the household: 4', 'Kids and teens: 2']));
+    expect(needsPlan()).toEqual(expect.arrayContaining(['Income estimate (Plus)', 'Warning when plans clash (Pro)']));
+    expect(needsPlan().join()).not.toMatch(/Calendar and timeline|Morning brief/);
   });
 
   it('reads promo codes however they are typed', () => {

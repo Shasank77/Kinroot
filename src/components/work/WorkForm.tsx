@@ -27,16 +27,20 @@ interface WorkFormProps {
   entryId?: string;
   initial: WorkDraft;
   jobs: Job[];
+  /** The times and break last used at a job. Only for new work. */
+  timesFor?(jobId: string): Partial<WorkDraft> | null;
   submitLabel: string;
   busy?: boolean;
   serverError?: string;
   onSubmit(draft: WorkDraft): void;
 }
 
-export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverError, onSubmit }: WorkFormProps) {
+export function WorkForm({ entryId, initial, jobs, timesFor, submitLabel, busy, serverError, onSubmit }: WorkFormProps) {
   const theme = useTheme();
   const { currency } = useMoney();
   const [draft, setDraft] = useState<WorkDraft>(initial);
+  /** The times the form filled in, to tell them from ones the person chose. */
+  const [suggested, setSuggested] = useState(initial);
   useUnsavedGuard(draft);
   const revealError = useRevealError();
   const [errors, setErrors] = useState<WorkDraftErrors>({});
@@ -59,8 +63,13 @@ export function WorkForm({ entryId, initial, jobs, submitLabel, busy, serverErro
         value={draft.jobId || null}
         onChange={(jobId) => {
           const next = jobs.find((j) => j.id === jobId);
+          // Times the person set themselves stay.
+          const untouched = [draft.startTime, draft.endTime, draft.breakMinutes].join() === [suggested.startTime, suggested.endTime, suggested.breakMinutes].join();
+          const times = timesFor && untouched ? timesFor(jobId) : null;
+          if (times) setSuggested((s) => ({ ...s, ...times }));
           update({
             jobId,
+            ...times,
             kind: usualEntryKind(next),
             fixedAmount: next?.payType === 'fixed_per_job' && next.baseRate ? amountText(next.baseRate) : '',
           });

@@ -1,4 +1,4 @@
-import { buildTimeline, filterByMember, formatClock, eventStart, formatDay, formatDayInSentence, formatDayLabel, formatDayRange, formatLongDate, groupByDay, timeOnDay, type CalendarEvent } from '../timeline';
+import { buildTimeline, filterByMember, formatClock, eventStart, formatDay, formatDayInSentence, formatDayLabel, formatDayRange, formatLongDate, groupByDay, isOver, nowLineAt, timeOnDay, type CalendarEvent } from '../timeline';
 
 const d = (y: number, m: number, day: number, h = 0, min = 0) => new Date(y, m - 1, day, h, min);
 const iso = (date: Date) => date.toISOString();
@@ -175,5 +175,23 @@ describe('day names', () => {
     expect(formatDay(today)).toBe('Sat 26 Dec');
     expect(formatDayInSentence(new Date(2026, 11, 27), today)).toBe('tomorrow');
     expect(formatDayInSentence(new Date(2026, 11, 29), today)).toBe('Tue 29 Dec');
+  });
+});
+
+describe('the Now line', () => {
+  const now = new Date(2026, 11, 23, 13, 0);
+  const at = (hour: number, end: number | null = null, patch: object = {}) =>
+    ({ kind: 'event' as const, start: new Date(2026, 11, 23, hour), end: end === null ? null : new Date(2026, 11, 23, end), allDay: false, ...patch });
+
+  it('goes above the next thing to start, only today', () => {
+    const items = [at(0, null, { allDay: true }), at(9, 10), at(12, 15), at(18)];
+    expect(nowLineAt(items, now, now)).toBe(3);
+    expect(nowLineAt(items.slice(0, 3), now, now)).toBe(3);
+    expect(nowLineAt(items.slice(0, 1), now, now)).toBeNull();
+    expect(nowLineAt(items, new Date(2026, 11, 24), now)).toBeNull();
+  });
+
+  it('dims what has finished, never a task still to do', () => {
+    expect([at(9, 10), at(9), at(12, 15), at(18), at(9, null, { kind: 'task' }), at(9, null, { kind: 'task', done: true }), at(0, null, { allDay: true })].map((i) => isOver(i, now))).toEqual([true, true, false, false, false, true, false]);
   });
 });

@@ -2,19 +2,20 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { LoadState } from '@/components/LoadState';
+import { LoadState, type Loading } from '@/components/LoadState';
 import { AddButton } from '@/components/AddButton';
-import { AppText, Button, Card, CardTitle, ErrorText, Screen, TierBadge } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ErrorText, LinkRow, Screen, TierBadge } from '@/components/ui';
 import { NextUpCard } from '@/components/work/NextUpCard';
-import { RegularShiftsCard } from '@/components/work/RegularShiftsCard';
 import { TaxEstimate } from '@/components/work/TaxEstimateCard';
 import { TimeOffCard } from '@/components/work/TimeOffCard';
-import { errorText, useAddWork, useAllJobs, useIncome, useJobs, useMoney, useMyHousehold, useMyPlan, useWorkEntries } from '@/data/hooks';
-import { toDateText } from '@/domain/eventInput';
+import { errorText, useAddWork, useAllJobs, useIncome, useJobs, useMoney, useMyHousehold, useMyPlan, useRegularShifts, useTimeOff, useWorkAhead, useWorkEntries } from '@/data/hooks';
+import { parseDate, toDateText } from '@/domain/eventInput';
 import { isPaidLeave, periodIncome } from '@/domain/pay';
 import { canAddJob, planIncludes } from '@/domain/plans';
 import { addDays, startOfDay } from '@/domain/recurrence';
+import { describeRegularShift } from '@/domain/regularShifts';
 import { taxCountryOf } from '@/domain/tax';
+import { describeTimeOffDates } from '@/domain/timeOff';
 import { formatClock, formatDay, formatDayLabel } from '@/domain/timeline';
 import {
   copyableEntries,
@@ -60,10 +61,21 @@ export default function WorkScreen() {
 
   // Load from the earliest pay period start so the summaries have what they need.
   const allPeriods = allJobs.map((job) => ({ job, period: payPeriodFor(today, job.payCycle, job.payCycleAnchor) }));
-  const loadFrom = new Date(Math.min(addDays(week, -7).getTime(), ...allPeriods.map((p) => p.period.start.getTime())));
-  const loadTo = new Date(Math.max(weekEnd.getTime(), ...allPeriods.map((p) => p.period.end.getTime())));
+  const workRange = (monday: Date) => ({
+    from: new Date(Math.min(addDays(monday, -7).getTime(), ...allPeriods.map((p) => p.period.start.getTime()))),
+    to: new Date(Math.max(addDays(monday, 7).getTime(), ...allPeriods.map((p) => p.period.end.getTime()))),
+  });
+  const { from: loadFrom, to: loadTo } = workRange(week);
   const work = useWorkEntries(loadFrom, loadTo);
   const add = useAddWork();
+  // The weeks on either side, with the days this page loads around them.
+  useWorkAhead(
+    [7, -7].map((days) => workRange(addDays(week, days))),
+    !!work.data && !!everyJob.data,
+  );
+  const regular = useRegularShifts();
+  const running = (regular.data ?? []).filter((shift) => !shift.endsOn || (parseDate(shift.endsOn) ?? today) >= today);
+  const timeOff = useTimeOff(today);
   const showIncome = planIncludes(plan, 'plus');
   const { pays, error: payError } = useIncome(showIncome ? work.data : undefined, loadFrom, loadTo);
   const { country, currency } = useMoney();
@@ -239,11 +251,6 @@ export default function WorkScreen() {
         </View>
       </Card>
 
-      {jobCount > 0 ? <RegularShiftsCard jobs={jobById} /> : null}
-      <TimeOffCard asksPaid={!!jobs.data?.some((j) => j.kind === 'employer')} />
-
-      {jobsCard}
-
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <CardTitle>{showTax ? 'Estimated income' : 'Estimated income before tax'}</CardTitle>
@@ -284,6 +291,26 @@ export default function WorkScreen() {
           />
         )}
       </Card>
+
+      <Card style={{ gap: 0 }}>
+        <CardTitle>Shifts and time off</CardTitle>
+        {jobCount > 0 ? (
+          <LinkRow
+            icon={{ ios: 'repeat', android: 'repeat', web: 'repeat' }}
+            title="Regular shifts"
+            detail={regular.data === undefined ? notLoaded(regular) : running.length ? running.map((shift) => `${jobById.get(shift.jobId)?.name ?? 'Archived job'}, ${describeRegularShift(shift)}`).join('; ') : 'Set up weekly shifts or a rotating roster'}
+            onPress={() => router.push(regular.data?.length === 0 ? '/regular-shift/new' : '/regular-shift')}
+          />
+        ) : null}
+        <LinkRow
+          icon={{ ios: 'beach.umbrella', android: 'beach_access', web: 'beach_access' }}
+          title="Days off and holidays"
+          detail={timeOff.data === undefined ? notLoaded(timeOff) : timeOff.data.length ? describeTimeOffDates(timeOff.data[0], today) + (timeOff.data.length > 1 ? ` and ${timeOff.data.length - 1} more` : '') : 'Plan a day off or a holiday'}
+          onPress={() => router.push(timeOff.data?.length === 0 ? '/time-off/new' : '/time-off')}
+        />
+      </Card>
+
+      {jobsCard}
     </Screen>
   );
 }
@@ -297,18 +324,25 @@ function soFarText({ soFar, planned }: Split, format: (n: number) => string): st
   return planned > 0 ? `${format(soFar)} so far, ${format(planned)} more planned` : format(soFar);
 }
 
-/** What's done in large figures, and what's still planned in small grey text under it. */
+/** For a row whose list hasn't loaded, so it never reads as if there were none. */
+function notLoaded({ error, fetchStatus }: Loading): string {
+  if (error) return 'Couldn’t be loaded';
+  return fetchStatus === 'paused' ? 'This shows when you’re back online' : ' ';
+}
+
+/** What's done in large figures and what's still planned in small text under it. Until something is done, the plan leads. */
 function Stat({ label, amount, format, small }: { label: string; amount: Split; format: (n: number) => string; small?: boolean }) {
   const theme = useTheme();
+  const onlyPlanned = amount.soFar === 0 && amount.planned > 0;
   return (
     <View>
       <AppText variant={small ? 'subtitle' : 'display'} colour={small ? undefined : theme.colours.primary}>
-        {format(amount.soFar)}
+        {format(onlyPlanned ? amount.planned : amount.soFar)}
       </AppText>
       <AppText variant="caption" muted>
-        {label}
+        {onlyPlanned ? `${label}, planned` : label}
       </AppText>
-      {amount.planned > 0 ? (
+      {!onlyPlanned && amount.planned > 0 ? (
         <AppText variant="caption" muted>
           {`${format(amount.planned)} more planned`}
         </AppText>

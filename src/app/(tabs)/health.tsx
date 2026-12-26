@@ -5,7 +5,7 @@ import { PhoneHealthCard } from '@/components/health/PhoneHealthCard';
 import { SleepCard } from '@/components/health/SleepCard';
 import { TodayCard } from '@/components/health/TodayCard';
 import { GapsCard, WeekCard } from '@/components/health/WorkoutsCards';
-import { AppText, ErrorText, Screen } from '@/components/ui';
+import { ErrorText, LoadingRows, Screen } from '@/components/ui';
 import { useHealthSettings } from '@/data/health';
 import { errorText, useMyHousehold } from '@/data/hooks';
 import { startOfDay } from '@/domain/recurrence';
@@ -40,7 +40,7 @@ export default function HealthScreen() {
       ) : settings.error ? (
         <ErrorText variant="body">{errorText(settings.error)}</ErrorText>
       ) : (
-        <AppText muted>Loading…</AppText>
+        <LoadingRows rows={5} />
       )}
     </Screen>
   );

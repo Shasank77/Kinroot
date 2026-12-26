@@ -1,8 +1,11 @@
+import { SampleDayCard } from '@/components/help/SampleDayCard';
+import { FreeOfferCard } from '@/components/plans/FreeOfferCard';
 import { router } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from '@/components/ui/SymbolView';
 import { Image, View } from 'react-native';
 
 import { AppText, Button, Card, CardTitle, Screen } from '@/components/ui';
+import { FREE_ACCESS_UNTIL, freeAccessActive } from '@/domain/plans';
 import { useAuth } from '@/lib/auth';
 import { useInIphoneBrowser } from '@/lib/homeScreen';
 import { useSentCode } from '@/lib/sentCode';
@@ -35,7 +38,6 @@ export default function WelcomeScreen() {
   return (
     <Screen
       title="Kinroot"
-      subtitle="Your household’s day in one place"
       sampleNote={false}
       maxWidth={480}
       header={
@@ -51,6 +53,9 @@ export default function WelcomeScreen() {
           resizeMode="contain"
         />
       }>
+      <AppText variant="display" accessibilityRole="header" aria-level={2}>
+        Your shifts, your pay and the kids’ day, in one plan.
+      </AppText>
       {sent ? (
         <Card style={{ gap: theme.spacing.md }}>
           <CardTitle>Got your code?</CardTitle>
@@ -67,6 +72,7 @@ export default function WelcomeScreen() {
           <AppText muted>Then open Kinroot from its icon and sign in there. The icon keeps its own sign-in.</AppText>
         </Card>
       ) : null}
+      <SampleDayCard />
       <View style={{ gap: theme.spacing.md }}>
         <Button label="Create an account" onPress={() => router.push('/sign-up')} />
         <Button label="Sign in" variant="secondary" onPress={() => router.push('/sign-in')} />
@@ -83,6 +89,7 @@ export default function WelcomeScreen() {
           </View>
         ))}
       </View>
+      {freeAccessActive() ? <FreeOfferCard until={FREE_ACCESS_UNTIL} /> : null}
       <Button label="Help" variant="secondary" onPress={() => router.push('/help')} />
       {sampleMode ? (
         <Card style={{ gap: theme.spacing.md }}>

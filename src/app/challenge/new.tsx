@@ -1,6 +1,6 @@
 import { NeedsAccess } from '@/components/NoAccess';
 import { ChallengeForm } from '@/components/challenges/ChallengeForm';
-import { AppText, Screen } from '@/components/ui';
+import { LoadingRows, Screen } from '@/components/ui';
 import { useSaveChallenge } from '@/data/challenges';
 import { errorText, useMembers } from '@/data/hooks';
 import { challengers, newChallengeDraft } from '@/domain/challenges';
@@ -28,7 +28,7 @@ function NewChallengeForm() {
           onSubmit={(input) => save.mutate({ input }, { onSuccess: () => finishForm('Challenge started') })}
         />
       ) : (
-        <AppText muted>Loading…</AppText>
+        <LoadingRows rows={5} />
       )}
     </Screen>
   );

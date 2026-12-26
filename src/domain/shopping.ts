@@ -18,6 +18,26 @@ export interface ShoppingList {
   store: string | null;
 }
 
+/** Something the household has ticked off before. */
+export interface UsualItem {
+  name: string;
+  /** How many times it was bought. */
+  times: number;
+  lastAt: string;
+}
+
+/** How many to offer, so they fit in a couple of rows. */
+const MAX_USUALS = 8;
+
+/** What to offer adding again: bought at least twice, not on the list, most often first. */
+export function usualsToOffer(usuals: UsualItem[], items: ShoppingItem[]): UsualItem[] {
+  const listed = new Set(items.map((i) => i.name.trim().toLowerCase()));
+  return usuals
+    .filter((u) => u.times >= 2 && !listed.has(u.name.trim().toLowerCase()))
+    .sort((a, b) => b.times - a.times || b.lastAt.localeCompare(a.lastAt) || a.name.localeCompare(b.name))
+    .slice(0, MAX_USUALS);
+}
+
 export const AISLES = [
   'Fruit and veg',
   'Bakery',

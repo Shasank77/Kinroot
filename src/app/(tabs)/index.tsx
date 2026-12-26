@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { can, canTickStep, isPrimaryHolder, visibleTabs } from '@/domain/access';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '@/components/ui/SymbolView';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View, type ViewStyle } from 'react-native';
 
 import { BriefCard } from '@/components/brief/BriefCard';
 import { AddButton } from '@/components/AddButton';
@@ -10,21 +10,27 @@ import { RoutineSteps } from '@/components/family/RoutineSteps';
 import { TasksCard } from '@/components/family/TasksCard';
 import { GetStartedCard } from '@/components/help/GetStartedCard';
 import { NoticesCard } from '@/components/notices/NoticesCard';
+import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { TimelineList, type TimelineTicks } from '@/components/calendar/TimelineList';
-import { AppText, Card, CardTitle, ChoiceChips, Disclosure, ErrorText, MemberChips, Screen } from '@/components/ui';
+import { AppText, Card, CardTitle, ChoiceChips, Disclosure, ErrorText, LoadingRows, MemberChips, Screen } from '@/components/ui';
 import { useBrief } from '@/data/brief';
-import { errorText, useMembers, useMyHousehold, useMyPlan, usePeople, useRoutineChecks, useRoutines, useTasks, useTimeline, useToggleCheck, useToggleTask } from '@/data/hooks';
+import { errorText, useMembers, useMyHousehold, useMyPlan, usePeople, useRoutineChecks, useRoutines, useTasks, useTimeline, useTimelineAhead, useToggleCheck, useToggleTask } from '@/data/hooks';
 import { toDateText } from '@/domain/eventInput';
 import { withFamilyPlans } from '@/domain/familyPlans';
+import { addMonths, formatMonth, monthGrid } from '@/domain/month';
 import { addDays } from '@/domain/recurrence';
 import { canTickTask } from '@/domain/tasks';
 import { PLANS } from '@/domain/plans';
 import { filterByMember, formatDayLabel, formatLongDate, formatDayRange, groupByDay, type TimelineDay } from '@/domain/timeline';
 import { useBriefRead } from '@/lib/briefRead';
 import { useToday } from '@/lib/useNow';
+import { useSwipe } from '@/lib/useSwipe';
 import { useTheme } from '@/theme';
 
-type View_ = 'day' | 'week';
+type View_ = 'day' | 'week' | 'month';
+
+/** Leaves sideways swipes to the page, while up and down still scrolls. */
+const SWIPES = Platform.OS === 'web' ? ({ touchAction: 'pan-y' } as unknown as ViewStyle) : undefined;
 
 export default function TodayScreen() {
   const theme = useTheme();
@@ -43,11 +49,22 @@ export default function TodayScreen() {
   const memberQuery = useMembers();
   const members = useMemo(() => memberQuery.data ?? [], [memberQuery.data]);
 
-  const days = view === 'day' ? 1 : 7;
-  const from = view === 'day' ? anchor : addDays(anchor, -((anchor.getDay() + 6) % 7)); // weeks start on Monday
+  const grid = monthGrid(anchor);
+  const days = view === 'day' ? 1 : view === 'week' ? 7 : grid.days;
+  // Weeks start on Monday.
+  const from = view === 'day' ? anchor : view === 'week' ? addDays(anchor, -((anchor.getDay() + 6) % 7)) : grid.from;
   const to = addDays(from, days);
-  const { brief, error: briefError } = useBrief(view, from);
+  const { brief, error: briefError } = useBrief(view === 'week' ? 'week' : 'day', view === 'month' ? today : from);
   const timeline = useTimeline(from, to);
+  useTimelineAhead(from, days, view !== 'month' && !!timeline.items);
+  const move = (to: 'earlier' | 'later') => {
+    const steps = to === 'later' ? 1 : -1;
+    if (view !== 'month') return goTo(addDays(anchor, steps * days));
+    const month = addMonths(anchor, steps);
+    // Back in this month, Day and Week show today again.
+    goTo(month.getTime() === addMonths(today, 0).getTime() ? today : month);
+  };
+  const swipe = useSwipe(move);
   const people = usePeople();
   const peopleById = useMemo(() => new Map((people ?? []).map((p) => [p.id, p])), [people]);
   const tasks = useTasks();
@@ -98,7 +115,7 @@ export default function TodayScreen() {
   });
 
   const isToday = view === 'day' && anchor.getTime() === today.getTime();
-  const title = view === 'day' ? formatDayLabel(anchor) : formatDayRange(from, addDays(to, -1));
+  const title = view === 'day' ? formatDayLabel(anchor) : view === 'month' ? formatMonth(anchor) : formatDayRange(from, addDays(to, -1));
   const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
 
   const dayCard = (day: TimelineDay) => (
@@ -127,13 +144,13 @@ export default function TodayScreen() {
   );
 
   return (
-    <Screen title="Today" subtitle={formatLongDate(today)} floating={<AddButton date={toDateText(view === 'day' ? anchor : from < today && today < to ? today : from)} />}>
+    <Screen title="Today" subtitle={formatLongDate(today)} action={<SearchButton />} floating={<AddButton date={toDateText(view === 'day' ? anchor : from < today && today < to ? today : view === 'month' ? addMonths(anchor, 0) : from)} />}>
       <NoticesCard />
       <GetStartedCard />
       {familyHidden ? <TasksCard /> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.xs }}>
+      <View {...swipe} style={{ ...SWIPES, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.xs }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <NavButton to="earlier" onPress={() => goTo(addDays(anchor, -days))} />
+          <NavButton to="earlier" onPress={() => move('earlier')} />
           <Pressable
             accessibilityRole="button"
             accessibilityHint="Go to today"
@@ -141,21 +158,22 @@ export default function TodayScreen() {
             style={{ minHeight: 44, justifyContent: 'center' }}>
             <AppText variant="subtitle">{title}</AppText>
           </Pressable>
-          <NavButton to="later" onPress={() => goTo(addDays(anchor, days))} />
+          <NavButton to="later" onPress={() => move('later')} />
         </View>
         <ChoiceChips<View_>
-          label="Show a day or a week"
+          label="Show a day, a week or a month"
           hideLabel
           value={view}
           onChange={setView}
           options={[
             { value: 'day', label: 'Day' },
             { value: 'week', label: 'Week' },
+            { value: 'month', label: 'Month' },
           ]}
         />
       </View>
 
-      {brief || !briefError ? (
+      {view !== 'month' && (brief || !briefError) ? (
         <BriefCard
           title={isToday ? 'MORNING BRIEF' : view === 'day' ? 'DAY BRIEF' : 'WEEK BRIEF'}
           view={view}
@@ -179,9 +197,28 @@ export default function TodayScreen() {
       {timeline.error ? (
         <ErrorText variant="body">{errorText(timeline.error)}</ErrorText>
       ) : timeline.isLoading || tasks.isLoading || routines.isLoading ? (
-        <AppText muted>Loading…</AppText>
+        <Card>
+          <LoadingRows rows={5} />
+        </Card>
+      ) : view === 'month' ? (
+        <View {...swipe} style={SWIPES}>
+          <Card>
+            <MonthGrid
+              days={grouped.map((day) => ({ ...day, items: day.items.filter((i) => i.kind !== 'routine') }))}
+              month={anchor}
+              today={today}
+              onOpenDay={(day) => {
+                goTo(day);
+                setView('day');
+              }}
+            />
+            <AppText variant="caption" muted>
+              {items.some((i) => i.kind === 'routine') ? 'Tap a day to see its plans. Routines show there too.' : 'Tap a day to see its plans.'}
+            </AppText>
+          </Card>
+        </View>
       ) : (
-        <>
+        <View {...swipe} style={{ ...SWIPES, gap: theme.spacing.lg }}>
           {past.length > 0 ? (
             <Disclosure
               label={past.length === 1 ? '1 earlier day' : `${past.length} earlier days`}
@@ -190,9 +227,22 @@ export default function TodayScreen() {
             </Disclosure>
           ) : null}
           {coming.map(dayCard)}
-        </>
+        </View>
       )}
     </Screen>
+  );
+}
+
+function SearchButton() {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Search"
+      onPress={() => router.push('/search')}
+      style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} tintColor={theme.colours.primary} size={24} />
+    </Pressable>
   );
 }
 

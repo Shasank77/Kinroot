@@ -2,7 +2,7 @@ import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html
 import type { ReactNode } from 'react';
 
 const DESCRIPTION =
-  "Kinroot keeps a household’s day in one place: work and shifts, kids’ routines, family events, shopping and a morning brief.";
+  "Your shifts, your pay and the kids’ day, in one plan. Kinroot also keeps family events, tasks, shopping and a morning brief.";
 
 // Web only: the root HTML for every page during static rendering.
 //
@@ -34,6 +34,7 @@ export default function Root({ children }: { children: ReactNode }) {
         <meta property="og:title" content="Kinroot" />
         <meta property="og:description" content={DESCRIPTION} />
         <meta name="twitter:card" content="summary" />
+        <script dangerouslySetInnerHTML={{ __html: chosenTheme }} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: styles }} />
         {headNodes}
@@ -46,12 +47,21 @@ export default function Root({ children }: { children: ReactNode }) {
   );
 }
 
+// Before anything is drawn, so someone who chose dark never sees a white flash. See src/lib/appearance.ts.
+const chosenTheme = `
+try {
+  var theme = localStorage.getItem('kinroot-appearance');
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+} catch (e) {}`;
+
 // Safari on iPhone zooms the page in when a text box has text under 16px, and stays zoomed.
 const styles = `
-body { background-color: #F8FAFC; }
+body { background-color: #F8FAFC; overscroll-behavior-y: none; }
 @media (prefers-color-scheme: dark) {
   body { background-color: #0B1220; }
 }
+html[data-theme="light"] body { background-color: #F8FAFC; }
+html[data-theme="dark"] body { background-color: #0B1220; }
 @supports (-webkit-touch-callout: none) {
   input, textarea, select { font-size: 16px !important; }
 }`;

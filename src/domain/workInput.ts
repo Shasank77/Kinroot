@@ -1,5 +1,5 @@
 /** What people type into the job and work entry forms. */
-import { parseDate, toDateText } from './eventInput';
+import { parseDate, toDateText, weekLater } from './eventInput';
 import { currencySymbol } from './moneySettings';
 import type { RateRule } from './pay';
 import {
@@ -117,6 +117,24 @@ export function newWorkDraft(day: Date, job: Job | undefined): WorkDraft {
     done: false,
     notes: '',
   };
+}
+
+type ShiftTimes = Pick<WorkDraft, 'startTime' | 'endTime' | 'breakMinutes'>;
+
+/** The times and break of the last work at a job, as a start for the next one. Null when there is none. */
+export function lastTimes(entries: WorkEntry[], jobId: string, now: Date): ShiftTimes | null {
+  const here = entries.filter((e) => e.jobId === jobId && !e.off);
+  const past = here.filter((e) => new Date(e.startsAt) <= now).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+  // Someone who has only planned shifts so far gets the first of those.
+  const last = past[0] ?? here.sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+  if (!last) return null;
+  const { startTime, endTime, breakMinutes } = workToDraft(last);
+  return { startTime, endTime, breakMinutes };
+}
+
+/** A copy of a shift a week later, or today when that has gone by. */
+export function copyWork(entry: WorkEntry, today: Date): WorkDraft {
+  return { ...workToDraft(entry), date: weekLater(new Date(entry.startsAt), today), done: false };
 }
 
 export function validateWorkDraft(draft: WorkDraft): WorkDraftErrors {

@@ -1,11 +1,12 @@
-import { SymbolView } from 'expo-symbols';
-import { useState, type ReactNode } from 'react';
+import { SymbolView } from '@/components/ui/SymbolView';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, AvatarStack, CheckBox, Chevron } from '@/components/ui';
+import { AppText, AvatarStack, CheckBox, Chevron, Reveal } from '@/components/ui';
 import type { PersonName } from '@/data/types';
 import { joinNames } from '@/domain/tasks';
-import { formatDayLabel, timeOnDay, type TimelineItem } from '@/domain/timeline';
+import { formatClock, formatDayLabel, isOver, nowLineAt, timeOnDay, type TimelineItem } from '@/domain/timeline';
+import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
 /** Ticking things off from the list. */
@@ -38,6 +39,9 @@ interface TimelineListProps {
 export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenActivity, onOpenWorkout, onOpenTask, onOpenRoutine, onOpenTimeOff, emptyText = 'Nothing planned.', onAddEvent }: TimelineListProps) {
   const theme = useTheme();
   const [openRoutine, setOpenRoutine] = useState<string | null>(null);
+  const now = useNow();
+  // Only today has a line for the time.
+  const lineAt = nowLineAt(items, day, now);
   const memberName = (id: string) => people.get(id)?.name;
   if (items.length === 0) {
     return (
@@ -60,7 +64,8 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
   }
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      {items.map((item) => {
+      {items.map((item, index) => {
+        const over = isOver(item, now);
         const names = item.memberIds.map(memberName).filter(Boolean) as string[];
         // A routine's first person is whose it is; the rest help with its steps.
         const helpers = item.memberIds.slice(1).map(memberName).filter(Boolean) as string[];
@@ -88,13 +93,13 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
           .join(' · ');
         const content = (
           <View style={{ flexDirection: 'row', gap: theme.spacing.md, alignItems: 'center', minHeight: 44 }}>
-            <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: item.colour }} />
+            <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: item.colour, opacity: over ? 0.4 : 1 }} />
             <AppText variant="caption" muted style={{ width: 64 }}>
               {/* Keeps "9:00 am" together when "Until 9:00 am" takes two lines. */}
               {time.replace(/ (?=[ap]m$)/, '\u00a0')}
             </AppText>
             <View style={{ flex: 1 }}>
-              <AppText muted={item.done} style={item.done ? { textDecorationLine: 'line-through' } : undefined}>
+              <AppText muted={item.done || over} style={item.done ? { textDecorationLine: 'line-through' } : undefined}>
                 {item.title}
               </AppText>
               {detail || circles.length ? (
@@ -131,7 +136,6 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
         const label = `${item.title}, ${time}${circles.length ? `, ${joinNames(circles.map((p) => p.name))}` : ''}${routine ? `, ${routine.done} of ${item.steps} done` : ''}${isPrivate ? ', only you see this' : ''}`;
         const row = open ? (
           <Pressable
-            key={item.key}
             accessibilityRole="button"
             accessibilityLabel={label}
             aria-expanded={routine ? stepsOpen : undefined}
@@ -140,13 +144,20 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
             {content}
           </Pressable>
         ) : (
-          <View key={item.key} style={canTick ? { flex: 1 } : undefined}>
+          <View style={canTick ? { flex: 1 } : undefined}>
             {content}
           </View>
         );
+        const withLine = (shown: ReactNode) => (
+          <Fragment key={item.key}>
+            {lineAt === index ? <NowLine now={now} /> : null}
+            {shown}
+            {lineAt === items.length && index === items.length - 1 ? <NowLine now={now} /> : null}
+          </Fragment>
+        );
         if (canTick) {
-          return (
-            <View key={item.key} style={{ flexDirection: 'row', alignItems: 'center' }}>
+          return withLine(
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               {row}
               <Pressable
                 accessibilityRole="checkbox"
@@ -156,15 +167,15 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
                 style={{ width: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
                 <CheckBox on={!!item.done} />
               </Pressable>
-            </View>
+            </View>,
           );
         }
-        if (!routine) return row;
-        return (
-          <View key={item.key}>
+        if (!routine) return withLine(row);
+        return withLine(
+          <View>
             {row}
             {stepsOpen ? (
-              <View style={{ paddingLeft: theme.spacing.lg, paddingTop: theme.spacing.xs }}>
+              <Reveal style={{ paddingLeft: theme.spacing.lg, paddingTop: theme.spacing.xs }}>
                 {routine.steps}
                 {onOpenRoutine ? (
                   <Pressable
@@ -174,11 +185,24 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
                     <AppText colour={theme.colours.primary}>Edit routine</AppText>
                   </Pressable>
                 ) : null}
-              </View>
+              </Reveal>
             ) : null}
-          </View>
+          </View>,
         );
       })}
+    </View>
+  );
+}
+
+/** Where the day is up to. */
+function NowLine({ now }: { now: Date }) {
+  const theme = useTheme();
+  return (
+    <View accessible accessibilityLabel={`Now, ${formatClock(now)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+      <AppText variant="caption" colour={theme.colours.primary}>
+        Now
+      </AppText>
+      <View style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: theme.colours.primary }} />
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '@/components/ui/SymbolView';
 import { Pressable } from 'react-native';
 
 import { useTheme } from '@/theme';

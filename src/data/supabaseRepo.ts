@@ -14,6 +14,7 @@ import type { ShoppingItem } from '@/domain/shopping';
 import { DONE_TASK_DAYS, type FamilyTask, type Notice } from '@/domain/tasks';
 import type { CalendarEvent, EventType } from '@/domain/timeline';
 import type { RegularShift, RegularShiftInput } from '@/domain/regularShifts';
+import { shiftsIn, type Roster, type RosterShift } from '@/domain/rosters';
 import type { FamilyTimeOff, TimeOff, TimeOffInput } from '@/domain/timeOff';
 import type { Job, JobInput, WorkEntry, WorkEntryInput } from '@/domain/work';
 
@@ -190,11 +191,13 @@ interface WorkRow {
   status: WorkEntry['status'];
   notes: string | null;
   regular_shift_id: string | null;
+  regular_on: string | null;
+  edited: boolean;
   off: WorkEntry['off'];
   time_off_id: string | null;
 }
 
-const WORK_COLUMNS = 'id, job_id, member_id, kind, starts_at, ends_at, break_minutes, fixed_amount, status, notes, regular_shift_id, off, time_off_id';
+const WORK_COLUMNS = 'id, job_id, member_id, kind, starts_at, ends_at, break_minutes, fixed_amount, status, notes, regular_shift_id, regular_on, edited, off, time_off_id';
 
 export function toWorkEntry(row: WorkRow): WorkEntry {
   return {
@@ -209,6 +212,8 @@ export function toWorkEntry(row: WorkRow): WorkEntry {
     status: row.status,
     notes: row.notes,
     regularShiftId: row.regular_shift_id,
+    regularOn: row.regular_on,
+    edited: row.edited,
     off: row.off,
     timeOffId: row.time_off_id,
   };
@@ -227,10 +232,16 @@ interface RegularShiftRow {
   end_time: string;
   break_minutes: number;
   public_holidays: RegularShift['publicHolidays'];
+  skipped: string[];
+  roster: string | null;
+  afternoon_start: string | null;
+  afternoon_end: string | null;
+  night_start: string | null;
+  night_end: string | null;
 }
 
 const REGULAR_SHIFT_COLUMNS =
-  'id, job_id, member_id, kind, days_of_week, every_weeks, starts_on, ends_on, start_time, end_time, break_minutes, public_holidays';
+  'id, job_id, member_id, kind, days_of_week, every_weeks, starts_on, ends_on, start_time, end_time, break_minutes, public_holidays, skipped, roster, afternoon_start, afternoon_end, night_start, night_end';
 
 export function toRegularShift(row: RegularShiftRow): RegularShift {
   return {
@@ -246,7 +257,19 @@ export function toRegularShift(row: RegularShiftRow): RegularShift {
     endTime: row.end_time.slice(0, 5),
     breakMinutes: row.break_minutes,
     publicHolidays: row.public_holidays,
+    skipped: row.skipped,
+    roster: row.roster === null ? null : { cycle: row.roster, times: rosterTimes(row, row.roster) },
   };
+}
+
+/** Day shifts use the row's own start and end. */
+function rosterTimes(row: RegularShiftRow, cycle: string): Roster['times'] {
+  const columns: Record<RosterShift, [string | null, string | null]> = {
+    D: [row.start_time, row.end_time],
+    A: [row.afternoon_start, row.afternoon_end],
+    N: [row.night_start, row.night_end],
+  };
+  return Object.fromEntries(shiftsIn(cycle).map((kind) => [kind, { start: columns[kind][0]!.slice(0, 5), end: columns[kind][1]!.slice(0, 5) }]));
 }
 
 function regularShiftRow(input: RegularShiftInput) {
@@ -261,6 +284,11 @@ function regularShiftRow(input: RegularShiftInput) {
     end_time: input.endTime,
     break_minutes: input.breakMinutes,
     public_holidays: input.publicHolidays,
+    roster: input.roster?.cycle ?? null,
+    afternoon_start: input.roster?.times.A?.start ?? null,
+    afternoon_end: input.roster?.times.A?.end ?? null,
+    night_start: input.roster?.times.N?.start ?? null,
+    night_end: input.roster?.times.N?.end ?? null,
   };
 }
 
@@ -1109,7 +1137,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
     async listNotices(memberId) {
       const { data, error } = await client
         .from('notifications')
-        .select('id, title, body')
+        .select('id, title, body, taskId:data->>taskId')
         .eq('member_id', memberId)
         .is('read_at', null)
         .order('created_at', { ascending: false })
@@ -1315,6 +1343,19 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
     async deleteShoppingItem(id) {
       const { error } = await client.from('shopping_items').delete().eq('id', id);
       if (error) throw friendly(error);
+    },
+
+    async listUsualItems(householdId) {
+      const { data, error } = await client
+        .from('usual_items')
+        .select('name, times, last_at')
+        .eq('household_id', householdId)
+        .gte('times', 2)
+        .order('times', { ascending: false })
+        .order('last_at', { ascending: false })
+        .limit(40);
+      if (error) throw friendly(error);
+      return (data as { name: string; times: number; last_at: string }[]).map((u) => ({ name: u.name, times: u.times, lastAt: u.last_at }));
     },
 
     async clearCheckedItems(listId) {

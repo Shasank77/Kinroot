@@ -1,25 +1,27 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, CardTitle, ErrorText } from '@/components/ui';
-import { errorText, useRegularShifts } from '@/data/hooks';
+import { LoadState } from '@/components/LoadState';
+import { AppText, Button, Card, CardTitle } from '@/components/ui';
+import { useRegularShifts } from '@/data/hooks';
 import { parseDate } from '@/domain/eventInput';
 import { describeRegularShift, regularShiftNotes } from '@/domain/regularShifts';
 import type { Job } from '@/domain/work';
 import { useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
-/** Shifts that repeat every week, so nobody has to add them each time. */
+/** Shifts that repeat every week or in a roster, so nobody has to add them each time. */
 export function RegularShiftsCard({ jobs }: { jobs: Map<string, Job> }) {
   const theme = useTheme();
   const today = useToday();
-  const { data, error } = useRegularShifts();
+  const query = useRegularShifts();
+  const { data } = query;
   const running = (data ?? []).filter((s) => !s.endsOn || (parseDate(s.endsOn) ?? today) >= today);
   return (
     <Card>
       <CardTitle>Regular shifts</CardTitle>
-      {error ? <ErrorText variant="body">{errorText(error)}</ErrorText> : null}
-      {data && running.length === 0 ? <AppText muted>Same shifts every week? Set them once and Kinroot adds them for you.</AppText> : null}
+      <LoadState of={[query]} />
+      {data && running.length === 0 ? <AppText muted>Same shifts every week, or a rotating roster? Set them once and Kinroot adds them for you.</AppText> : null}
       {running.map((shift) => {
         const job = jobs.get(shift.jobId);
         const notes = regularShiftNotes(shift, today);
