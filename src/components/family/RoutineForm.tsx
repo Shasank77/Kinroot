@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Button, Card, CardTitle, DayChips, ErrorText, MemberChips, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, DayChips, ErrorText, MemberChips, StickyFooter, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import type { FormSource } from '@/domain/editing';
 import { validateRoutine, type RoutineDraft, type RoutineDraftItem } from '@/domain/family';
@@ -73,17 +73,19 @@ export function RoutineForm({ initial, version, members, submitLabel, busy, serv
         variant="secondary"
         onPress={() => setDraft((d) => ({ ...d, items: [...d.items, { atTime: '', title: '', helperMemberId: null }] }))}
       />
-      {error || serverError ? <ErrorText>{error ?? serverError}</ErrorText> : null}
-      <Button
-        label={submitLabel}
-        loading={busy}
-        onPress={() => {
-          const problem = !draft.memberId ? 'Pick whose routine this is.' : validateRoutine(draft.name, draft.days, draft.items);
-          setError(problem);
-          if (!problem) onSubmit(draft, source);
-          else revealError();
-        }}
-      />
+      <StickyFooter>
+        {error || serverError ? <ErrorText>{error ?? serverError}</ErrorText> : null}
+        <Button
+          label={submitLabel}
+          loading={busy}
+          onPress={() => {
+            const problem = !draft.memberId ? 'Pick whose routine this is.' : validateRoutine(draft.name, draft.days, draft.items);
+            setError(problem);
+            if (!problem) onSubmit(draft, source);
+            else revealError();
+          }}
+        />
+      </StickyFooter>
     </Card>
   );
 }

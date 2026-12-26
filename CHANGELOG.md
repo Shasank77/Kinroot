@@ -78,6 +78,11 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- Today starts with your week, with dots for plans, and Month shows a day's plans under the calendar. The brief says the day in a sentence and keeps to three lines until you open it. Whose plans is remembered, and the plus button starts a task for that person (27 Dec 2026).
+- Work shows one income figure at a time, for the week or the tax year, with the rest under How this is worked out. Extra rates and the pay period fold away in a job, and roster patterns are drawn as coloured squares (27 Dec 2026).
+- Family folds each routine to one row and shows days off together on a calendar. Long forms keep their Save button in view, and brief and reminder settings save by themselves (27 Dec 2026).
+- While everything is free, Plans keeps the prices behind one tap (27 Dec 2026).
+- On computers the menu is down the side of every page, and Today, Work, Family, Health and Me have two columns (27 Dec 2026).
 - Households share for free on every plan: up to 4 adults, and 2 kids or teens on Free. The Family plan has no limit on adults and gives Pro to up to 6 people. When the free launch offer ends, a bigger household keeps everyone (26 Dec 2026).
 - The web app opens faster and works without a connection for looking: its fonts and icons are much smaller, it is saved on your device, and it says so when there is a new version. The days and weeks either side load ahead (26 Dec 2026).
 - Work leads with the shift you are on and the time left, shows planned hours in large figures until some are worked, and has income higher up. Regular shifts and days off are now rows that open their own page (26 Dec 2026).
@@ -119,6 +124,10 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Undo after deleting an event, activity, task, shift or workout. Kinroot still asks first when it goes for more than one day or can't be brought back (27 Dec 2026).
+- A place for events, which opens in maps, as it does for activities (27 Dec 2026).
+- An emoji for each person, several shopping items at once with commas, and who added each item (27 Dec 2026).
+- Search in Help, a short What's new after an update, a way to bring back Get started, an example before turning on My Health, and simple drawings on the welcome page and empty lists (27 Dec 2026).
 - Rotating rosters, such as 4 on 4 off or 2 days, 2 nights, 4 off, or a pattern of your own. Before saving you see the next month, its hours and pay, and the days you and your household are off together. Family shows those days too (26 Dec 2026).
 - The first page shows a sample day with a shift, its pay and the school run. It, Plans and Me say when the free offer ends, and what stays free after it (26 Dec 2026).
 - Search, from the magnifying glass on Today: events, birthdays, activities, tasks, routines and shopping by name, person or note (26 Dec 2026).

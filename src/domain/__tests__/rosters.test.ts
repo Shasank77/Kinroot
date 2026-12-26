@@ -101,6 +101,15 @@ describe('the preview of a roster', () => {
     expect(shiftsAfterSaving({ ...base, own: [logged], days: 2 }).map((w) => w.id)).toEqual(['mine', 'new:2026-12-29']);
   });
 
+  it('keeps last night’s shift, so the morning it ends isn’t a day off', () => {
+    // Seen on Fri 1 Jan at 9 am, after the night of 31 December.
+    const [from, morning] = [d(2027, 1, 1), new Date(2027, 0, 1, 9)];
+    const own = [saved(d(2026, 12, 30)), saved(d(2026, 12, 31))];
+    const list = shiftsAfterSaving({ ...base, shiftId: 'r', own, from, now: morning });
+    expect(starts(list).slice(0, 2)).toEqual(['2026-12-31', '2027-01-05']);
+    expect(dayRanges(sharedDaysOff(list, from, 4).days)).toEqual(['Sat 2 Jan to Mon 4 Jan']);
+  });
+
   it('names a shift that isn’t on the pattern by its start', () => {
     expect([6, 14, 22, 1].map((h) => shiftKindAt(new Date(2026, 11, 28, h)))).toEqual(['D', 'A', 'N', 'N']);
   });

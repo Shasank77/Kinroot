@@ -65,13 +65,13 @@ export type BriefHeading = (typeof HEADINGS)[keyof typeof HEADINGS];
 const SHORT_ORDER: BriefHeading[] = [HEADINGS.tasks, HEADINGS.helping, HEADINGS.birthdays, HEADINGS.birthdaysToday, HEADINGS.birthdaysSoon];
 
 /**
- * The brief cut down to a few lines: tasks, then who to help, then
+ * The brief cut down to three lines: tasks, then who to help, then
  * birthdays. With none of those, it has some of whatever the day holds.
  * A week keeps some of every kind, so a run of shifts can't push out the
  * other plans.
  */
 export function shortenBrief(brief: Brief, view: 'day' | 'week' = 'day'): { sections: BriefSection[]; hidden: number } {
-  const maxLines = view === 'week' ? 8 : 4;
+  const maxLines = 3;
   const total = brief.sections.reduce((sum, s) => sum + s.lines.length, 0);
   if (total <= maxLines) return { sections: brief.sections, hidden: 0 };
   const urgent = SHORT_ORDER.flatMap((heading) => brief.sections.filter((s) => s.heading === heading));
@@ -204,13 +204,66 @@ function dayEntries(input: BriefInput): DayEntries {
 
 const dayLine = (e: Entry) => (e.time ? `${e.time}: ${e.text}` : e.text);
 
-function countParts(work: number, tasks: number, phone: number, plans: number): string[] {
-  const parts: string[] = [];
-  if (work) parts.push(plural(work, 'work entry', 'work entries'));
-  if (tasks) parts.push(plural(tasks, 'task'));
-  if (phone) parts.push(plural(phone, 'calendar event'));
-  if (plans) parts.push(plural(plans, 'plan'));
-  return parts;
+/** "4 pm" or "4:30 pm", short enough for a sentence. */
+const shortClock = (time: Date) => formatClock(time).replace(':00', '');
+
+/** "Swimming for Mia" for an activity, whose title in the list starts with whose it is. */
+function saidTitle(item: TimelineItem, names: Map<string, string>): string {
+  const who = item.kind === 'activity' ? names.get(item.memberIds[0]) : undefined;
+  return who && item.title.startsWith(`${who}: `) ? `${item.title.slice(who.length + 2)} for ${who}` : item.title;
+}
+
+/**
+ * The day in a sentence or two, such as "You finish work at 4 pm, then
+ * Football training at 4:30 pm. 2 tasks to do." The rest is in the sections.
+ */
+function daySentence(input: BriefInput, entries: DayEntries): string {
+  const full = input.tier !== 'free';
+  const onTheDay = input.readOnTheDay ?? true;
+  const dayEnd = new Date(input.day.getFullYear(), input.day.getMonth(), input.day.getDate() + 1);
+  const shifts = input.myWork.map((w) => ({ start: new Date(w.startsAt), end: new Date(w.endsAt) })).sort((a, b) => a.start.getTime() - b.start.getTime());
+  const mine = input.items.filter(
+    (i) =>
+      i.kind === 'phone' ||
+      (i.kind === 'workout' && full) ||
+      ((i.kind === 'event' || i.kind === 'activity' || i.kind === 'off') && (isMine(i, input.meId) || (full && i.helperId === input.meId))),
+  );
+  const timed = mine.filter((i) => !i.allDay && i.start >= input.day && i.start < dayEnd).sort((a, b) => a.start.getTime() - b.start.getTime());
+  const said = (item: TimelineItem) => `${saidTitle(item, input.names)} at ${shortClock(item.start)}`;
+
+  let first: string | null = null;
+  const named = new Set<TimelineItem>();
+  const name = (item: TimelineItem) => {
+    named.add(item);
+    return said(item);
+  };
+  if (shifts.length) {
+    const start = shifts[0].start;
+    const end = shifts.reduce((latest, s) => (s.end > latest ? s.end : latest), shifts[0].end);
+    const before = timed.find((i) => i.start < start);
+    const after = timed.find((i) => i.start >= end);
+    const what = shifts.length === 1 ? 'You work' : `You have ${shifts.length} shifts,`;
+    if (before && !after) first = `${name(before)}, then ${shifts.length === 1 ? 'work' : `${shifts.length} shifts`} from ${shortClock(start)} to ${shortClock(end)}`;
+    else if (after) first = `You finish work at ${shortClock(end)}, then ${name(after)}`;
+    else first = `${what} ${shortClock(start)} to ${shortClock(end)}`;
+  } else if (timed.length) {
+    first = timed.slice(0, 2).map(name).join(', then ');
+  }
+
+  const more: string[] = [];
+  const birthday = entries.birthdays[0];
+  const others = mine.length - named.size;
+  // What there is no room to name is counted, so nobody thinks the day is over after the first sentence.
+  if (others) more.push(first ? `${others} more ${others === 1 ? 'plan' : 'plans'}` : mine.length === 1 ? mine[0].title : plural(others, 'plan'));
+  if (entries.tasks.length) more.push(`${plural(entries.tasks.length, 'task')} to do`);
+  const steps = entries.helping.filter((e) => e.id.startsWith('step:')).length;
+  if (steps) more.push(`${plural(steps, 'routine step')} to help with`);
+  if (birthday) more.push(`${withoutAge(birthday.text)}${onTheDay ? ' today' : ''}`);
+  if (!first && !more.length) {
+    const soon = full && onTheDay ? input.upcoming.find((u) => u.daysAway > 0 && u.daysAway <= 7) : undefined;
+    return soon ? `A clear day for you. ${soon.title} ${countdown(soon.daysAway).toLowerCase()}.` : 'A clear day for you. Nothing planned yet.';
+  }
+  return [first, more.length ? joinNames(more) : null].filter((s) => s !== null).map((s) => `${capitalise(s)}.`).join(' ');
 }
 
 /** Income so far and the shopping list, which are only known for now. */
@@ -256,14 +309,7 @@ export function buildBrief(input: BriefInput): Brief {
   }
   sections.push(...extraSections(input));
 
-  const parts = countParts(work.length, tasks.length, phone.length, plans.length);
-  if (workouts.length) parts.push(plural(workouts.length, 'workout'));
-  if (helping.length) parts.push(`helping with ${helping.length}`);
-  if (birthdays.length) parts.push(`${withoutAge(birthdays[0].text)}${onTheDay ? ' today' : ''}`);
-  else if (soon[0]) parts.push(`${soon[0].title} ${countdown(soon[0].daysAway).toLowerCase()}`);
-
-  const headline = parts.length ? capitalise(parts.join(', ')) : 'A clear day for you. Nothing planned yet.';
-  return { headline, sections };
+  return { headline: daySentence(input, { work, tasks, phone, workouts, plans, helping, birthdays }), sections };
 }
 
 function withoutAge(title: string): string {
@@ -333,14 +379,21 @@ export function buildWeekBrief(days: { date: Date; input: BriefInput }[]): Brief
     ...days.flatMap((d) => extraSections(d.input)),
   ].filter((section) => section.lines.length > 0);
 
-  const parts = countParts(work.count, tasks.count, phone.count, plans.count);
-  if (workouts.count) parts.push(plural(workouts.count, 'workout'));
-  if (helping.lines.length) parts.push(`helping with ${helping.lines.length}`);
+  // "You work Mon to Fri, with 2 tasks and 3 plans."
+  const workDays = entries.flatMap((day, index) => (day.work.length ? [index] : []));
+  const parts: string[] = [];
+  const planCount = phone.count + workouts.count + plans.count;
+  if (tasks.count) parts.push(plural(tasks.count, 'task'));
+  if (planCount) parts.push(plural(planCount, 'plan'));
+  if (helping.lines.length) parts.push(plural(helping.lines.length, 'thing') + ' to help with');
   const firstBirthday = entries.flatMap((day) => day.birthdays)[0];
   if (birthdays.count > 1) parts.push(plural(birthdays.count, 'birthday'));
   else if (firstBirthday) parts.push(withoutAge(firstBirthday.text));
 
-  const headline = parts.length ? capitalise(parts.join(', ')) : 'A clear week for you. Nothing planned yet.';
+  const working = workDays.length ? `You work ${daysText(workDays, dates).replace(/^Every/, 'every')}` : null;
+  const rest = parts.length ? joinNames(parts) : null;
+  const headline =
+    working && rest ? `${working}, with ${rest}.` : working || rest ? `${capitalise(working ?? rest!)}.` : 'A clear week for you. Nothing planned yet.';
   return { headline, sections };
 }
 

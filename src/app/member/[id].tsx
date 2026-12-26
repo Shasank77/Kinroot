@@ -43,7 +43,7 @@ export default function EditMemberScreen() {
       <Stack.Screen options={{ title: member.name }} />
       {canEdit ? (
         <MemberForm
-          initial={{ name: member.name, kind: member.kind, colour: member.colour, birthday: member.birthday ?? '' }}
+          initial={{ name: member.name, kind: member.kind, colour: member.colour, emoji: member.emoji, birthday: member.birthday ?? '' }}
           kinds={member.kind === 'adult' ? ['adult'] : member.userId ? ['teen'] : ['kid', 'teen', 'pet', 'other']}
           submitLabel="Save"
           busy={update.isPending}
@@ -52,7 +52,7 @@ export default function EditMemberScreen() {
             update.mutate(
               {
                 id: member.id,
-                patch: { name: draft.name, kind: draft.kind, colour: draft.colour, birthday: draft.birthday || null },
+                patch: { name: draft.name, kind: draft.kind, colour: draft.colour, emoji: draft.emoji, birthday: draft.birthday || null },
               },
               { onSuccess: () => finishForm(`${draft.name} saved`) },
             )

@@ -4,6 +4,7 @@ import {
   copyWork,
   EMPTY_RATES,
   formatMoney,
+  ratesSummary,
   ratesToRules,
   rulesToRates,
   validateRates,
@@ -168,4 +169,11 @@ describe('starting from an earlier shift', () => {
     expect(copyWork(shift('a', 20, 8), now)).toMatchObject({ date: '2026-12-27', startTime: '08:00', done: false });
     expect(copyWork(shift('a', 1, 8), now).date).toBe('2026-12-23');
   });
+});
+
+it('sums up the extra rates in one line for the closed section', () => {
+  expect(ratesSummary(EMPTY_RATES)).toBe('None');
+  expect(ratesSummary({ ...EMPTY_RATES, sunday: '2', publicHoliday: '2.5' })).toBe('Sunday 2, public holiday 2.5');
+  // The afternoon rate counts only while it is on.
+  expect(ratesSummary({ ...EMPTY_RATES, afternoonOn: false, afternoon: '1.15' })).toBe('None');
 });

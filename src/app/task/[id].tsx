@@ -5,11 +5,13 @@ import { ReminderCard } from '@/components/reminders/ReminderPicker';
 import { MissingItem } from '@/components/MissingItem';
 import { AppText, Button, Card, CardTitle, ErrorText, Screen } from '@/components/ui';
 import { errorText, useDeleteTask, useMembers, useMyHousehold, useSaveTask, useTasks } from '@/data/hooks';
+import { useReminders } from '@/data/reminders';
 import { changedParts } from '@/domain/editing';
+import { findReminder } from '@/domain/reminders';
 import { canEditTask, canEditTasks, describeDue, draftToTask, TASK_PARTS, taskToDraft, type FamilyTask } from '@/domain/tasks';
-import { confirm } from '@/lib/confirm';
 import { finishForm } from '@/lib/leaveForm';
 import { saveEdit } from '@/lib/saveEdit';
+import { deleteWithUndo } from '@/lib/undo';
 import { useTheme } from '@/theme';
 
 export default function EditTaskScreen() {
@@ -20,6 +22,8 @@ export default function EditTaskScreen() {
   const tasks = useTasks();
   const save = useSaveTask();
   const remove = useDeleteTask();
+  const restore = useSaveTask();
+  const reminders = useReminders().data ?? [];
   const task = tasks.data?.find((t) => t.id === id);
 
   if (!me || !members.data || !task) {
@@ -80,11 +84,15 @@ export default function EditTaskScreen() {
           label="Delete task"
           variant="danger"
           loading={remove.isPending}
-          onPress={async () => {
-            if (await confirm(`Delete ${task.title}?`, 'It goes from everyone’s list and brief.', 'Delete')) {
-              remove.mutate(task.id, { onSuccess: () => finishForm(`${task.title} deleted`) });
-            }
-          }}
+          onPress={() =>
+            deleteWithUndo({
+              name: task.title,
+              remove,
+              id: task.id,
+              // A finished one would come back as still to do.
+              restore: task.doneAt ? undefined : () => restore.mutateAsync({ input: task, myReminder: findReminder(reminders, { taskId: task.id }) }),
+            })
+          }
         />
       </Card>
     </Screen>

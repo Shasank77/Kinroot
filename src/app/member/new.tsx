@@ -22,7 +22,7 @@ function NewMemberForm() {
   return (
     <Screen>
       <MemberForm
-        initial={{ name: '', kind: 'kid', colour: nextFreeColour((members.data ?? []).map((m) => m.colour)), birthday: '' }}
+        initial={{ name: '', kind: 'kid', colour: nextFreeColour((members.data ?? []).map((m) => m.colour)), emoji: null, birthday: '' }}
         kinds={['kid', 'teen', 'pet', 'other']}
         submitLabel="Add to household"
         busy={add.isPending}
@@ -33,6 +33,7 @@ function NewMemberForm() {
               name: draft.name,
               kind: draft.kind as DependentKind,
               colour: draft.colour,
+              emoji: draft.emoji,
               birthday: draft.birthday || null,
             },
             { onSuccess: () => finishForm(`${draft.name} added`) },

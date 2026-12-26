@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { ClashNote } from '@/components/calendar/ClashNote';
 import { TIME_COLUMN } from '@/components/calendar/TimeRangeFields';
-import { Button, Card, ChoiceChips, DateField, ErrorText, SwitchRow, TextField, TimeField } from '@/components/ui';
+import { Button, Card, ChoiceChips, DateField, ErrorText, StickyFooter, SwitchRow, TextField, TimeField } from '@/components/ui';
 import { ShiftPreview } from '@/components/work/ShiftPreview';
 import { useMoney, useMyHousehold, useWorkEntries } from '@/data/hooks';
 import { currencySymbol } from '@/domain/moneySettings';
@@ -147,36 +147,38 @@ export function WorkForm({ entryId, initial, jobs, timesFor, submitLabel, busy, 
         value={draft.done}
         onChange={(done) => update({ done })}
       />
-      {overlap ? (
-        <ErrorText>
-          {overlap}
-        </ErrorText>
-      ) : null}
-      {serverError ? (
-        <ErrorText>
-          {serverError}
-        </ErrorText>
-      ) : null}
-      <Button
-        label={submitLabel}
-        loading={busy || nearby.isLoading}
-        onPress={() => {
-          const found = validateWorkDraft(draft);
-          setErrors(found);
-          setOverlap(undefined);
-          if (Object.keys(found).length > 0) {
-            revealError();
-            return;
-          }
-          const clash = overlappingEntry(workDraftToInput(draft), job, nearby.data ?? [], entryId);
-          if (clash) {
-            const times = `${formatClock(new Date(clash.startsAt))} to ${formatClock(new Date(clash.endsAt))}`;
-            setOverlap(`You already have ${times} logged for ${job?.name ?? 'this job'}. Change these times or that entry.`);
-            return;
-          }
-          onSubmit(draft);
-        }}
-      />
+      <StickyFooter>
+        {overlap ? (
+          <ErrorText>
+            {overlap}
+          </ErrorText>
+        ) : null}
+        {serverError ? (
+          <ErrorText>
+            {serverError}
+          </ErrorText>
+        ) : null}
+        <Button
+          label={submitLabel}
+          loading={busy || nearby.isLoading}
+          onPress={() => {
+            const found = validateWorkDraft(draft);
+            setErrors(found);
+            setOverlap(undefined);
+            if (Object.keys(found).length > 0) {
+              revealError();
+              return;
+            }
+            const clash = overlappingEntry(workDraftToInput(draft), job, nearby.data ?? [], entryId);
+            if (clash) {
+              const times = `${formatClock(new Date(clash.startsAt))} to ${formatClock(new Date(clash.endsAt))}`;
+              setOverlap(`You already have ${times} logged for ${job?.name ?? 'this job'}. Change these times or that entry.`);
+              return;
+            }
+            onSubmit(draft);
+          }}
+        />
+      </StickyFooter>
     </Card>
   );
 }

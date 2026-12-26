@@ -1,4 +1,4 @@
-import { findOnList, groupForShopping, guessAisle, parseQuickAdd, usualsToOffer, type ShoppingItem } from '../shopping';
+import { findOnList, groupForShopping, guessAisle, parseQuickAdd, parseQuickAddList, planQuickAdds, usualsToOffer, type ShoppingItem } from '../shopping';
 
 function item(name: string, extra: Partial<ShoppingItem> = {}): ShoppingItem {
   return { id: name, listId: 'l', name, quantity: null, aisle: null, addedBy: null, checkedAt: null, checkedBy: null, createdAt: '', ...extra };
@@ -40,6 +40,25 @@ describe('shopping list', () => {
     expect(parseQuickAdd('eggs x2')).toEqual({ name: 'eggs', quantity: '2' });
     expect(parseQuickAdd('  bread  ')).toEqual({ name: 'bread', quantity: null });
     expect(parseQuickAdd('   ')).toBeNull();
+  });
+
+  it('reads several items at once', () => {
+    expect(parseQuickAddList('milk, 6 bananas\nbread; ,')).toEqual([
+      { name: 'milk', quantity: null },
+      { name: 'bananas', quantity: '6' },
+      { name: 'bread', quantity: null },
+    ]);
+    // A comma inside a number isn't between items.
+    expect(parseQuickAddList('1,5kg rice')).toEqual([{ name: 'rice', quantity: '1.5kg' }]);
+    expect(parseQuickAddList(' , ')).toEqual([]);
+    expect(parseQuickAddList('a'.repeat(200))[0].name).toHaveLength(120);
+  });
+
+  it('raises the number of what is already on the list, also when typed twice', () => {
+    const milk = item('Milk', { quantity: '1' });
+    const plan = planQuickAdds([milk], parseQuickAddList('milk, eggs, 2 milk'));
+    expect(plan.add).toEqual([{ name: 'eggs', quantity: null }]);
+    expect(plan.raise.map((r) => [r.item.id, r.total])).toEqual([['Milk', '4']]);
   });
 
   it('groups by aisle in store order, with ticked items last', () => {

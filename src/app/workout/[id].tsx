@@ -6,14 +6,15 @@ import { Button, Card, ErrorText, Screen } from '@/components/ui';
 import { useDeleteWorkout, useSaveWorkout, useWorkout } from '@/data/health';
 import { errorText } from '@/data/hooks';
 import { draftToWorkout, workoutToDraft } from '@/domain/workoutInput';
-import { confirm } from '@/lib/confirm';
 import { finishForm } from '@/lib/leaveForm';
+import { deleteWithUndo } from '@/lib/undo';
 
 export default function EditWorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const workout = useWorkout(id);
   const save = useSaveWorkout();
   const remove = useDeleteWorkout();
+  const restore = useSaveWorkout();
 
   if (!workout.data) {
     return <MissingItem needs={[workout]} gone="This workout no longer exists." />;
@@ -38,11 +39,7 @@ export default function EditWorkoutScreen() {
           label="Delete workout"
           variant="danger"
           loading={remove.isPending}
-          onPress={async () => {
-            if (await confirm(`Delete ${value.title}?`, 'This cannot be undone.', 'Delete')) {
-              remove.mutate(value.id, { onSuccess: () => finishForm(`${value.title} deleted`) });
-            }
-          }}
+          onPress={() => deleteWithUndo({ name: value.title, remove, id: value.id, restore: () => restore.mutateAsync({ input: value }) })}
         />
       </Card>
     </Screen>

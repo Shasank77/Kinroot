@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from '@/components/ui/SymbolView';
 import { Image, View } from 'react-native';
 
-import { AppText, Button, Card, CardTitle, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, Picture, Screen } from '@/components/ui';
 import { FREE_ACCESS_UNTIL, freeAccessActive } from '@/domain/plans';
 import { useAuth } from '@/lib/auth';
 import { useInIphoneBrowser } from '@/lib/homeScreen';
@@ -53,6 +53,7 @@ export default function WelcomeScreen() {
           resizeMode="contain"
         />
       }>
+      <Picture name="home" width={260} />
       <AppText variant="display" accessibilityRole="header" aria-level={2}>
         Your shifts, your pay and the kids’ day, in one plan.
       </AppText>

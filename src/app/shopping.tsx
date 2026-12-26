@@ -3,10 +3,10 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, View, type TextInput } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
-import { AppText, Button, Card, CheckBox, ErrorText, Screen, TextField } from '@/components/ui';
+import { AppText, Avatar, Button, Card, CheckBox, ErrorText, Picture, Screen, TextField } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useShoppingActions, useShoppingList, useUsualItems } from '@/data/hooks';
 import { can } from '@/domain/access';
-import { findOnList, groupForShopping, parseQuickAdd, usualsToOffer, type ShoppingItem } from '@/domain/shopping';
+import { findOnList, groupForShopping, parseQuickAddList, planQuickAdds, usualsToOffer, type ShoppingItem } from '@/domain/shopping';
 import { showNotice } from '@/lib/notice';
 import { useTheme } from '@/theme';
 
@@ -28,9 +28,10 @@ export default function ShoppingScreen() {
   const { add: adding } = useLocalSearchParams<{ add?: string }>();
   /** Asking whether to raise the number, because the item is already on the list. */
   const [asking, setAsking] = useState(false);
-  const parsed = parseQuickAdd(text);
+  const typed = parseQuickAddList(text);
   // An item still waiting to save can't be changed yet.
-  const match = parsed ? findOnList((items ?? []).filter((i) => !i.id.startsWith('pending-')), parsed) : null;
+  const saved = (items ?? []).filter((i) => !i.id.startsWith('pending-'));
+  const match = typed.length === 1 ? findOnList(saved, typed[0]) : null;
   const already = asking ? match : null;
 
   const problem = actions.add.error ?? actions.setQuantity.error ?? actions.toggle.error ?? actions.remove.error;
@@ -44,20 +45,29 @@ export default function ShoppingScreen() {
     box.current?.focus();
   };
   const submit = () => {
-    if (!parsed || !list) return;
-    if (match) setAsking(true);
+    if (!typed.length || !list) return;
+    if (typed.length > 1) addSeveral();
+    else if (match) setAsking(true);
     else add();
   };
   const add = () => {
-    if (!parsed || !list) return;
+    if (!typed.length || !list) return;
     // Clear straight away: offline, the item waits to save but already shows in the list.
-    actions.add.mutate({ ...parsed, aisle: null });
+    actions.add.mutate(typed.map((item) => ({ ...item, aisle: null })));
+    clear();
+  };
+  const addSeveral = () => {
+    const { add: fresh, raise } = planQuickAdds(saved, typed);
+    if (fresh.length) actions.add.mutate(fresh.map((item) => ({ ...item, aisle: null })));
+    for (const { item, total } of raise) actions.setQuantity.mutate({ id: item.id, quantity: total });
+    const already = raise.length ? ` Already on the list, now with a higher number: ${raise.map((r) => `${r.item.name} (${r.total})`).join(', ')}.` : '';
+    showNotice(`${fresh.length ? `${fresh.length} added.` : ''}${already}`.trim());
     clear();
   };
 
   const remove = ({ id, name, quantity, aisle }: ShoppingItem) => {
     actions.remove.mutate(id);
-    showNotice(`${name} removed.`, { label: 'Undo', onPress: () => actions.add.mutate({ name, quantity, aisle }) });
+    showNotice(`${name} removed.`, { label: 'Undo', onPress: () => actions.add.mutate([{ name, quantity, aisle }]) });
   };
 
   const row = (item: ShoppingItem) => {
@@ -70,7 +80,7 @@ export default function ShoppingScreen() {
           accessibilityRole="checkbox"
           aria-checked={done}
           disabled={saving || !canEdit}
-          accessibilityLabel={`${item.quantity ? `${item.quantity} ` : ''}${item.name}`}
+          accessibilityLabel={`${item.quantity ? `${item.quantity} ` : ''}${item.name}${who && !saving ? `, added by ${who.name}` : ''}`}
           onPress={() => actions.toggle.mutate({ id: item.id, checked: !done })}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>
           <CheckBox on={done} round />
@@ -83,12 +93,9 @@ export default function ShoppingScreen() {
               <AppText variant="caption" muted>
                 Waiting to save
               </AppText>
-            ) : who ? (
-              <AppText variant="caption" muted>
-                Added by {who.name}
-              </AppText>
             ) : null}
           </View>
+          {who ? <Avatar name={who.name} colour={who.colour} emoji={who.emoji} size={24} /> : null}
         </Pressable>
         {canEdit && !done && !saving ? (
           <Pressable
@@ -118,17 +125,17 @@ export default function ShoppingScreen() {
       {canEdit ? (
         <Card style={{ gap: theme.spacing.sm }}>
           <TextField
-            label="Add an item"
-            maxLength={120}
+            label="Add items"
+            maxLength={500}
             value={text}
             onChangeText={change}
             ref={box}
             autoFocus={!!adding}
             blurOnSubmit={false}
-            placeholder="2 milk"
+            placeholder="2 milk, eggs, bread"
             returnKeyType="done"
             onSubmitEditing={submit}
-            hint="Start with a number for the quantity, for example 6 bananas."
+            hint="Put a comma between items, and a number first for how many, such as 6 bananas."
           />
           {already ? (
             <>
@@ -145,7 +152,7 @@ export default function ShoppingScreen() {
               <Button label="Add it separately" variant="secondary" onPress={add} />
             </>
           ) : (
-            <Button label="Add" disabled={!parsed || !list} onPress={submit} />
+            <Button label={typed.length > 1 ? `Add ${typed.length} items` : 'Add'} disabled={!typed.length || !list} onPress={submit} />
           )}
           {problem ? <ErrorText>{errorText(problem)}</ErrorText> : null}
           {offered.length > 0 && !text ? (
@@ -158,7 +165,7 @@ export default function ShoppingScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Add ${usual.name}`}
                     disabled={!list}
-                    onPress={() => actions.add.mutate({ name: usual.name, quantity: null, aisle: null })}
+                    onPress={() => actions.add.mutate([{ name: usual.name, quantity: null, aisle: null }])}
                     style={{
                       minHeight: 44,
                       maxWidth: '100%',
@@ -178,7 +185,14 @@ export default function ShoppingScreen() {
       ) : null}
 
       <LoadState of={[shopping]} />
-      {items && grouped.toBuy.length === 0 ? <AppText muted>{canEdit ? 'Nothing to buy. Add items above.' : 'Nothing to buy.'}</AppText> : null}
+      {items && grouped.toBuy.length === 0 ? (
+        <View style={{ gap: theme.spacing.sm }}>
+          <Picture name="basket" />
+          <AppText muted style={{ textAlign: 'center' }}>
+            {canEdit ? 'Nothing to buy. Add items above.' : 'Nothing to buy.'}
+          </AppText>
+        </View>
+      ) : null}
       {grouped.toBuy.length > 0 ? (
         <Card>
           {grouped.toBuy.map((group) => (

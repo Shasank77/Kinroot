@@ -88,6 +88,35 @@ export function parseQuickAdd(text: string): { name: string; quantity: string | 
   return { name: trimmed, quantity: null };
 }
 
+/** "milk, 2 eggs, bread" is three things. A comma inside a number, as in "1,5 kg", stays. */
+export function parseQuickAddList(text: string): { name: string; quantity: string | null }[] {
+  return text
+    .replace(/(\d),(\d)/g, '$1.$2')
+    .split(/[,;\n]/)
+    .flatMap((part) => parseQuickAdd(part) ?? [])
+    // The longest name that can be saved.
+    .map((item) => ({ ...item, name: item.name.slice(0, 120) }));
+}
+
+/**
+ * What to do with several things at once: the ones to add, and the ones
+ * already on the list, whose number goes up instead.
+ */
+export function planQuickAdds(
+  items: ShoppingItem[],
+  added: { name: string; quantity: string | null }[],
+): { add: { name: string; quantity: string | null }[]; raise: { item: ShoppingItem; total: string }[] } {
+  const add: { name: string; quantity: string | null }[] = [];
+  const raise = new Map<string, { item: ShoppingItem; total: string }>();
+  for (const one of added) {
+    // The number may have gone up already, when something was typed twice.
+    const match = findOnList(items.map((i) => ({ ...i, quantity: raise.get(i.id)?.total ?? i.quantity })), one);
+    if (match) raise.set(match.item.id, match);
+    else add.push(one);
+  }
+  return { add, raise: [...raise.values()] };
+}
+
 /**
  * The item still to buy with the same name, and the number it would have with this one added.
  * Null when there is none, or when a quantity such as "1 pack" can't be added up.

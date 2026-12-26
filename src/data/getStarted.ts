@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { isPrimaryHolder } from '@/domain/access';
-import { parseStartChoices, startSteps, visibleStartSteps, type StartChoices, type StartStep, type StartStepId } from '@/domain/getStarted';
+import { NO_START_CHOICES, parseStartChoices, startSteps, visibleStartSteps, type StartChoices, type StartStep, type StartStepId } from '@/domain/getStarted';
 import { addDays } from '@/domain/recurrence';
 import { useToday } from '@/lib/useNow';
 
@@ -13,7 +13,7 @@ import { useRepo } from './RepoProvider';
 const storageKey = (memberId: string) => `kinroot-get-started-${memberId}`;
 
 /** The Get started steps to show now: none while loading, once done, or after hiding them. */
-export function useGetStarted(): { steps: StartStep[]; hasJob: boolean; skip(id: StartStepId): void; hide(): void } {
+export function useGetStarted(): { steps: StartStep[]; hasJob: boolean; skip(id: StartStepId): void; hide(): void; /** Set when steps still to do were hidden or skipped. */ bringBack?: () => void } {
   const repo = useRepo();
   const client = useQueryClient();
   const today = useToday();
@@ -46,14 +46,13 @@ export function useGetStarted(): { steps: StartStep[]; hasJob: boolean; skip(id:
   const events = useQuery({
     queryKey: keys.events(mine?.household.id, from.getTime(), to.getTime()),
     queryFn: () => repo.listEvents(mine!.household.id, from, to),
-    enabled: !!mine && choices?.hidden === false,
+    enabled: !!mine && !!choices,
   }).data;
   const { status } = useNotifyPermission();
 
   const ready = !!me && !!choices && !!members && !!events && !!status && (!adult || (!!jobs && !!work));
-  const steps = ready
-    ? visibleStartSteps(
-        startSteps({
+  const all = ready
+    ? startSteps({
           me,
           isPrimary: isPrimaryHolder(mine.household, me),
           memberCount: members.length,
@@ -61,15 +60,15 @@ export function useGetStarted(): { steps: StartStep[]; hasJob: boolean; skip(id:
           hasWork: !!work?.length,
           hasEvent: events.length > 0,
           notificationsAllowed: status === 'unsupported' ? null : status === 'allowed',
-        }),
-        choices,
-      )
+        })
     : [];
+  const steps = choices ? visibleStartSteps(all, choices) : [];
 
   return {
     steps,
     hasJob: !!jobs?.length,
     skip: (id) => choices && save.mutate({ ...choices, skipped: [...choices.skipped, id] }),
+    bringBack: visibleStartSteps(all, NO_START_CHOICES).length > steps.length ? () => save.mutate(NO_START_CHOICES) : undefined,
     hide: () => choices && save.mutate({ ...choices, hidden: true }),
   };
 }

@@ -1,10 +1,13 @@
+import { useLocalSearchParams } from 'expo-router';
+
 import { TaskForm } from '@/components/family/TaskForm';
 import { LoadingScreen, Screen } from '@/components/ui';
 import { errorText, useMembers, useMyHousehold, useSaveTask } from '@/data/hooks';
-import { canEditTasks, draftToTask, newTaskDraft, taskNotice } from '@/domain/tasks';
+import { assignableMembers, canEditTasks, draftToTask, newTaskDraft, taskNotice } from '@/domain/tasks';
 import { finishForm } from '@/lib/leaveForm';
 
 export default function NewTaskScreen() {
+  const { memberId } = useLocalSearchParams<{ memberId?: string }>();
   const me = useMyHousehold().data?.me;
   const members = useMembers().data;
   const save = useSaveTask();
@@ -12,11 +15,13 @@ export default function NewTaskScreen() {
     return <LoadingScreen />;
   }
   const canAssign = canEditTasks(me);
+  // Whose plans were on screen.
+  const forThem = assignableMembers(members).filter((m) => m.id === memberId).map((m) => m.id);
   return (
     <Screen>
       <TaskForm
         isNew
-        initial={newTaskDraft(canAssign ? [] : [me.id])}
+        initial={newTaskDraft(canAssign ? forThem : [me.id])}
         members={members}
         canAssign={canAssign}
         submitLabel={canAssign ? 'Assign task' : 'Add task'}

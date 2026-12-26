@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { NO_REMINDER_EDITS, PlanReminderPicker, reminderHasError, reminderSummary, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, SymbolView, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, StickyFooter, SymbolView, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import type { FormSource } from '@/domain/editing';
 import { parseDate } from '@/domain/eventInput';
@@ -137,18 +137,20 @@ export function TaskForm({ isNew, initial, version, target, savedReminder, membe
         )}
         <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} maxLength={1000} placeholder="Anything they need to know" />
       </Disclosure>
-      {serverError ? <ErrorText>{serverError}</ErrorText> : null}
-      <Button
-        label={submitLabel}
-        loading={busy}
-        onPress={() => {
-          const found = validateTaskDraft(draft);
-          setErrors(found);
-          const reminderOk = !hasTime || reminder.check();
-          if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(hasTime), source);
-          else revealError();
-        }}
-      />
+      <StickyFooter>
+        {serverError ? <ErrorText>{serverError}</ErrorText> : null}
+        <Button
+          label={submitLabel}
+          loading={busy}
+          onPress={() => {
+            const found = validateTaskDraft(draft);
+            setErrors(found);
+            const reminderOk = !hasTime || reminder.check();
+            if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(hasTime), source);
+            else revealError();
+          }}
+        />
+      </StickyFooter>
     </Card>
   );
 }

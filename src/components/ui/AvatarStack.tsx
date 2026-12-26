@@ -6,7 +6,7 @@ import { AppText } from './AppText';
 import { Avatar } from './Avatar';
 
 interface AvatarStackProps {
-  members: { id: string; name: string; colour: string }[];
+  members: { id: string; name: string; colour: string; emoji?: string | null }[];
   size?: number;
   max?: number;
 }
@@ -28,7 +28,7 @@ export function AvatarStack({ members, size = 28, max = 4 }: AvatarStackProps) {
             borderWidth: 2,
             borderColor: theme.colours.surface,
           }}>
-          <Avatar name={member.name} colour={member.colour} size={size} />
+          <Avatar name={member.name} colour={member.colour} emoji={member.emoji} size={size} />
         </View>
       ))}
       {more > 0 ? (

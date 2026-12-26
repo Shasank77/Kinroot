@@ -1,83 +1,67 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, ChoiceChips, ErrorText, TimeField } from '@/components/ui';
+import { AppText, Card, SaveState, SwitchRow, TimeField } from '@/components/ui';
 import { errorText, useUpdateMember } from '@/data/hooks';
 import { useNotifyPermission } from '@/data/reminders';
 import type { Member } from '@/data/types';
 import { formatTime, parseTime } from '@/domain/time';
-import { useUnsavedGuard } from '@/lib/leaveForm';
+import { useAutoSave } from '@/lib/autoSave';
 import type { NotifyStatus } from '@/lib/notifications';
 import { useTheme } from '@/theme';
 
-type OnOff = 'on' | 'off';
-
 const STATUS_TEXT: Record<NotifyStatus, string | null> = {
   allowed: null,
-  'not-asked': 'Your phone will ask whether Kinroot may send notifications when you save.',
+  'not-asked': 'Your phone hasn’t been asked whether Kinroot may send notifications. Turn this off and on again to be asked.',
   blocked: 'Notifications for Kinroot are off in your phone’s settings, so the brief shows on Today only.',
   unsupported: 'On the web the brief shows on Today. The phone app sends it as a notification.',
 };
 
-/** Settings: when the morning brief comes, and the optional evening look at tomorrow. */
+/** When someone first asks for an evening look at tomorrow. */
+const USUAL_EVENING = '20:00';
+
+interface Draft {
+  on: boolean;
+  morning: string;
+  eveningOn: boolean;
+  evening: string;
+}
+
+/** Settings: when the morning brief comes, and the optional evening look at tomorrow. Each change saves by itself. */
 export function BriefSettings({ me }: { me: Member }) {
   const theme = useTheme();
   const update = useUpdateMember();
-  const [onOff, setOnOff] = useState<OnOff>(me.briefEnabled ? 'on' : 'off');
-  const [morning, setMorning] = useState(formatTime(me.briefTime));
-  const [evening, setEvening] = useState(me.eveningBriefTime ? formatTime(me.eveningBriefTime) : '');
-  useUnsavedGuard(
-    [onOff, morning, evening],
-    [me.briefEnabled ? 'on' : 'off', formatTime(me.briefTime), me.eveningBriefTime ? formatTime(me.eveningBriefTime) : ''],
-  );
-  const [errors, setErrors] = useState<{ morning?: string; evening?: string }>({});
   const { status, ask } = useNotifyPermission();
-  const [saved, setSaved] = useState(false);
-
-  const save = async () => {
-    const morningTime = parseTime(morning);
-    const eveningTime = evening.trim() ? parseTime(evening) : null;
-    const next = {
-      morning: morningTime ? undefined : 'Enter a time like 6:00 am.',
-      evening: evening.trim() && !eveningTime ? 'Enter a time like 8:00 pm, or leave it empty.' : undefined,
-    };
-    setErrors(next);
-    setSaved(false);
-    if (next.morning || next.evening || !morningTime) return;
-    await update.mutateAsync({
-      id: me.id,
-      patch: { briefEnabled: onOff === 'on', briefTime: morningTime, eveningBriefTime: eveningTime },
-    });
-    setMorning(formatTime(morningTime));
-    setEvening(eveningTime ? formatTime(eveningTime) : '');
-    setSaved(true);
-    if (onOff === 'on') await ask();
+  const [draft, setDraft] = useState<Draft>({
+    on: me.briefEnabled,
+    morning: formatTime(me.briefTime),
+    eveningOn: !!me.eveningBriefTime,
+    evening: formatTime(me.eveningBriefTime ?? USUAL_EVENING),
+  });
+  const save = useAutoSave(({ on, morning, eveningOn, evening }: Draft) => {
+    const briefTime = parseTime(morning);
+    const eveningTime = parseTime(evening);
+    if (!briefTime || (eveningOn && !eveningTime)) return;
+    update.mutate({ id: me.id, patch: { briefEnabled: on, briefTime, eveningBriefTime: eveningOn ? eveningTime : null } });
+  });
+  const change = (patch: Partial<Draft>) => {
+    const next = { ...draft, ...patch };
+    setDraft(next);
+    save(next);
+    if (patch.on) ask().catch(() => undefined);
   };
-
-  const note = onOff === 'on' && status ? STATUS_TEXT[status] : null;
+  const morningError = parseTime(draft.morning) ? undefined : 'Pick a time.';
+  const eveningError = parseTime(draft.evening) ? undefined : 'Pick a time.';
+  const note = draft.on && status ? STATUS_TEXT[status] : null;
 
   return (
-    <Card>
+    <Card style={{ gap: theme.spacing.md }}>
       <AppText muted>Your day in one short read: your work, tasks and plans, and who you’re helping.</AppText>
-      <ChoiceChips<OnOff>
-        label="Phone reminders"
-        value={onOff}
-        onChange={setOnOff}
-        options={[
-          { value: 'on', label: 'On' },
-          { value: 'off', label: 'Off' },
-        ]}
-      />
-      {onOff === 'on' ? (
+      <SwitchRow label="Phone reminders" value={draft.on} onChange={(on) => change({ on })} />
+      {draft.on ? (
         <>
-          <TimeField label="Morning brief time" value={morning} onChange={setMorning} error={errors.morning} />
-          <TimeField
-            label="Evening look at tomorrow (optional)"
-            optional
-            value={evening}
-            onChange={setEvening}
-            error={errors.evening}
-            hint="Leave empty for no evening reminder."
-          />
+          <TimeField label="Morning brief time" value={draft.morning} onChange={(morning) => change({ morning })} error={morningError} />
+          <SwitchRow label="Evening look at tomorrow" value={draft.eveningOn} onChange={(eveningOn) => change({ eveningOn })} />
+          {draft.eveningOn ? <TimeField label="Evening time" value={draft.evening} onChange={(evening) => change({ evening })} error={eveningError} /> : null}
         </>
       ) : null}
       {note ? (
@@ -85,13 +69,7 @@ export function BriefSettings({ me }: { me: Member }) {
           {note}
         </AppText>
       ) : null}
-      {update.error ? <ErrorText variant="body">{errorText(update.error)}</ErrorText> : null}
-      <Button label="Save brief settings" onPress={save} loading={update.isPending} />
-      {saved ? (
-        <AppText variant="caption" colour={theme.colours.primary}>
-          Saved.
-        </AppText>
-      ) : null}
+      <SaveState saving={update.isPending && !update.isPaused} saved={update.isSuccess} waiting={update.isPaused} error={errorText(update.error)} />
     </Card>
   );
 }

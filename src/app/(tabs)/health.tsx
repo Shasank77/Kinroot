@@ -5,7 +5,7 @@ import { PhoneHealthCard } from '@/components/health/PhoneHealthCard';
 import { SleepCard } from '@/components/health/SleepCard';
 import { TodayCard } from '@/components/health/TodayCard';
 import { GapsCard, WeekCard } from '@/components/health/WorkoutsCards';
-import { ErrorText, LoadingRows, Screen } from '@/components/ui';
+import { Columns, ErrorText, LoadingRows, Screen } from '@/components/ui';
 import { useHealthSettings } from '@/data/health';
 import { errorText, useMyHousehold } from '@/data/hooks';
 import { startOfDay } from '@/domain/recurrence';
@@ -19,24 +19,28 @@ export default function HealthScreen() {
   const adult = !me || me.kind === 'adult';
 
   return (
-    <Screen title="Health" subtitle={adult ? 'Workouts, energy and sleep that fit around your day' : 'Move together as a family'}>
+    <Screen columns={adult && settings.data !== undefined} title="Health" subtitle={adult ? 'Workouts, energy and sleep that fit around your day' : 'Move together as a family'}>
       {!adult ? (
         <ChallengesCards now={now} />
       ) : settings.data ? (
-        <>
-          <TodayCard today={startOfDay(now)} />
-          <GapsCard now={now} settings={settings.data} />
-          <WeekCard now={now} />
-          <ChallengesCards now={now} />
-          <PhoneHealthCard today={startOfDay(now)} />
-          <SleepCard now={now} settings={settings.data} />
-          <HealthDataCard />
-        </>
+        <Columns
+          parts={[
+            { key: 'today', node: <TodayCard today={startOfDay(now)} /> },
+            { key: 'gaps', node: <GapsCard now={now} settings={settings.data} /> },
+            { key: 'week', side: true, node: <WeekCard now={now} /> },
+            { key: 'challenges', node: <ChallengesCards now={now} /> },
+            { key: 'phone', side: true, node: <PhoneHealthCard today={startOfDay(now)} /> },
+            { key: 'sleep', side: true, node: <SleepCard now={now} settings={settings.data} /> },
+            { key: 'data', side: true, node: <HealthDataCard /> },
+          ]}
+        />
       ) : settings.data === null ? (
-        <>
-          <HealthIntro />
-          <ChallengesCards now={now} />
-        </>
+        <Columns
+          parts={[
+            { key: 'intro', node: <HealthIntro /> },
+            { key: 'challenges', side: true, node: <ChallengesCards now={now} /> },
+          ]}
+        />
       ) : settings.error ? (
         <ErrorText variant="body">{errorText(settings.error)}</ErrorText>
       ) : (

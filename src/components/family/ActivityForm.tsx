@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ClashNote } from '@/components/calendar/ClashNote';
 import { TimeRangeFields } from '@/components/calendar/TimeRangeFields';
 import { NO_REMINDER_EDITS, PlanReminderPicker, reminderHasError, reminderSummary, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, TextField } from '@/components/ui';
+import { Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, StickyFooter, TextField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import { validateActivityDraft, type ActivityDraft, type ActivityDraftErrors } from '@/domain/activityInput';
 import { draftTime, type RepeatChoice } from '@/domain/eventInput';
@@ -64,7 +64,7 @@ export function ActivityForm({ isNew, initial, version, target, savedReminder, m
       />
       {errors.memberId ? <ErrorText>{errors.memberId}</ErrorText> : null}
       <TextField label="Activity" value={draft.title} onChangeText={(title) => update({ title })} maxLength={120} placeholder="Swimming lesson" error={errors.title} />
-      <TextField label="Place (optional)" value={draft.place} onChangeText={(place) => update({ place })} />
+      <TextField label="Place (optional)" value={draft.place} onChangeText={(place) => update({ place })} maxLength={200} placeholder="Riverside Pool" />
       <DateField
         label="First date"
         value={draft.date}
@@ -97,18 +97,20 @@ export function ActivityForm({ isNew, initial, version, target, savedReminder, m
         <TextField label="Notes (optional)" value={draft.notes} onChangeText={(notes) => update({ notes })} placeholder="Bring goggles" />
         <PlanReminderPicker state={reminder} />
       </Disclosure>
-      {serverError ? <ErrorText>{serverError}</ErrorText> : null}
-      <Button
-        label={submitLabel}
-        loading={busy}
-        onPress={() => {
-          const found = validateActivityDraft(draft);
-          setErrors(found);
-          const reminderOk = reminder.check();
-          if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(), source);
-          else revealError();
-        }}
-      />
+      <StickyFooter>
+        {serverError ? <ErrorText>{serverError}</ErrorText> : null}
+        <Button
+          label={submitLabel}
+          loading={busy}
+          onPress={() => {
+            const found = validateActivityDraft(draft);
+            setErrors(found);
+            const reminderOk = reminder.check();
+            if (reminderOk && Object.keys(found).length === 0) onSubmit(draft, reminder.take(), source);
+            else revealError();
+          }}
+        />
+      </StickyFooter>
     </Card>
   );
 }

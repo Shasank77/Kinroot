@@ -52,7 +52,7 @@ export function searchPlans(query: string, data: SearchData, now: Date): FoundPl
   const found: FoundPlan[] = [];
 
   for (const event of data.events) {
-    if (!matches(event.memberIds, event.title)) continue;
+    if (!matches(event.memberIds, event.title, event.place)) continue;
     const start = eventStart(event);
     const { when, over } = nextTime(start, event.endsAt, event.allDay, event.repeatRule, now, today);
     found.push({ key: `event:${event.id}`, kind: 'event', id: event.id, title: event.title, when, allDay: event.allDay, over, memberIds: event.memberIds });

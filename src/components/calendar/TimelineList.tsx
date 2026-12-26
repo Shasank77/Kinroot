@@ -2,7 +2,7 @@ import { SymbolView } from '@/components/ui/SymbolView';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, AvatarStack, CheckBox, Chevron, Reveal } from '@/components/ui';
+import { AppText, AvatarStack, CheckBox, Chevron, Picture, Reveal } from '@/components/ui';
 import type { PersonName } from '@/data/types';
 import { joinNames } from '@/domain/tasks';
 import { formatClock, formatDayLabel, isOver, nowLineAt, timeOnDay, type TimelineItem } from '@/domain/timeline';
@@ -32,17 +32,29 @@ interface TimelineListProps {
   /** The person's own time off only. */
   onOpenTimeOff?: { memberId: string; open(id: string): void };
   emptyText?: string;
+  /** Draws a free day, where the list is the whole page. */
+  emptyPicture?: boolean;
   /** Offers to add an event on a day with nothing planned. */
   onAddEvent?: () => void;
 }
 
-export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenActivity, onOpenWorkout, onOpenTask, onOpenRoutine, onOpenTimeOff, emptyText = 'Nothing planned.', onAddEvent }: TimelineListProps) {
+export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenActivity, onOpenWorkout, onOpenTask, onOpenRoutine, onOpenTimeOff, emptyText = 'Nothing planned.', emptyPicture, onAddEvent }: TimelineListProps) {
   const theme = useTheme();
   const [openRoutine, setOpenRoutine] = useState<string | null>(null);
   const now = useNow();
   // Only today has a line for the time.
   const lineAt = nowLineAt(items, day, now);
   const memberName = (id: string) => people.get(id)?.name;
+  if (items.length === 0 && emptyPicture) {
+    return (
+      <View style={{ gap: theme.spacing.sm }}>
+        <Picture name="free" />
+        <AppText muted style={{ textAlign: 'center' }}>
+          {emptyText}
+        </AppText>
+      </View>
+    );
+  }
   if (items.length === 0) {
     return (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.spacing.sm }}>
@@ -81,6 +93,7 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
         const isPrivate = item.kind === 'workout' || item.kind === 'phone';
         const detail = [
           span,
+          item.place,
           item.kind === 'task' ? (item.done ? 'Task done' : item.late ? 'Late task' : 'Task') : null,
           item.kind === 'routine' ? `Routine, ${routine ? `${routine.done} of ${item.steps} done` : item.steps === 1 ? '1 step' : `${item.steps} steps`}` : null,
           item.kind === 'routine' && helpers.length && !circles.length ? `${joinNames(helpers)} ${helpers.length === 1 ? 'helps' : 'help'}` : null,
@@ -105,7 +118,7 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
               {detail || circles.length ? (
                 // The bar can only show one person's colour. Under the title, the circles leave it room on a narrow phone.
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
-                  <AvatarStack size={20} members={circles} />
+                  <AvatarStack size={22} members={circles} />
                   <AppText variant="caption" muted style={{ flex: 1 }}>
                     {detail}
                   </AppText>

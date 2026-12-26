@@ -21,19 +21,20 @@ interface PreviewFacts {
 }
 
 /**
- * Shifts from `from` for `days` days. Ones the person changed by hand or has
+ * Shifts from `from` for `days` days, and a night shift that ends on the first morning. Ones the person changed by hand or has
  * started stay as they are, deleted ones don't come back, and work already
  * logged for the same job and time takes the place of a new shift.
  */
 export function shiftsAfterSaving({ input, memberId, shiftId, skipped, own, from, days, now, offOn }: PreviewFacts): WorkEntry[] {
   const first = startOfDay(from);
+  const inView = (w: WorkEntry) => new Date(w.endsAt) > first;
   const staying = own.filter((w) => {
     if (!shiftId || w.regularShiftId !== shiftId) return true;
     const coming = w.status === 'planned' && new Date(w.startsAt) > now;
     return !coming || (!!w.edited && !(input.endsOn && w.regularOn && w.regularOn > input.endsOn));
   });
   const taken = new Set([...skipped, ...staying.flatMap((w) => (w.regularShiftId === shiftId && w.regularOn ? [w.regularOn] : []))]);
-  const kept = new Set(staying.filter((w) => shiftId && w.regularShiftId === shiftId && startOfDay(new Date(w.startsAt)) >= first));
+  const kept = new Set(staying.filter((w) => shiftId && w.regularShiftId === shiftId && inView(w)));
   const added: WorkEntry[] = [];
   for (const day of regularDays(input, first, addDays(first, days - 1))) {
     const date = toDateText(day);
@@ -42,7 +43,7 @@ export function shiftsAfterSaving({ input, memberId, shiftId, skipped, own, from
     const [start, end] = [new Date(entry.startsAt), new Date(entry.endsAt)];
     const logged = staying.filter((w) => w.jobId === input.jobId && new Date(w.startsAt) < end && new Date(w.endsAt) > start);
     if (logged.length > 0) {
-      for (const w of logged) if (startOfDay(new Date(w.startsAt)) >= first) kept.add(w);
+      for (const w of logged) if (inView(w)) kept.add(w);
       continue;
     }
     added.push({ ...entry, id: `new:${date}`, memberId, off: offOn(day) });

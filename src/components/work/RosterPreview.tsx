@@ -104,12 +104,14 @@ export function RosterPreview({ input, job, shiftId }: RosterPreviewProps) {
   const lastDay = input.endsOn ? parseDate(input.endsOn) : null;
   const shiftOn = new Map([...shifts].reverse().map((s) => [toDateText(new Date(s.startsAt)), s]));
   const dayOf = (date: Date): RosterDay | null => {
+    // Last night's shift counts for this morning, but its square is before the month shown.
+    if (date < from) return null;
     const shift = shiftOn.get(toDateText(date));
     if (shift && !shift.off) {
       const planned = rosterDayOn(cycle, firstDay, date);
       return planned === 'O' ? shiftKindAt(new Date(shift.startsAt)) : planned;
     }
-    return date < from || (lastDay && date > lastDay) ? null : 'O';
+    return lastDay && date > lastDay ? null : 'O';
   };
 
   // What was deleted or changed by hand isn't known until the person's work has loaded.

@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { TIME_COLUMN } from '@/components/calendar/TimeRangeFields';
-import { AppText, Button, Card, CardTitle, ChoiceChips, ColourPicker, DateField, ErrorText, SwitchRow, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, ColourPicker, DateField, Disclosure, ErrorText, StickyFooter, SwitchRow, TextField, TimeField } from '@/components/ui';
+import { parseDate } from '@/domain/eventInput';
 import { currencySymbol } from '@/domain/moneySettings';
-import { earningsVary, isAppWork, JOB_CHOICE_LABELS, jobChoice, payTypeLabel, type JobChoice, type PayType } from '@/domain/work';
+import { formatDay } from '@/domain/timeline';
+import { earningsVary, isAppWork, JOB_CHOICE_LABELS, jobChoice, payTypeLabel, type JobChoice, type PayCycle, type PayType } from '@/domain/work';
 import {
   chooseJob,
-  ratesToRules,
+  ratesSummary,
   validateJobDraft,
   validateRates,
   type JobDraft,
@@ -46,6 +48,12 @@ const nameField: Record<JobChoice, { label: string; placeholder?: string }> = {
 const PAY_TYPES: PayType[] = ['hourly', 'day_rate', 'fixed_per_job'];
 const APP_PAY_TYPES: PayType[] = ['fixed_per_job', 'hourly', 'day_rate'];
 
+const PAY_CYCLES: { value: PayCycle; label: string }[] = [
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'fortnightly', label: 'Fortnightly' },
+  { value: 'monthly', label: 'Monthly' },
+];
+
 export function JobForm({ initial, initialRates, submitLabel, busy, serverError, onSubmit }: JobFormProps) {
   const theme = useTheme();
   const [draft, setDraft] = useState<JobDraft>(initial);
@@ -54,8 +62,6 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
   const revealError = useRevealError();
   const [errors, setErrors] = useState<JobDraftErrors>({});
   const [rateErrors, setRateErrors] = useState<RatesDraftErrors>({});
-  // Folded away at first, because many jobs pay one rate.
-  const [showRates, setShowRates] = useState(() => ratesToRules(initialRates).length > 0);
   const update = (patch: Partial<JobDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const updateRates = (patch: Partial<RatesDraft>) => setRates((r) => ({ ...r, ...patch }));
   const choice = jobChoice(draft);
@@ -112,12 +118,8 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
           hint={draft.payType === 'fixed_per_job' ? 'Leave empty if the price changes each time.' : undefined}
         />
       )}
-      {draft.payType === 'hourly' && !showRates ? (
-        <Button label="Add extra rates" variant="secondary" onPress={() => setShowRates(true)} />
-      ) : null}
-      {draft.payType === 'hourly' && showRates ? (
-        <View style={{ gap: theme.spacing.md }}>
-          <CardTitle>Extra rates (optional)</CardTitle>
+      {draft.payType === 'hourly' ? (
+        <Disclosure label="Extra rates" summary={ratesSummary(rates)} forceOpen={Object.keys(rateErrors).length > 0}>
           <AppText variant="caption" muted>
             Enter how many times the hourly rate each one pays, for example 1.5. Leave empty if it does not apply. When
             several apply, the highest is used.
@@ -172,44 +174,48 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
             </View>
           </View>
           {rateField('overtimeAfter', 'Overtime starts after how many hours a day?', '8')}
-        </View>
+        </Disclosure>
       ) : null}
-      <ChoiceChips
+      <Disclosure
         label="Pay period"
-        value={draft.payCycle}
-        onChange={(payCycle) => update({ payCycle })}
-        options={[
-          { value: 'weekly', label: 'Weekly' },
-          { value: 'fortnightly', label: 'Fortnightly' },
-          { value: 'monthly', label: 'Monthly' },
-        ]}
-      />
-      <DateField
-        label="First day of a pay period (optional)"
-        optional
-        value={draft.payCycleAnchor}
-        onChange={(payCycleAnchor) => update({ payCycleAnchor })}
-        error={errors.payCycleAnchor}
-        hint="Leave empty for weeks from Monday, or months from the 1st."
-      />
+        summary={`${PAY_CYCLES.find((c) => c.value === draft.payCycle)?.label}${draft.payCycleAnchor ? `, from ${formatDay(parseDate(draft.payCycleAnchor) ?? new Date())}` : ''}`}
+        startsOpen={!initial.name}
+        forceOpen={!!errors.payCycleAnchor}>
+        <ChoiceChips
+          label="Pay period"
+          value={draft.payCycle}
+          onChange={(payCycle) => update({ payCycle })}
+          options={PAY_CYCLES}
+        />
+        <DateField
+          label="First day of a pay period (optional)"
+          optional
+          value={draft.payCycleAnchor}
+          onChange={(payCycleAnchor) => update({ payCycleAnchor })}
+          error={errors.payCycleAnchor}
+          hint="Leave empty for weeks from Monday, or months from the 1st."
+        />
+      </Disclosure>
       <ColourPicker value={draft.colour} onChange={(colour) => update({ colour })} />
-      {serverError ? (
-        <ErrorText>
-          {serverError}
-        </ErrorText>
-      ) : null}
-      <Button
-        label={submitLabel}
-        loading={busy}
-        onPress={() => {
-          const found = validateJobDraft(draft);
-          const foundRates = draft.payType === 'hourly' ? validateRates(rates) : {};
-          setErrors(found);
-          setRateErrors(foundRates);
-          if (Object.keys(found).length === 0 && Object.keys(foundRates).length === 0) onSubmit(draft, rates);
-          else revealError();
-        }}
-      />
+      <StickyFooter>
+        {serverError ? (
+          <ErrorText>
+            {serverError}
+          </ErrorText>
+        ) : null}
+        <Button
+          label={submitLabel}
+          loading={busy}
+          onPress={() => {
+            const found = validateJobDraft(draft);
+            const foundRates = draft.payType === 'hourly' ? validateRates(rates) : {};
+            setErrors(found);
+            setRateErrors(foundRates);
+            if (Object.keys(found).length === 0 && Object.keys(foundRates).length === 0) onSubmit(draft, rates);
+            else revealError();
+          }}
+        />
+      </StickyFooter>
     </Card>
   );
 }
