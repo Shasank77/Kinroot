@@ -6,6 +6,7 @@
  * the person does or helps with, and what is for the whole household.
  */
 import { sortItems, type Routine } from './family';
+import { addDays, startOfDay } from './recurrence';
 import type { FeatureTier } from './plans';
 import { joinNames, type BriefTask } from './tasks';
 import { formatTime } from './time';
@@ -224,6 +225,9 @@ export interface GreetingPart {
   strong?: boolean;
 }
 
+/** Shifts with no more than this between them are one stretch of work. */
+const SHORT_BREAK_MS = 3 * 3_600_000;
+
 /** "Good morning", by the clock. In the small hours it is only "Hello", because a night shift is neither. */
 export function hello(now: Date): string {
   const hour = now.getHours();
@@ -234,8 +238,9 @@ export function hello(now: Date): string {
 /**
  * The rest of today in a sentence, such as "You have 1 shift at 8 am and 3
  * tasks." Counts only what is still to come; names and times are beside it.
+ * `ticked` has the ids of today's routine steps that are done.
  */
-export function greetingParts(input: BriefInput, now: Date): GreetingPart[] {
+export function greetingParts(input: BriefInput, now: Date, ticked: ReadonlySet<string> = new Set()): GreetingPart[] {
   const full = input.tier !== 'free';
   const mine = input.items.filter((i) => isMine(i, input.meId) || (full && i.helperId === input.meId));
   const isLeft = (i: TimelineItem) => !isOver(i, now);
@@ -244,12 +249,20 @@ export function greetingParts(input: BriefInput, now: Date): GreetingPart[] {
   const work = mine.filter((i) => i.kind === 'work');
   const shifts = work.filter(isLeft).sort((a, b) => a.start.getTime() - b.start.getTime());
   if (shifts.length) {
-    const [first] = shifts;
+    const [first, second] = shifts;
     const onNow = first.start <= now;
     const lastEnd = new Date(Math.max(...shifts.map((s) => (s.end ?? s.start).getTime())));
-    const when = onNow ? `until ${shortClock(lastEnd)}` : `${shifts.length === 1 ? 'at' : 'from'} ${shortClock(first.start)}`;
+    const oneStretch = lastEnd <= addDays(startOfDay(now), 1) && shifts.every((s, i) => i === 0 || s.start.getTime() - (shifts[i - 1].end ?? shifts[i - 1].start).getTime() <= SHORT_BREAK_MS);
+    // One end time for all of them would read as when the shift that is on now ends.
+    const apart = onNow && !!second && !oneStretch;
+    const more = shifts.length === 2 ? 'another at' : `${shifts.length - 1} more from`;
+    const when = apart
+      ? `until ${shortClock(first.end ?? first.start)} and ${more} ${shortClock(second.start)}`
+      : onNow
+        ? `until ${shortClock(lastEnd)}`
+        : `${shifts.length === 1 ? 'at' : 'from'} ${shortClock(first.start)}`;
     const isShift = input.myWork.every((w) => w.kind === 'shift');
-    have.push([{ text: `${plural(shifts.length, isShift ? 'shift' : 'job')} ${when}`, strong: true }]);
+    have.push([{ text: `${plural(apart ? 1 : shifts.length, isShift ? 'shift' : 'job')} ${when}`, strong: true }]);
   }
   if (input.tasks.length) have.push([{ text: plural(input.tasks.length, 'task'), strong: true }]);
   const plans = mine.filter((i) => i.kind === 'event' || i.kind === 'activity' || i.kind === 'phone' || (full && i.kind === 'workout'));
@@ -260,7 +273,7 @@ export function greetingParts(input: BriefInput, now: Date): GreetingPart[] {
     have.push([{ text: `${plural(plansLeft.length, 'plan')}${when}`, strong: true }]);
   }
   const steps = full ? input.routines.flatMap((r) => r.items).filter((s) => s.helperMemberId === input.meId) : [];
-  const stepsLeft = steps.filter((s) => !s.atTime || at(input.day, s.atTime) > now);
+  const stepsLeft = steps.filter((s) => !ticked.has(s.id) && (!s.atTime || at(input.day, s.atTime) > now));
   if (stepsLeft.length) have.push([{ text: plural(stepsLeft.length, 'routine step'), strong: true }, { text: ' to help with' }]);
 
   const parts: GreetingPart[] = [];
