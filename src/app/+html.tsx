@@ -6,14 +6,15 @@ const DESCRIPTION =
 
 // Web only: the root HTML for every page during static rendering.
 //
-// The web app is private, so no page of it belongs in search results. Kinroot's public page will
-// be on its own domain later. Search engines have to load a page to see noindex, so
-// public/robots.txt must not block them. A route's generateMetadata can't undo this noindex.
+// The web app is private, so its pages stay out of search results. scripts/landing-pages.mjs takes
+// this noindex off the home page only, and adds the public pages in landing/. Search engines have to
+// load a page to see noindex, so robots.txt must not block them. A route's generateMetadata can't
+// undo this noindex.
 export default function Root({ children }: { children: ReactNode }) {
   // Expo puts the app's scripts, styles and fonts in these; without them the page never starts.
   const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } = useServerDocumentContext();
   return (
-    <html lang="en" {...htmlAttributes}>
+    <html lang="en-AU" {...htmlAttributes}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />

@@ -1,4 +1,5 @@
 import { SampleDayCard } from '@/components/help/SampleDayCard';
+import { PublicPageLinks } from '@/components/help/PublicPageLinks';
 import { FreeOfferCard } from '@/components/plans/FreeOfferCard';
 import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from '@/components/ui/SymbolView';
@@ -92,6 +93,7 @@ export default function WelcomeScreen() {
       </View>
       {freeAccessActive() ? <FreeOfferCard until={FREE_ACCESS_UNTIL} /> : null}
       <Button label="Help" variant="secondary" onPress={() => router.push('/help')} />
+      <PublicPageLinks />
       {sampleMode ? (
         <Card style={{ gap: theme.spacing.md }}>
           <CardTitle>Accounts aren’t connected yet</CardTitle>

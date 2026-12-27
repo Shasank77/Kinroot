@@ -12,7 +12,8 @@ export function PageTitle({ title, children }: PageTitleProps) {
   const focused = useIsFocused();
   useEffect(() => {
     if (Platform.OS !== 'web' || !focused || !title) return;
-    const name = `${title} · Kinroot`;
+    // The home page's title already has the name in it.
+    const name = title.includes('Kinroot') ? title : `${title} · Kinroot`;
     document.title = name;
     // Going back, Chrome can miss a title set this early, and only takes notice again when it changes.
     const again = setTimeout(() => {

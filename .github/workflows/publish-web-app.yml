@@ -107,3 +107,21 @@ jobs:
           done
           echo "::error::The app is uploaded, but $URL doesn't open it yet. Run this again, or open Hosting in the kinroot project on expo.dev."
           exit 1
+
+      # A page the host can't find opens the app instead, which looks fine to a person
+      # but tells search engines to stay away.
+      - name: Check the public pages open
+        run: |
+          for page in / /maple-alternative /shift-pay-australia /robots.txt /sitemap.xml; do
+            body="$(curl -sS "$URL$page")"
+            case "$page" in
+              /robots.txt) want='Sitemap:' ;;
+              /sitemap.xml) want='<urlset' ;;
+              *) want='rel="canonical"' ;;
+            esac
+            if ! grep -qF "$want" <<< "$body" || grep -qF 'content="noindex"' <<< "$body"; then
+              echo "::error::$URL$page doesn't open its public page."
+              exit 1
+            fi
+          done
+          echo "The public pages open."
