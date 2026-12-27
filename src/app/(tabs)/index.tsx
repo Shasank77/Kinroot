@@ -151,6 +151,8 @@ export default function TodayScreen() {
 
   const isToday = view === 'day' && anchor.getTime() === today.getTime();
   const title = view === 'day' ? formatDayLabel(anchor) : view === 'month' ? formatMonth(anchor) : formatDayRange(from, addDays(to, -1));
+  /** Another day, week or month is on the page, so the title offers the way back. */
+  const isElsewhere = view === 'day' ? !isToday : view === 'week' ? today < from || today >= to : formatMonth(anchor) !== formatMonth(today);
   const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
   const nextPlans =
     me && todaysPlans.items && people && !tasks.isLoading
@@ -215,7 +217,7 @@ export default function TodayScreen() {
                 <DateCard today={today} plans={nextPlans?.map((item) => ({ ...item, title: jobName(item) ?? item.title }))} onOpen={openPlan} />
                 <GlanceTiles />
                 {todays.brief?.sections.length ? (
-                  <Disclosure label="Full brief">
+                  <Disclosure label="Today’s full brief">
                     <Card>
                       <BriefLines brief={todays.brief} />
                       <BriefReminder enabled={me?.briefEnabled ?? true} briefTime={me?.briefTime ?? '06:00'} full={PLANS[plan].tier !== 'free'} />
@@ -239,6 +241,11 @@ export default function TodayScreen() {
                     <NavButton to="earlier" onPress={() => move('earlier')} />
                     <Pressable accessibilityRole="button" accessibilityHint="Go to today" onPress={() => setPicked(null)} style={{ minHeight: 44, justifyContent: 'center' }}>
                       <AppText variant="subtitle">{title}</AppText>
+                      {isElsewhere ? (
+                        <AppText variant="caption" colour={theme.colours.primary}>
+                          Back to today
+                        </AppText>
+                      ) : null}
                     </Pressable>
                     <NavButton to="later" onPress={() => move('later')} />
                   </View>

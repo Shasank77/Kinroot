@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { AddButton } from '@/components/AddButton';
 import { DaysOffCard } from '@/components/family/DaysOffCard';
 import { FamilyTiles } from '@/components/family/FamilyTiles';
-import { RoutinesCard } from '@/components/family/RoutinesCard';
+import { RoutineRows } from '@/components/family/RoutineRows';
 import { TasksCard } from '@/components/family/TasksCard';
 import { LoadState } from '@/components/LoadState';
 import { AppText, Avatar, AvatarStack, Button, Card, CardTitle, Columns, ErrorText, Screen, SoftCard } from '@/components/ui';
@@ -67,31 +67,31 @@ export default function FamilyScreen() {
             key: 'routines',
             node: (
               can(me, 'routines', 'own') ? (
-                <PageSection ref={routinesPart} style={{ gap: theme.spacing.lg }}>
-                  <CardTitle icon="routine" variant="title">
-                    Today’s routines
-                  </CardTitle>
-                  <LoadState of={[routines]} />
-                  {routines.data && todays.length === 0 ? <AppText muted>No routines today.</AppText> : null}
-                  {toggle.error ? <ErrorText variant="body">{errorText(toggle.error)}</ErrorText> : null}
-                  {todays.length > 0 ? (
-                    <RoutinesCard
-                      routines={todays}
-                      people={personById}
-                      checks={checks.data ?? []}
-                      canTick={(routine, item) => canTickStep(me, routine, item)}
-                      onToggle={(itemId, done) => toggle.mutate({ itemId, done })}
-                      onEdit={can(me, 'routines', 'edit') ? (id) => router.push({ pathname: '/routine/[id]', params: { id } }) : undefined}
-                    />
-                  ) : null}
-                  {others.length > 0 ? (
-                    <AppText variant="caption" muted>
-                      Not today: {others.map((r) => `${personById.get(r.memberId)?.name ?? 'Someone'}’s ${r.name.toLowerCase()}`).join(', ')}
-                    </AppText>
-                  ) : null}
-                  {can(me, 'routines', 'edit') ? (
-                    <Button label="Add a routine" variant="secondary" onPress={() => router.push('/routine/new')} />
-                  ) : null}
+                <PageSection ref={routinesPart}>
+                  <Card>
+                    <CardTitle icon="routine">Today’s routines</CardTitle>
+                    <LoadState of={[routines]} />
+                    {routines.data && todays.length === 0 ? <AppText muted>No routines today.</AppText> : null}
+                    {toggle.error ? <ErrorText variant="body">{errorText(toggle.error)}</ErrorText> : null}
+                    {todays.length > 0 ? (
+                      <RoutineRows
+                        routines={todays}
+                        people={personById}
+                        checks={checks.data ?? []}
+                        canTick={(routine, item) => canTickStep(me, routine, item)}
+                        onToggle={(itemId, done) => toggle.mutate({ itemId, done })}
+                        onEdit={can(me, 'routines', 'edit') ? (id) => router.push({ pathname: '/routine/[id]', params: { id } }) : undefined}
+                      />
+                    ) : null}
+                    {others.length > 0 ? (
+                      <AppText variant="caption" muted>
+                        Not today: {others.map((r) => `${personById.get(r.memberId)?.name ?? 'Someone'}’s ${r.name.toLowerCase()}`).join(', ')}
+                      </AppText>
+                    ) : null}
+                    {can(me, 'routines', 'edit') ? (
+                      <Button label="Add a routine" variant="secondary" onPress={() => router.push('/routine/new')} />
+                    ) : null}
+                  </Card>
                 </PageSection>
               ) : null
             ),
