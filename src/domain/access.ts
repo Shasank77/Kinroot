@@ -65,8 +65,8 @@ export const PERMISSION_AREAS: AreaInfo[] = [
     label: 'Tasks',
     levels: {
       own: 'Sees and ticks tasks given to them, and keeps their own.',
-      view: 'Sees everyone’s tasks. Ticks only ones given to them, and keeps their own.',
-      edit: 'Assigns, changes, ticks and deletes any task.',
+      view: 'Sees everyone’s tasks, except private ones. Ticks only ones given to them, and keeps their own.',
+      edit: 'Assigns, changes, ticks and deletes any task, except private ones.',
     },
   },
   {

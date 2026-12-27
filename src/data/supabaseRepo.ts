@@ -1149,6 +1149,7 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
         due_on: input.dueOn,
         due_time: input.dueTime,
         member_ids: input.memberIds,
+        is_private: !!input.isPrivate,
         ...remindColumns(input.reminder),
       };
       if (id) return change({ table: 'tasks', columns: TASK_COLUMNS, read: toTask }, id, row, seen);
@@ -1469,7 +1470,7 @@ function activityRow(input: ActivityInput) {
   };
 }
 
-const TASK_COLUMNS = 'id, household_id, title, notes, due_on, due_time, member_ids, created_by, done_at, done_by, remind, remind_minutes, updated_at';
+const TASK_COLUMNS = 'id, household_id, title, notes, due_on, due_time, member_ids, created_by, done_at, done_by, is_private, remind, remind_minutes, updated_at';
 
 interface TaskRow extends RemindColumns {
   id: string;
@@ -1482,6 +1483,7 @@ interface TaskRow extends RemindColumns {
   created_by: string | null;
   done_at: string | null;
   done_by: string | null;
+  is_private: boolean;
   updated_at: string;
 }
 
@@ -1497,6 +1499,7 @@ export function toTask(row: TaskRow): FamilyTask {
     createdBy: row.created_by,
     doneAt: row.done_at,
     doneBy: row.done_by,
+    isPrivate: row.is_private,
     reminder: toReminder(row),
     updatedAt: row.updated_at,
   };

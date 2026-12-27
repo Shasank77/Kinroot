@@ -2,6 +2,14 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 28 Dec 2026: private tasks
+
+**Done**
+- Migration `20261228100000_private_tasks.sql` adds `is_private` to `tasks`, with a restrictive policy so only the person who made it sees, changes, ticks or deletes it, whatever others' access. Apply it before publishing, because the app reads the new column.
+- The task form has an Only me switch, off by default. It shows on new tasks and on ones the person made. Private tasks have a lock on Family and Today.
+
+**Not covered**: a task made private while it is saved on someone else's device stays there until that device loads the tasks again, because live sync doesn't announce rows a person can no longer see. Checked in a browser only, not on a real phone.
+
 ## 28 Dec 2026: public pages and store text
 
 **Done**

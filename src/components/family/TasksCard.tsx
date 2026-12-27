@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { AppText, AvatarStack, Button, Card, CardTitle, CheckBox, ErrorText, LoadingRows } from '@/components/ui';
+import { AppText, AvatarStack, Button, Card, CardTitle, CheckBox, ErrorText, LoadingRows, SymbolView } from '@/components/ui';
 import { errorText, useMyHousehold, usePeople, useTasks, useToggleTask } from '@/data/hooks';
 import type { PersonName } from '@/data/types';
 import { canEditTask, canEditTasks, canTickTask, describeDue, isOverdue, joinNames, sortTasks, type FamilyTask } from '@/domain/tasks';
@@ -66,7 +66,7 @@ function TaskRow({ task, people, now, canTick, canOpen, onToggle }: TaskRowProps
           {task.title}
         </AppText>
         <AppText variant="caption" colour={isOverdue(task, now) ? theme.colours.danger : theme.colours.textMuted}>
-          {[done ? 'Done' : describeDue(task, now), names].filter(Boolean).join(' · ')}
+          {[done ? 'Done' : describeDue(task, now), task.isPrivate ? 'Only you see this' : names].filter(Boolean).join(' · ')}
         </AppText>
         {task.notes && !done ? (
           <AppText variant="caption" muted>
@@ -74,6 +74,9 @@ function TaskRow({ task, people, now, canTick, canOpen, onToggle }: TaskRowProps
           </AppText>
         ) : null}
       </View>
+      {task.isPrivate ? (
+        <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} tintColor={theme.colours.textMuted} size={16} />
+      ) : null}
       <AvatarStack members={people} />
     </>
   );

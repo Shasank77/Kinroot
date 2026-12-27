@@ -24,6 +24,7 @@ export default function NewTaskScreen() {
         initial={newTaskDraft(canAssign ? forThem : [me.id])}
         members={members}
         canAssign={canAssign}
+        privateFor={me.id}
         submitLabel={canAssign ? 'Assign task' : 'Add task'}
         busy={save.isPending}
         serverError={errorText(save.error)}

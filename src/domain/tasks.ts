@@ -18,13 +18,15 @@ export interface FamilyTask {
   createdBy: string | null;
   doneAt: string | null;
   doneBy: string | null;
+  /** Only the person it's for sees it, whatever others may see. */
+  isPrivate?: boolean;
   /** Where everyone on it starts with reminders. Empty follows the usual rule (sharedReminder). */
   reminder?: ReminderSetting | null;
   /** When it was last changed, as the server wrote it. */
   updatedAt?: string;
 }
 
-export type TaskInput = Pick<FamilyTask, 'title' | 'notes' | 'dueOn' | 'dueTime' | 'memberIds' | 'reminder'>;
+export type TaskInput = Pick<FamilyTask, 'title' | 'notes' | 'dueOn' | 'dueTime' | 'memberIds' | 'isPrivate' | 'reminder'>;
 
 /** An unread notification, such as being given a task. */
 export interface Notice {
@@ -51,6 +53,16 @@ export function canEditTask(task: FamilyTask, me: { id: string; permissions: Per
 
 export function canTickTask(task: FamilyTask, me: { id: string; permissions: Permissions } | null | undefined): boolean {
   return !!me && (canEditTasks(me) || task.memberIds.includes(me.id));
+}
+
+/** A task can be private to the person who made it, never hidden in someone else's list. */
+export function canMakePrivate(task: Pick<FamilyTask, 'createdBy'> | null, me: { id: string }): boolean {
+  return !task || task.createdBy === me.id;
+}
+
+/** Turns "Only me" on, which leaves just that person on the task, or off. */
+export function withPrivate(draft: TaskDraft, isPrivate: boolean, meId: string): TaskDraft {
+  return isPrivate ? { ...draft, isPrivate, memberIds: [meId] } : { ...draft, isPrivate };
 }
 
 /** A task on one day's brief; late when it was due on an earlier day. */
@@ -149,6 +161,7 @@ export interface TaskDraft {
   date: string; // used when due is 'date'
   time: string; // as typed, or empty
   memberIds: string[];
+  isPrivate: boolean;
 }
 
 /** What each part of the form is called when someone else changed it. */
@@ -159,12 +172,13 @@ export const TASK_PARTS: Record<keyof TaskDraft, string> = {
   date: 'date',
   time: 'time',
   memberIds: 'people',
+  isPrivate: 'who can see it',
 };
 
 export type TaskDraftErrors = Partial<Record<'title' | 'date' | 'time' | 'memberIds', string>>;
 
 export function newTaskDraft(memberIds: string[] = []): TaskDraft {
-  return { title: '', notes: '', due: 'today', date: '', time: '', memberIds };
+  return { title: '', notes: '', due: 'today', date: '', time: '', memberIds, isPrivate: false };
 }
 
 export function taskToDraft(task: FamilyTask, now: Date): TaskDraft {
@@ -177,6 +191,7 @@ export function taskToDraft(task: FamilyTask, now: Date): TaskDraft {
     date: task.dueOn ?? '',
     time: task.dueTime ? formatTime(task.dueTime) : '',
     memberIds: task.memberIds,
+    isPrivate: !!task.isPrivate,
   };
 }
 
@@ -208,6 +223,7 @@ export function draftToTask(draft: TaskDraft, now: Date): TaskInput {
     dueOn,
     dueTime: dueOn && draft.time.trim() ? parseTime(draft.time) : null,
     memberIds: draft.memberIds,
+    isPrivate: draft.isPrivate,
   };
 }
 

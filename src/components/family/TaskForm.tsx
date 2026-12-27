@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { NO_REMINDER_EDITS, PlanReminderPicker, reminderHasError, reminderSummary, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
-import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, StickyFooter, SymbolView, TextField, TimeField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, StickyFooter, SwitchRow, SymbolView, TextField, TimeField } from '@/components/ui';
 import type { Member } from '@/data/types';
 import type { FormSource } from '@/domain/editing';
 import { parseDate } from '@/domain/eventInput';
 import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
 import { readTaskText } from '@/domain/taskText';
-import { assignableMembers, draftToTask, noSignInNote, validateTaskDraft, withTaskText, type DueChoice, type TaskDraft, type TaskDraftErrors } from '@/domain/tasks';
+import { assignableMembers, draftToTask, noSignInNote, validateTaskDraft, withPrivate, withTaskText, type DueChoice, type TaskDraft, type TaskDraftErrors } from '@/domain/tasks';
 import { formatTime } from '@/domain/time';
 import { formatDayInSentence } from '@/domain/timeline';
 import { useDraft } from '@/lib/draft';
@@ -27,6 +27,8 @@ interface TaskFormProps {
   members: Member[];
   /** False when the task can only be for the person making it. */
   canAssign: boolean;
+  /** The person who may keep this task to themselves. Left out when they can't. */
+  privateFor?: string;
   /** What was chosen before, for everyone on it. */
   savedReminder?: ReminderSetting | null;
   submitLabel: string;
@@ -35,7 +37,7 @@ interface TaskFormProps {
   onSubmit(draft: TaskDraft, reminder: PlanReminderChoice, source: FormSource<TaskDraft>): void;
 }
 
-export function TaskForm({ isNew, initial, version, target, savedReminder, members, canAssign, submitLabel, busy, serverError, onSubmit }: TaskFormProps) {
+export function TaskForm({ isNew, initial, version, target, savedReminder, members, canAssign, privateFor, submitLabel, busy, serverError, onSubmit }: TaskFormProps) {
   const theme = useTheme();
   const { draft, setDraft, source } = useDraft<TaskDraft>(initial, version);
   const revealError = useRevealError();
@@ -86,7 +88,7 @@ export function TaskForm({ isNew, initial, version, target, savedReminder, membe
           </AppText>
         </Pressable>
       ) : null}
-      {canAssign ? (
+      {canAssign && !draft.isPrivate ? (
         <MemberChips
           label="Who is it for? Pick one or more."
           members={assignableMembers(members)}
@@ -95,7 +97,16 @@ export function TaskForm({ isNew, initial, version, target, savedReminder, membe
         />
       ) : null}
       {errors.memberIds ? <ErrorText>{errors.memberIds}</ErrorText> : null}
-      {canAssign && note ? <AppText variant="caption" muted>{note}</AppText> : null}
+      {canAssign && !draft.isPrivate && note ? <AppText variant="caption" muted>{note}</AppText> : null}
+      {privateFor ? (
+        <SwitchRow
+          label="Only me"
+          accessibilityLabel="Only me, nobody else sees this task"
+          hint={draft.isPrivate ? 'Nobody else in the household sees this task.' : 'Keep this task out of the family’s list.'}
+          value={draft.isPrivate}
+          onChange={(isPrivate) => setDraft((d) => withPrivate(d, isPrivate, privateFor))}
+        />
+      ) : null}
       <ChoiceChips<DueChoice>
         label="When"
         value={draft.due}
@@ -140,7 +151,7 @@ export function TaskForm({ isNew, initial, version, target, savedReminder, membe
       <StickyFooter>
         {serverError ? <ErrorText>{serverError}</ErrorText> : null}
         <Button
-          label={submitLabel}
+          label={isNew && draft.isPrivate ? 'Add task' : submitLabel}
           loading={busy}
           onPress={() => {
             const found = validateTaskDraft(draft);
