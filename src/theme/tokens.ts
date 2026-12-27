@@ -160,13 +160,18 @@ const SOFT = { light: 0.12, dark: 0.22 } as const;
 export function softFill(colour: string, scheme: ColourScheme): string {
   const { surface } = colours[scheme];
   if (!HEX.test(colour)) return surface;
-  const part = (i: number) => {
-    const [from, to] = [surface, colour].map((hex) => parseInt(hex.slice(i, i + 2), 16));
-    return Math.round(from + (to - from) * SOFT[scheme])
+  return mix(surface, colour, SOFT[scheme]);
+}
+
+/** Two #RRGGBB colours mixed, with `part` of the second. */
+function mix(first: string, second: string, part: number): string {
+  const channel = (i: number) => {
+    const [from, to] = [first, second].map((hex) => parseInt(hex.slice(i, i + 2), 16));
+    return Math.round(from + (to - from) * part)
       .toString(16)
       .padStart(2, '0');
   };
-  return `#${part(1)}${part(3)}${part(5)}`;
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
 }
 
 function luminance(hex: string): number {
@@ -189,6 +194,17 @@ const INK = '#020617';
 export function textOn(background: string): string {
   if (!HEX.test(background)) return palette.white;
   return contrast(palette.white, background) >= 4.5 ? palette.white : INK;
+}
+
+/** Someone's colour for an icon on `fill`, made darker or lighter only as far as it needs to stand out. */
+export function markOn(colour: string, fill: string): string {
+  if (!HEX.test(colour)) return textOn(fill);
+  const towards = textOn(fill);
+  for (let part = 0; part < 1; part += 0.1) {
+    const mixed = mix(colour, towards, part);
+    if (contrast(mixed, fill) >= 3) return mixed;
+  }
+  return towards;
 }
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;

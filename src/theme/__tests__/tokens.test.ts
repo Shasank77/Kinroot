@@ -1,4 +1,4 @@
-import { colours, contrast, memberColours, softFill, textOn } from '../tokens';
+import { colours, contrast, markOn, memberColours, softFill, textOn } from '../tokens';
 
 describe.each(['light', 'dark'] as const)('%s colours are readable', (scheme) => {
   const c = colours[scheme];
@@ -26,6 +26,7 @@ describe.each(['light', 'dark'] as const)('%s colours are readable', (scheme) =>
   test.each([...memberColours, '#64748B', '#0F766E'])('a plan in %s', (colour) => {
     const fill = softFill(colour, scheme);
     for (const text of [c.text, c.softMuted, c.softPrimary, c.softSuccess]) expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(markOn(colour, fill), fill)).toBeGreaterThanOrEqual(3);
   });
 
   test('something that is not a colour gives a plain card', () => {
