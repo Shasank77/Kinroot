@@ -1,13 +1,18 @@
-// Keeps the web app on the device. scripts/web-app.mjs fills in the two values below.
+// Keeps the web app on the device. scripts/web-app.mjs fills in the three values below.
 const CACHE = 'kinroot-' + '__VERSION__';
 const FILES = ['__FILES__'];
+const PUBLIC_PAGES = ['__PUBLIC_PAGES__'];
 
 /** The home page, made to draw whichever page was asked for instead of expecting its own content. */
 async function anyPage(home) {
   const headers = new Headers(home.headers);
   headers.delete('content-length');
   headers.delete('content-encoding');
-  return new Response((await home.text()).replace('__EXPO_ROUTER_HYDRATE__=true', '__EXPO_ROUTER_HYDRATE__=false'), { headers });
+  const page = (await home.text())
+    .replace('__EXPO_ROUTER_HYDRATE__=true', '__EXPO_ROUTER_HYDRATE__=false')
+    // The home page's own title is for search results, and would show for a moment on every page.
+    .replace(/<title>[^<]*<\/title>/, '<title>Kinroot</title>');
+  return new Response(page, { headers });
 }
 
 self.addEventListener('install', (event) => {
@@ -40,6 +45,8 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     // An address with a file name, such as /robots.txt, is a file and not a page of the app.
     if (/\.[a-z0-9]+$/i.test(url.pathname)) return;
+    // The pages in landing/ aren't part of the app.
+    if (PUBLIC_PAGES.includes(url.pathname.replace(/\/$/, ''))) return;
     event.respondWith(caches.match('/', { cacheName: CACHE }).then((page) => page ?? fetch(request)));
   } else if (FILES.includes(url.pathname)) {
     event.respondWith(caches.match(url.pathname, { cacheName: CACHE }).then((file) => file ?? fetch(request)));

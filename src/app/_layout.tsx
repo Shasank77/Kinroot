@@ -18,6 +18,8 @@ import { useLeaveWithoutHousehold } from '@/lib/useLeaveWithoutHousehold';
 import { useWebApp } from '@/lib/webApp';
 import { useTheme } from '@/theme';
 
+import search from '../../landing/search.json';
+
 export { ErrorBoundary } from 'expo-router';
 
 export const unstable_settings = {
@@ -89,7 +91,7 @@ function RootNavigation() {
         screenLayout={({ children, options }) => <PageTitle title={options.title}>{children}</PageTitle>}>
         {/* Signed out, only the login pages exist, so any link lands on the welcome page. */}
         <Stack.Protected guard={!inside} redirectTo={{ name: '(tabs)' }}>
-          <Stack.Screen name="welcome" options={{ title: 'Welcome', headerShown: false }} />
+          <Stack.Screen name="welcome" options={{ title: Platform.OS === 'web' ? search.home.title : 'Welcome', headerShown: false }} />
           <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
           <Stack.Screen name="sign-up" options={{ title: 'Create an account' }} />
           <Stack.Screen name="join" options={{ title: 'Join with an invitation code' }} />

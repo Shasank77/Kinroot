@@ -39,6 +39,10 @@ if (isSecretKey(key)) {
   );
 }
 
+if (!values.EXPO_PUBLIC_SUPPORT_EMAIL?.trim()) {
+  console.log("::warning::EXPO_PUBLIC_SUPPORT_EMAIL isn't set in Expo, so the app shows hello@gurkstudio.com.au. Add it when Kinroot's own address is ready.");
+}
+
 let response;
 try {
   response = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key }, signal: AbortSignal.timeout(20_000) });

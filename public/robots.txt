@@ -1,4 +1,0 @@
-# Every page of the web app has a noindex tag (src/app/+html.tsx).
-# Search engines must be able to load a page to see that tag, so nothing is blocked here.
-User-agent: *
-Disallow:

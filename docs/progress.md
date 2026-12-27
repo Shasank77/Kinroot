@@ -2,6 +2,16 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 28 Dec 2026: public pages and store text
+
+**Done**
+- The home page can be found in search. `/maple-alternative` and `/shift-pay-australia` are new public pages in `landing/`, built as plain HTML by `scripts/landing-pages.mjs`. Every other page keeps `noindex`.
+- `scripts/check-search.mjs` runs in every web build: lengths, tags, structured data, links, store text and claims such as ratings or prices.
+- Store text is in `docs/aso-metadata.md`.
+- The support email comes from `EXPO_PUBLIC_SUPPORT_EMAIL`, with hello@gurkstudio.com.au until it's set. No personal address is left in the app.
+
+**Later**: after 31 January 2027, take the launch offer out of `landing/` and the store text. Once Maple has closed, reword its page.
+
 ## 27 Dec 2026: steps, tiles, faces and rings
 
 **Done**
