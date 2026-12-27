@@ -2,6 +2,7 @@ import { ACCESS_PRESETS } from '../access';
 import {
   assignableMembers,
   canEditTask,
+  canMakePrivate,
   canTickTask,
   countOverdue,
   describeDue,
@@ -14,6 +15,7 @@ import {
   taskNotice,
   taskToDraft,
   validateTaskDraft,
+  withPrivate,
   withTaskText,
   type FamilyTask,
 } from '../tasks';
@@ -43,6 +45,16 @@ describe('who can do what', () => {
   it('lets each assigned person tick, at any access level', () => {
     expect(canTickTask(task(), { id: 'daughter', permissions: ACCESS_PRESETS.own })).toBe(true);
     expect(canTickTask(task(), { id: 'uncle', permissions: ACCESS_PRESETS.family })).toBe(false);
+  });
+
+  it('keeps a private task to the person who made it', () => {
+    expect(canMakePrivate(null, { id: 'me' })).toBe(true);
+    expect(canMakePrivate(task(), { id: 'me' })).toBe(true);
+    expect(canMakePrivate(task(), { id: 'wife' })).toBe(false);
+    const draft = withPrivate(newTaskDraft(['wife', 'daughter']), true, 'me');
+    expect(draftToTask({ ...draft, title: 'CV' }, now)).toMatchObject({ isPrivate: true, memberIds: ['me'] });
+    expect(taskToDraft(task({ isPrivate: true }), now).isPrivate).toBe(true);
+    expect(withPrivate(draft, false, 'me')).toMatchObject({ isPrivate: false, memberIds: ['me'] });
   });
 
   it('leaves pets out, and says who has no sign-in', () => {
@@ -108,7 +120,7 @@ describe('the task form', () => {
 
   it('turns choices into a date and back', () => {
     const input = draftToTask({ ...newTaskDraft(['a', 'b']), title: ' Cake ', due: 'tomorrow', time: '5 pm' }, now);
-    expect(input).toEqual({ title: 'Cake', notes: null, dueOn: '2026-12-24', dueTime: '17:00', memberIds: ['a', 'b'] });
+    expect(input).toEqual({ title: 'Cake', notes: null, dueOn: '2026-12-24', dueTime: '17:00', memberIds: ['a', 'b'], isPrivate: false });
     expect(taskToDraft(task({ ...input }), now)).toMatchObject({ due: 'tomorrow', time: '5:00 pm' });
     expect(draftToTask({ ...newTaskDraft(['a']), title: 'x', due: 'any', time: '5 pm' }, now)).toMatchObject({ dueOn: null, dueTime: null });
   });

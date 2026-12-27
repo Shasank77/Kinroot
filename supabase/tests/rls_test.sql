@@ -927,6 +927,87 @@ do $$ begin
   assert (select count(*) from public.devices) = 1, 'Will sees his phone';
 end $$;
 
+-- Private tasks: only their person sees or changes them. Tess is the primary
+-- holder, and Will gets Edit on tasks to show that it opens nothing.
+reset role;
+update public.members set can_tasks = 'edit' where name = 'Will' and household_id = :'ht';
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+insert into public.tasks (household_id, title, member_ids, is_private)
+select :'ht', 'Tess secret', array[id], true from public.members where name = 'Tess';
+do $$ begin
+  assert (select count(*) from public.tasks where title = 'Tess secret') = 1, 'Tess sees her private task';
+  update public.tasks set done_at = now() where title = 'Tess secret';
+  assert (select done_at is not null from public.tasks where title = 'Tess secret'), 'and ticks it';
+  update public.tasks set done_at = null where title = 'Tess secret';
+  begin
+    insert into public.tasks (household_id, title, member_ids, is_private)
+    select household_id, 'Hidden for Will', array[id], true from public.members where name = 'Will';
+    raise exception 'expected nobody to hide a task in someone else''s list';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.tasks set member_ids = member_ids || (select id from public.members where name = 'Will') where title = 'Tess secret';
+    raise exception 'expected a private task to stay with one person';
+  exception when insufficient_privilege or check_violation then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', 'd2222222-2222-2222-2222-222222222222', false);
+insert into public.tasks (household_id, title, member_ids, is_private)
+select :'ht', 'Will secret', array[id], true from public.members where name = 'Will';
+do $$
+declare n int;
+begin
+  assert (select count(*) from public.tasks where title = 'Tess secret') = 0, 'Edit on tasks does not open a private one';
+  update public.tasks set title = 'Seen' where title = 'Tess secret'; get diagnostics n = row_count;
+  assert n = 0, 'nor change it';
+  delete from public.tasks where title = 'Tess secret'; get diagnostics n = row_count;
+  assert n = 0, 'nor delete it';
+  begin
+    update public.tasks set is_private = true, member_ids = (select array[id] from public.members where name = 'Tess') where title = 'Tess only';
+    raise exception 'expected nobody to make someone else''s task private';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select count(*) from public.tasks where title = 'Tess secret') = 1, 'the private task is still there';
+  assert (select count(*) from public.tasks where title = 'Will secret') = 0, 'the primary holder does not see one either';
+  update public.tasks set is_private = false where title = 'Tess secret';
+end $$;
+select set_config('request.jwt.claim.sub', 'd2222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select count(*) from public.tasks where title = 'Tess secret') = 1, 'turning private off shares it again';
+end $$;
+reset role;
+delete from public.tasks where title in ('Tess secret', 'Will secret');
+update public.members set can_tasks = 'view' where name = 'Will' and household_id = :'ht';
+
+set role authenticated;
+
+-- Someone who sees tasks but not everyone's details gets no name from a private one.
+reset role;
+update public.members set can_tasks = 'view' where name = 'Dot' and household_id = :'ht';
+insert into public.members (household_id, name, kind, access) values (:'ht', 'Quinn', 'kid', 'own') returning id as quinn \gset
+insert into public.tasks (household_id, title, member_ids, is_private) values (:'ht', 'Quinn secret', array[:'quinn']::uuid[], true);
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'd3333333-3333-3333-3333-333333333333', false);
+select set_config('test.ht', :'ht', false);
+do $$ begin
+  assert not exists (select 1 from public.people_on_my_plans(current_setting('test.ht')::uuid) where name = 'Quinn'), 'a private task gives nobody''s name away';
+end $$;
+reset role;
+update public.tasks set is_private = false where title = 'Quinn secret';
+set role authenticated;
+do $$ begin
+  assert exists (select 1 from public.people_on_my_plans(current_setting('test.ht')::uuid) where name = 'Quinn'), 'a shared one names its person';
+end $$;
+reset role;
+delete from public.tasks where title = 'Quinn secret';
+delete from public.members where id = :'quinn';
+update public.members set can_tasks = 'own' where name = 'Dot' and household_id = :'ht';
+set role authenticated;
+
 -- The phone moves to whoever signs in on it next.
 select set_config('request.jwt.claim.sub', 'd3333333-3333-3333-3333-333333333333', false);
 select public.register_device('ExponentPushToken[will-phone]', 'android');

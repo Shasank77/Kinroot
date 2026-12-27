@@ -49,6 +49,7 @@ export function tasksToItems(tasks: FamilyTask[], people: { id: string; colour: 
         memberIds: task.memberIds,
         colour: (task.memberIds.length === 1 && colours.get(task.memberIds[0])) || NEUTRAL,
         taskId: task.id,
+        ...(task.isPrivate ? { isPrivate: true } : {}),
         ...(done ? { done } : {}),
         ...(late ? { late } : {}),
       },

@@ -119,14 +119,14 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
         // With more than one person, the circles say who, so the names aren't written out as well.
         const faces = item.memberIds.flatMap((id) => people.get(id) ?? []);
         const circles = faces.length > 1 ? faces : [];
-        const isPrivate = item.kind === 'workout' || item.kind === 'phone';
+        const isPrivate = item.kind === 'workout' || item.kind === 'phone' || !!item.isPrivate;
         const checklist = item.checklist;
         const detail = [
           item.place,
           item.kind === 'task' ? (item.done ? 'Task done' : item.late ? 'Late task' : 'Task') : null,
           item.kind === 'routine' ? `Routine, ${routine ? `${routine.done} of ${item.steps} done` : item.steps === 1 ? '1 step' : `${item.steps} steps`}` : null,
           item.kind === 'routine' && helpers.length && !circles.length ? `${joinNames(helpers)} ${helpers.length === 1 ? 'helps' : 'help'}` : null,
-          (item.kind === 'event' || item.kind === 'task') && names.length && !circles.length ? names.join(', ') : null,
+          (item.kind === 'event' || item.kind === 'task') && !isPrivate && names.length && !circles.length ? names.join(', ') : null,
           item.kind === 'activity' && item.helperId && !circles.length ? `${memberName(item.helperId) ?? 'Someone'} helps` : null,
           checklist && !ticks ? (checklist.length === 1 ? '1 step' : `${checklist.length} steps`) : null,
           item.kind === 'phone' ? item.source : null,

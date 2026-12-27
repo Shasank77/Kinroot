@@ -96,6 +96,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         answer: 'Tap the plus button and choose Task, then pick who it is for. If you type a day or time, such as Bins out Tuesday 7 pm, tap the suggestion under it to set the date. It shows on their Today page, where they can tick it off.',
       },
       {
+        question: 'Can I keep a task to myself?',
+        answer: 'Yes. Turn on Only me when you add or open a task you made. Nobody else in the household sees it, not even the primary account holder. Turn it off to share the task again.',
+      },
+      {
         question: 'Can I see my Google or Apple calendar?',
         answer:
           'Yes, in the phone app. Open Me, then Phone calendars, and tap Show my phone calendars. Those events stay on your phone, and only you see them.',

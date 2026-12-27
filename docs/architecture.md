@@ -43,7 +43,7 @@ Each household has a **primary account holder** (the adult who made it, until th
 | Routines | Routines: View; Own only sees theirs and steps they help with | Routines: Edit; ticking also by the person and the helper |
 | Permissions, primary holder | As members | Only the primary holder (`transfer_primary()` hands the role on) |
 | Shopping | Shopping: View | Shopping: Edit |
-| Tasks | Tasks: View; anyone assigned a task, at every level | Tasks: Edit; anyone keeps tasks only for themselves, and people assigned can tick (`private.sees_tasks()`, `private.edits_tasks()`) |
+| Tasks | Tasks: View; anyone assigned a task, at every level | Tasks: Edit; anyone keeps tasks only for themselves, and people assigned can tick (`private.sees_tasks()`, `private.edits_tasks()`). A private task (`is_private`) is only for the person who made it: a restrictive policy keeps everyone else out, the primary holder included |
 | Activity reminders | Only the person they belong to | Only that person. The plan's own starting reminder follows the plan's rules |
 | Jobs, pay rates, work entries | Only the person they belong to | Only that person |
 | My Health: settings, workouts, energy, habits, quiet times | Only the person they belong to, never the primary holder | Only that person, adults only. Nothing saves until they turn My Health on (`health_settings`), and deleting that row deletes the rest |

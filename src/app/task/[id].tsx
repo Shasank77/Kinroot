@@ -8,7 +8,7 @@ import { errorText, useDeleteTask, useMembers, useMyHousehold, useSaveTask, useT
 import { useReminders } from '@/data/reminders';
 import { changedParts } from '@/domain/editing';
 import { findReminder } from '@/domain/reminders';
-import { canEditTask, canEditTasks, describeDue, draftToTask, TASK_PARTS, taskToDraft, type FamilyTask } from '@/domain/tasks';
+import { canEditTask, canEditTasks, canMakePrivate, describeDue, draftToTask, TASK_PARTS, taskToDraft, type FamilyTask } from '@/domain/tasks';
 import { finishForm } from '@/lib/leaveForm';
 import { saveEdit } from '@/lib/saveEdit';
 import { deleteWithUndo } from '@/lib/undo';
@@ -62,6 +62,7 @@ export default function EditTaskScreen() {
         savedReminder={task.reminder}
         members={members.data}
         canAssign={canEditTasks(me)}
+        privateFor={canMakePrivate(task, me) ? me.id : undefined}
         submitLabel="Save"
         busy={save.isPending}
         serverError={errorText(save.error)}

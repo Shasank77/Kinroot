@@ -62,6 +62,8 @@ export interface TimelineItem {
   timeOffId?: string;
   /** A task someone has finished. */
   done?: boolean;
+  /** A task only this person sees. */
+  isPrivate?: boolean;
   /** A task that was due before today. */
   late?: boolean;
   routineId?: string;
