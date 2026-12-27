@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Avatar, Card, Chevron, Reveal } from '@/components/ui';
+import { AppText, Avatar, Chevron, Reveal } from '@/components/ui';
 import type { PersonName } from '@/data/types';
 import { sortItems, type Routine, type RoutineCheck, type RoutineItem } from '@/domain/family';
 import { formatTime } from '@/domain/time';
@@ -9,7 +9,7 @@ import { useTheme } from '@/theme';
 
 import { RoutineSteps } from './RoutineSteps';
 
-interface RoutinesCardProps {
+interface RoutineRowsProps {
   routines: Routine[];
   people: Map<string, PersonName>;
   checks: RoutineCheck[];
@@ -20,12 +20,12 @@ interface RoutinesCardProps {
 }
 
 /** Today's routines, a row each. A tap opens the steps, as on Today. */
-export function RoutinesCard({ routines, people, checks, canTick, onToggle, onEdit }: RoutinesCardProps) {
+export function RoutineRows({ routines, people, checks, canTick, onToggle, onEdit }: RoutineRowsProps) {
   const theme = useTheme();
   const [openId, setOpenId] = useState<string | null>(null);
   const ticked = new Set(checks.map((c) => c.routineItemId));
   return (
-    <Card>
+    <>
       {routines.map((routine) => {
         const who = people.get(routine.memberId);
         const open = openId === routine.id;
@@ -64,6 +64,6 @@ export function RoutinesCard({ routines, people, checks, canTick, onToggle, onEd
           </View>
         );
       })}
-    </Card>
+    </>
   );
 }

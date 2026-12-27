@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, TextField } from '@/components/ui';
+import { AppText, Button, Card, ChoiceChips, DateField, ErrorText, StickyFooter, TextField } from '@/components/ui';
 import { useWorkEntries } from '@/data/hooks';
 import { parseDate } from '@/domain/eventInput';
 import { addDays } from '@/domain/recurrence';
@@ -81,17 +81,19 @@ export function TimeOffForm({ id, initial, asksPaid, submitLabel, busy, serverEr
           </AppText>
         </>
       ) : null}
-      {serverError ? <ErrorText>{serverError}</ErrorText> : null}
-      <Button
-        label={submitLabel}
-        loading={busy}
-        onPress={() => {
-          const found = validateTimeOff(draft, asksPaid);
-          setErrors(found);
-          if (Object.keys(found).length > 0) revealError();
-          else onSubmit(draft);
-        }}
-      />
+      <StickyFooter>
+        {serverError ? <ErrorText>{serverError}</ErrorText> : null}
+        <Button
+          label={submitLabel}
+          loading={busy}
+          onPress={() => {
+            const found = validateTimeOff(draft, asksPaid);
+            setErrors(found);
+            if (Object.keys(found).length > 0) revealError();
+            else onSubmit(draft);
+          }}
+        />
+      </StickyFooter>
     </Card>
   );
 }

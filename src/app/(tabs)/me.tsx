@@ -83,7 +83,7 @@ export default function MeScreen() {
                   detail={
                     plan.ready
                       ? `${PLANS[plan.plan].name}${plan.note ? `, ${plan.note}` : ''}${plan.offerUntil ? `. Everything is free until ${longDate(plan.offerUntil)}` : ''}`
-                      : undefined
+                      : ' ' // Keeps the line's place, so the page doesn't jump when it loads.
                   }
                   onPress={() => router.push('/plans')}
                 />
