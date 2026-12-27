@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform } from 'react-native';
 
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { useTheme } from '@/theme';
+import { textOn, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 
-/** The tick box drawn on checklist rows; the row itself handles the press. Round on the shopping list. */
-export function CheckBox({ on, round }: { on: boolean; round?: boolean }) {
+/** The tick box drawn on checklist rows; the row itself handles the press. Round on the shopping list and the day's plans, there in the plan's colour. */
+export function CheckBox({ on, round, colour }: { on: boolean; round?: boolean; colour?: string }) {
   const theme = useTheme();
+  const fill = colour ?? theme.colours.primaryFill;
   const reduced = useReducedMotion();
   const [size] = useState(() => new Animated.Value(1));
   const was = useRef(on);
@@ -31,13 +32,13 @@ export function CheckBox({ on, round }: { on: boolean; round?: boolean }) {
         height: 24,
         borderRadius: round ? 12 : 6,
         borderWidth: 2,
-        borderColor: on ? theme.colours.primaryFill : theme.colours.outline,
-        backgroundColor: on ? theme.colours.primaryFill : theme.colours.surface,
+        borderColor: on ? fill : theme.colours.outline,
+        backgroundColor: on ? fill : theme.colours.surface,
         alignItems: 'center',
         justifyContent: 'center',
         transform: [{ scale: size }],
       }}>
-      {on ? <AppText colour={theme.colours.primaryText} style={{ lineHeight: 18 }}>✓</AppText> : null}
+      {on ? <AppText colour={colour ? textOn(colour) : theme.colours.primaryText} style={{ lineHeight: 18 }}>✓</AppText> : null}
     </Animated.View>
   );
 }

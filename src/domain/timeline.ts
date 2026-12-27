@@ -242,6 +242,23 @@ export function isOver(item: Pick<TimelineItem, 'kind' | 'start' | 'end' | 'allD
   return end <= now;
 }
 
+/** How long a plan runs on one day, in minutes, and how much of that has passed, from 0 to 1. */
+export function planProgress(item: Pick<TimelineItem, 'kind' | 'start' | 'end' | 'allDay' | 'done'>, day: Date, now: Date): { minutes: number; passed: number } {
+  const over = isOver(item, now);
+  if (item.allDay || !item.end) return { minutes: 0, passed: over ? 1 : 0 };
+  const dayStart = startOfDay(day);
+  const from = Math.max(item.start.getTime(), dayStart.getTime());
+  const to = Math.min(item.end.getTime(), addDays(dayStart, 1).getTime());
+  const length = Math.max(0, to - from);
+  const passed = over ? 1 : isOver({ ...item, kind: 'event' }, now) || !length ? 0 : Math.min(1, Math.max(0, (now.getTime() - from) / length));
+  return { minutes: length / 60_000, passed };
+}
+
+/** On right now, with an end to wait for. */
+export function isOn(item: Pick<TimelineItem, 'start' | 'end' | 'allDay'>, now: Date): boolean {
+  return !item.allDay && !!item.end && item.start <= now && item.end > now;
+}
+
 /** Which item of today's list the "Now" line goes above, or the list's length for the end. Null when the day has no times. */
 export function nowLineAt(items: Pick<TimelineItem, 'start' | 'allDay'>[], day: Date, now: Date): number | null {
   if (startOfDay(day).getTime() !== startOfDay(now).getTime() || items.every((i) => i.allDay)) return null;

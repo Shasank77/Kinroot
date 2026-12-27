@@ -191,6 +191,7 @@ export default function TodayScreen() {
             ? () => router.push({ pathname: '/event/new', params: { date: toDateText(day.date) } })
             : undefined
         }
+        compact={view === 'week'}
         emptyPicture={view === 'day'}
         emptyText={isToday ? 'Nothing planned today.' : 'Nothing planned.'}
       />

@@ -1,4 +1,4 @@
-import { buildTimeline, filterByMember, formatClock, eventStart, formatDay, formatDayInSentence, formatDayLabel, formatDayRange, formatLongDate, groupByDay, isOver, nowLineAt, planTime, stillToCome, timeOnDay, type CalendarEvent, type TimelineItem } from '../timeline';
+import { buildTimeline, filterByMember, formatClock, eventStart, formatDay, formatDayInSentence, formatDayLabel, formatDayRange, formatLongDate, groupByDay, isOn, isOver, nowLineAt, planProgress, planTime, stillToCome, timeOnDay, type CalendarEvent, type TimelineItem } from '../timeline';
 
 const d = (y: number, m: number, day: number, h = 0, min = 0) => new Date(y, m - 1, day, h, min);
 const iso = (date: Date) => date.toISOString();
@@ -222,5 +222,31 @@ describe('plans beside the date', () => {
       item('ticked', { kind: 'task', done: true }),
     ];
     expect(stillToCome(items, 'sam', new Date(2026, 11, 23, 8, 30)).map((i) => i.key)).toEqual(['everyone', 'later', 'any time']);
+  });
+});
+
+describe('how far a plan is', () => {
+  const day = new Date(2026, 11, 23);
+  const now = new Date(2026, 11, 23, 12);
+  const plan = (start: Date, end: Date | null, patch: Partial<TimelineItem> = {}) => ({ kind: 'event' as const, start, end, allDay: false, ...patch });
+  const h = (hour: number) => new Date(2026, 11, 23, hour);
+
+  test('its length and how much has passed', () => {
+    expect(planProgress(plan(h(11), h(15)), day, now)).toEqual({ minutes: 240, passed: 0.25 });
+    expect(planProgress(plan(h(13), h(14)), day, now)).toEqual({ minutes: 60, passed: 0 });
+    expect(planProgress(plan(h(9), h(10)), day, now)).toEqual({ minutes: 60, passed: 1 });
+    expect(planProgress(plan(h(9), null), day, now)).toEqual({ minutes: 0, passed: 1 });
+    expect(planProgress(plan(h(9), null, { kind: 'task' }), day, now)).toEqual({ minutes: 0, passed: 0 });
+    expect(planProgress(plan(day, null, { allDay: true }), day, now)).toEqual({ minutes: 0, passed: 0 });
+  });
+
+  test('a night shift counts only the part on this day', () => {
+    const night = plan(new Date(2026, 11, 22, 22), h(6));
+    expect(planProgress(night, day, h(3))).toEqual({ minutes: 360, passed: 0.5 });
+    expect(planProgress(night, new Date(2026, 11, 22), h(3))).toEqual({ minutes: 120, passed: 1 });
+  });
+
+  test('on now', () => {
+    expect([plan(h(11), h(13)), plan(h(12), h(13)), plan(h(11), h(12)), plan(h(11), null), plan(day, null, { allDay: true })].map((p) => isOn(p, now))).toEqual([true, true, false, false, false]);
   });
 });

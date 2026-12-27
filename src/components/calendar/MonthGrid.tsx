@@ -14,13 +14,13 @@ export function plansText(count: number): string {
   return count === 0 ? 'nothing planned' : count === 1 ? '1 plan' : `${count} plans`;
 }
 
-/** A dot for each colour a day has plans in, or all in one colour. */
-export function DayDots({ items, colour }: { items: TimelineItem[]; colour?: string }) {
+/** A dot for each colour a day has plans in. */
+function DayDots({ items }: { items: TimelineItem[] }) {
   const colours = [...new Set(items.map((i) => i.colour))].slice(0, DOTS);
   return (
     <View style={{ flexDirection: 'row', gap: 3, minHeight: 6 }}>
       {colours.map((own) => (
-        <View key={own} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colour ?? own }} />
+        <View key={own} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: own }} />
       ))}
     </View>
   );
