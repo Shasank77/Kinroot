@@ -16,18 +16,24 @@ interface WorkTilesProps {
   /** Where the shifts and the income are on the page. */
   shifts: SectionRef;
   income: SectionRef;
+  /** Goes back to this week, which the tiles are about. */
+  onThisWeek(): void;
   /** Pay is part of Plus. */
   showPay: boolean;
 }
 
 /** This week's hours and pay, and the next shift. */
-export function WorkTiles({ shifts, income, showPay }: WorkTilesProps) {
+export function WorkTiles({ shifts, income, onThisWeek, showPay }: WorkTilesProps) {
   const me = useMyHousehold().data?.me;
   const show = useShowSection();
+  const open = (section: SectionRef) => {
+    onThisWeek();
+    show(section);
+  };
   return (
     <Tiles>
-      <HoursTile onPress={() => show(shifts)} />
-      {showPay ? <PayTile onPress={() => show(income)} /> : null}
+      <HoursTile onPress={() => open(shifts)} />
+      {showPay ? <PayTile onPress={() => open(income)} /> : null}
       {me ? <NextShiftTile meId={me.id} /> : null}
     </Tiles>
   );

@@ -51,6 +51,9 @@ import { PageSection, useSectionRef } from '@/lib/revealError';
 import { useNow, useToday } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
+/** Figures older than this say they are being updated. */
+const OLD_MS = 60_000;
+
 /** Monday of the week that holds the day. */
 function weekStart(day: Date): Date {
   const d = startOfDay(day);
@@ -87,7 +90,7 @@ export default function WorkScreen() {
   // The weeks on either side, with the days this page loads around them.
   useWorkAhead(
     [7, -7].map((days) => workRange(addDays(week, days))),
-    !!work.data && !!everyJob.data,
+    everyJob.data ? work.dataUpdatedAt : 0,
   );
   const regular = useRegularShifts();
   const running = (regular.data ?? []).filter((shift) => !shift.endsOn || (parseDate(shift.endsOn) ?? today) >= today);
@@ -109,6 +112,8 @@ export default function WorkScreen() {
   }
 
   const entries = work.data ?? [];
+  // Figures from an earlier visit show while the new ones load, so say they may change.
+  const updating = !!work.data && work.isFetching && now.getTime() - work.dataUpdatedAt > OLD_MS;
   const jobById = new Map(allJobs.map((j) => [j.id, j]));
   const thisWeek = entries.filter((e) => new Date(e.startsAt) >= week && new Date(e.startsAt) < weekEnd);
   const active = new Set((jobs.data ?? []).map((j) => j.id));
@@ -180,7 +185,7 @@ export default function WorkScreen() {
 
   return (
     <Screen title="Work" subtitle="Jobs, clients, hours and income" columns floating={<AddButton date={toDateText(isThisWeek ? today : week)} />}>
-      <WorkTiles shifts={shiftsPart} income={incomePart} showPay={showIncome} />
+      <WorkTiles shifts={shiftsPart} income={incomePart} onThisWeek={() => setPickedWeek(null)} showPay={showIncome} />
       <Columns
         parts={[
           {
@@ -194,8 +199,13 @@ export default function WorkScreen() {
                   style={{ minHeight: 44, justifyContent: 'center' }}>
                   <AppText colour={theme.colours.primary}>‹ Earlier</AppText>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setPickedWeek(null)}>
+                <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setPickedWeek(null)} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
                   <CardTitle>Week of {formatDay(week)}</CardTitle>
+                  {isThisWeek ? null : (
+                    <AppText variant="caption" colour={theme.colours.primary}>
+                      Back to this week
+                    </AppText>
+                  )}
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -332,7 +342,7 @@ export default function WorkScreen() {
                 <Card>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     <CardTitle icon="money">{showTax ? 'Estimated income' : 'Estimated income before tax'}</CardTitle>
-                    {showIncome ? null : <TierBadge tier="plus" />}
+                    {showIncome ? updating ? <AppText variant="caption" muted>Updating…</AppText> : null : <TierBadge tier="plus" />}
                   </View>
                   {!showIncome ? (
                     <AppText muted>
