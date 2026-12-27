@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { ClashNote } from '@/components/calendar/ClashNote';
@@ -10,7 +10,7 @@ import { currencySymbol } from '@/domain/moneySettings';
 import { endsNextDay, parseDate } from '@/domain/eventInput';
 import { addDays } from '@/domain/recurrence';
 import { formatClock } from '@/domain/timeline';
-import { earningsVary, ENTRY_KIND_LABELS, isAppWork, overlappingEntry, usualEntryKind, type Job, type WorkEntryKind } from '@/domain/work';
+import { earningsVary, ENTRY_KIND_LABELS, isAppWork, overlappingEntry, usualEntryKind, type Job, type WorkEntry, type WorkEntryKind } from '@/domain/work';
 import { amountText, validateWorkDraft, workDraftToInput, type WorkDraft, type WorkDraftErrors } from '@/domain/workInput';
 import { useUnsavedGuard } from '@/lib/leaveForm';
 import { useToday } from '@/lib/useNow';
@@ -55,6 +55,39 @@ export function WorkForm({ entryId, initial, jobs, timesFor, submitLabel, busy, 
   const others = useMemo(() => (nearby.data ?? []).filter((e) => e.id !== entryId), [nearby.data, entryId]);
   // What would be saved, once the form has nothing wrong in it.
   const input = useMemo(() => (Object.keys(validateWorkDraft(draft)).length ? null : workDraftToInput(draft)), [draft]);
+
+  const submit = (entries: WorkEntry[]) => {
+    const found = validateWorkDraft(draft);
+    setErrors(found);
+    setOverlap(undefined);
+    if (Object.keys(found).length > 0) {
+      revealError();
+      return;
+    }
+    const clash = overlappingEntry(workDraftToInput(draft), job, entries, entryId);
+    if (clash) {
+      const times = `${formatClock(new Date(clash.startsAt))} to ${formatClock(new Date(clash.endsAt))}`;
+      setOverlap(`You already have ${times} logged for ${job?.name ?? 'this job'}. Change these times or that entry.`);
+      return;
+    }
+    onSubmit(draft);
+  };
+  const [waiting, setWaiting] = useState(false);
+  const latestDraft = useRef(draft);
+  useEffect(() => {
+    latestDraft.current = draft;
+  });
+  const taps = useRef(0);
+  const onPress = async () => {
+    const tap = ++taps.current;
+    if (!nearby.isLoading) return submit(nearby.data ?? []);
+    // Another date loads the work around it. Only a tap before that is done has to wait for it.
+    setWaiting(true);
+    const { data } = await nearby.refetch({ cancelRefetch: false });
+    setWaiting(false);
+    // Something changed meanwhile, so it takes another tap.
+    if (taps.current === tap && latestDraft.current === draft) submit(data ?? []);
+  };
 
   return (
     <Card style={{ gap: theme.spacing.md }}>
@@ -160,23 +193,8 @@ export function WorkForm({ entryId, initial, jobs, timesFor, submitLabel, busy, 
         ) : null}
         <Button
           label={submitLabel}
-          loading={busy || nearby.isLoading}
-          onPress={() => {
-            const found = validateWorkDraft(draft);
-            setErrors(found);
-            setOverlap(undefined);
-            if (Object.keys(found).length > 0) {
-              revealError();
-              return;
-            }
-            const clash = overlappingEntry(workDraftToInput(draft), job, nearby.data ?? [], entryId);
-            if (clash) {
-              const times = `${formatClock(new Date(clash.startsAt))} to ${formatClock(new Date(clash.endsAt))}`;
-              setOverlap(`You already have ${times} logged for ${job?.name ?? 'this job'}. Change these times or that entry.`);
-              return;
-            }
-            onSubmit(draft);
-          }}
+          loading={busy || (waiting && nearby.isLoading)}
+          onPress={onPress}
         />
       </StickyFooter>
     </Card>

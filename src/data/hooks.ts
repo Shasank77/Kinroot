@@ -457,26 +457,33 @@ export function useWorkEntries(from: Date, to: Date) {
   return useQuery({ ...workQuery(repo, me?.id, from, to), enabled: !!me && me.kind === 'adult' });
 }
 
-/** Loads these times too once `ready`, so the page that shows them opens at once. */
-export function useWorkAhead(ranges: { from: Date; to: Date }[], ready: boolean) {
+/**
+ * Loads these times too once the page's own work has, so the page that shows
+ * them opens at once. `loadedAt` is when that was, 0 until then: each time it
+ * loads again these do too, or a week next door would open with old figures.
+ */
+export function useWorkAhead(ranges: { from: Date; to: Date }[], loadedAt: number) {
   const repo = useRepo();
   const client = useQueryClient();
   const me = useMyHousehold().data?.me;
   const memberId = me?.kind === 'adult' ? me.id : undefined;
   const wanted = ranges.map(({ from, to }) => `${from.getTime()}-${to.getTime()}`).join(',');
   useEffect(() => {
-    if (!ready || !memberId) return;
+    if (!loadedAt || !memberId) return;
     for (const range of wanted.split(',')) {
       const [from, to] = range.split('-').map((time) => new Date(Number(time)));
       client.prefetchQuery(workQuery(repo, memberId, from, to));
     }
-  }, [client, repo, memberId, wanted, ready]);
+  }, [client, repo, memberId, wanted, loadedAt]);
 }
 
 function useInvalidateWork() {
   const client = useQueryClient();
-  return () =>
-    Promise.all(['jobs', 'work', 'busy', 'regular-shifts', 'time-off'].map((key) => client.invalidateQueries({ queryKey: [key] })));
+  return () => {
+    // Weeks that aren't on screen would open with their old hours and pay before the new ones arrive.
+    client.removeQueries({ queryKey: ['work'], type: 'inactive' });
+    return Promise.all(['jobs', 'work', 'busy', 'regular-shifts', 'time-off'].map((key) => client.invalidateQueries({ queryKey: [key] })));
+  };
 }
 
 export function useSaveJob() {
