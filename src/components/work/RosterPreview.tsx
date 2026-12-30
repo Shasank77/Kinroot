@@ -55,7 +55,9 @@ export function RosterPreview({ input, job, shiftId }: RosterPreviewProps) {
   const now = useNow().getTime();
   const own = useWorkEntries(addDays(from, -1), addDays(from, 2 * LOOK_AHEAD_DAYS));
   const ownWork = own.data;
-  const skipped = useRegularShifts().data?.find((s) => s.id === shiftId)?.skipped;
+  const saved = useRegularShifts().data?.find((s) => s.id === shiftId);
+  const skipped = saved?.skipped;
+  const savedStartsOn = saved?.startsOn;
   const shifts = useMemo(
     () =>
       shiftsAfterSaving({
@@ -63,6 +65,7 @@ export function RosterPreview({ input, job, shiftId }: RosterPreviewProps) {
         memberId: job.memberId,
         shiftId,
         skipped: skipped ?? [],
+        savedStartsOn,
         own: ownWork ?? [],
         from: new Date(fromTime),
         days: 2 * LOOK_AHEAD_DAYS,
@@ -73,7 +76,7 @@ export function RosterPreview({ input, job, shiftId }: RosterPreviewProps) {
           return off ? (off.paid ? 'paid' : 'unpaid') : null;
         },
       }),
-    [input, job.memberId, shiftId, skipped, ownWork, fromTime, now, holidays, timeOff],
+    [input, job.memberId, shiftId, skipped, savedStartsOn, ownWork, fromTime, now, holidays, timeOff],
   );
 
   // Pay is worked out minute by minute, so only for the days that are shown.

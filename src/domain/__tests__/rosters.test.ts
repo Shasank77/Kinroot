@@ -110,6 +110,16 @@ describe('the preview of a roster', () => {
     expect(dayRanges(sharedDaysOff(list, from, 4).days)).toEqual(['Sat 2 Jan to Mon 4 Jan']);
   });
 
+  it('adds last night’s shift when saving fills in days before today', () => {
+    // Seen on Thu 31 Dec: the night of 30 December ends this morning, and the nights before are over.
+    const seen = { ...base, from: d(2026, 12, 31), now: new Date(2026, 11, 31, 9), days: 3 };
+    expect(starts(shiftsAfterSaving(seen))).toEqual(['2026-12-30', '2026-12-31']);
+    const change = { ...seen, shiftId: 'r' };
+    expect(starts(shiftsAfterSaving({ ...change, savedStartsOn: '2026-12-29' }))).toEqual(['2026-12-30', '2026-12-31']);
+    expect(starts(shiftsAfterSaving({ ...change, savedStartsOn: '2026-12-28' }))).toEqual(['2026-12-31']);
+    expect(starts(shiftsAfterSaving({ ...change, savedStartsOn: '2026-12-29', skipped: ['2026-12-30'] }))).toEqual(['2026-12-31']);
+  });
+
   it('names a shift that isn’t on the pattern by its start', () => {
     expect([6, 14, 22, 1].map((h) => shiftKindAt(new Date(2026, 11, 28, h)))).toEqual(['D', 'A', 'N', 'N']);
   });

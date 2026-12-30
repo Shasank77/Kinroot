@@ -1,32 +1,33 @@
-// Facts about Maple come from its own farewell page, checked 28 Dec 2026:
+// Facts about Maple come from its own farewell page, checked 30 Dec 2026:
 // https://www.growmaple.com/farewell. Only say what Kinroot does today.
+// The wording is right both on Maple's last day and after it.
 export default {
   path: '/maple-alternative',
-  title: 'Maple App Shutting Down? A Maple Alternative for Australia',
+  title: 'Maple App Shutdown: A Maple Alternative for Australia',
   description:
-    'Maple closes on 31 December 2026. Save your calendar, lists and chores in 3 steps, then try Kinroot, a private family organizer made in Australia.',
+    'Maple’s last day was set for 31 December 2026. Get your calendar, lists and chores back in order in 3 steps, then try Kinroot, made in Australia.',
   menu: 'Moving from Maple',
-  updated: '2026-12-28',
+  updated: '2026-12-31',
   screenshot: { file: 'today.webp', alt: 'Kinroot’s Today page: a greeting, the day’s plans in order and faces to switch person.' },
-  heading: 'The Maple app is shutting down. Here’s how to move your family.',
-  lead: 'Maple’s last day is 31 December 2026. After that, <a href="https://www.growmaple.com/farewell" rel="noopener">Maple says</a> accounts close and everything in them is deleted for good. Save your things first, then choose what’s next.',
+  heading: 'The Maple app has reached its last day. Here’s how to move your family.',
+  lead: 'Maple set 31 December 2026 as its last day. After that, <a href="https://www.growmaple.com/farewell" rel="noopener">Maple says</a> accounts close and everything in them is deleted for good. If it still opens for you, save your things now. If not, you can put most of it back together.',
   body: `
 <section>
-  <h2>Save your Maple data in 3 steps</h2>
+  <h2>Get your plans back in 3 steps</h2>
   <p>Do the calendar first.</p>
   <ol class="steps">
     <li>
-      <h3>Export your calendar before you disconnect it</h3>
-      <p>If Maple is connected to Google Calendar, open Google Calendar on a computer. Go to <b>Settings</b>, then <b>Import &amp; export</b>, and choose <b>Export</b>. You get a zip with a file for each calendar.</p>
-      <p>Only disconnect Maple after that. Disconnecting can remove Maple’s events from Google. Not connected? Write down the dates that matter, such as birthdays, appointments and school terms.</p>
+      <h3>Save your calendar</h3>
+      <p>Was Maple connected to Google Calendar? Open Google Calendar on a computer and see which plans are still there. Go to <b>Settings</b>, then <b>Import &amp; export</b>, and choose <b>Export</b>. You get a zip with a file for each calendar.</p>
+      <p>Do that before you disconnect Maple, because disconnecting can remove its events from Google. Not connected? Write down the dates that matter, such as birthdays, appointments and school terms. School emails and appointment messages can help you find them.</p>
     </li>
     <li>
-      <h3>Copy your lists and recipes</h3>
-      <p>Paste shopping lists, to-do lists, notes and the recipes you really cook into a document or your notes app. If something won’t copy, take a screenshot.</p>
+      <h3>Collect your lists and recipes</h3>
+      <p>If Maple still opens, paste your shopping lists, to-do lists, notes and the recipes you really cook into a document, or take screenshots. If it doesn’t, start with this week’s shopping and add the rest as you remember it.</p>
     </li>
     <li>
       <h3>Write down your repeating chores</h3>
-      <p>For each one, note who does it, which days and what time. This is the part that’s hardest to remember later.</p>
+      <p>For each one, note who does it, which days and what time. Ask everyone at home, because each person remembers their own.</p>
     </li>
   </ol>
 </section>
