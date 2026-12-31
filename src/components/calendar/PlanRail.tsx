@@ -50,6 +50,9 @@ export function PlanRail({ item, time, timeSpoken, height, passed, now, last, ch
       <SymbolView name={ICONS[planIcon(item)]} tintColor={colour} size={ICON} />
     </View>
   );
+  // "Until 7:00 am" takes two lines. Now goes under the time, however tall that is.
+  const timeBottom = theme.spacing.xs + (time?.startsWith('Until') ? 2 : 1) * theme.type.caption.lineHeight;
+  const nowTop = Math.min(height - 18, passed * height - 9);
   return (
     <View style={{ flexDirection: 'row' }}>
       {time ? (
@@ -58,7 +61,7 @@ export function PlanRail({ item, time, timeSpoken, height, passed, now, last, ch
             {time}
           </AppText>
           {now ? (
-            <AppText variant="caption" colour={theme.colours.primary} style={{ position: 'absolute', left: 0, top: Math.min(height - 18, Math.max(24, passed * height - 9)) }}>
+            <AppText variant="caption" colour={theme.colours.primary} style={{ marginTop: Math.max(0, nowTop - timeBottom) }}>
               Now
             </AppText>
           ) : null}

@@ -2,13 +2,21 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 31 Dec 2026: fixes from the test before launch
+
+**Done**
+- Migration `20261231100000_private_tasks_live.sql`: when a task turns private, the maker's row in `members` is touched, so other open screens load their tasks again and it leaves them at once. Live sync never tells people about a row they can no longer see.
+- The roster preview adds last night's shift when saving would (a new roster that has begun, or one moved to an earlier first day).
+- On Today, Now goes under a time that takes two lines.
+- The Maple page is right on and after Maple's last day.
+
 ## 28 Dec 2026: private tasks
 
 **Done**
 - Migration `20261228100000_private_tasks.sql` adds `is_private` to `tasks`, with a restrictive policy so only the person who made it sees, changes, ticks or deletes it, whatever others' access. Apply it before publishing, because the app reads the new column.
 - The task form has an Only me switch, off by default. It shows on new tasks and on ones the person made. Private tasks have a lock on Family and Today.
 
-**Not covered**: a task made private while it is saved on someone else's device stays there until that device loads the tasks again, because live sync doesn't announce rows a person can no longer see. Checked in a browser only, not on a real phone.
+**Not covered**: checked in a browser only, not on a real phone.
 
 ## 28 Dec 2026: public pages and store text
 
@@ -18,7 +26,7 @@ Newest first. The live progress report and work tracker are kept in the Kinroot 
 - Store text is in `docs/aso-metadata.md`.
 - The support email comes from `EXPO_PUBLIC_SUPPORT_EMAIL`, with hello@gurkstudio.com.au until it's set. No personal address is left in the app.
 
-**Later**: after 31 January 2027, take the launch offer out of `landing/` and the store text. Once Maple has closed, reword its page.
+**Later**: after 31 January 2027, take the launch offer out of `landing/` and the store text.
 
 ## 27 Dec 2026: steps, tiles, faces and rings
 

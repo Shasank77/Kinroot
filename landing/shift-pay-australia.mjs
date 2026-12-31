@@ -52,6 +52,6 @@ export default {
   <p>Other adults in your household can’t see your jobs, pay rates, tax estimate or health details. If you share your work times, they see when you’re working and nothing about what you earn. Exercise minutes show only if you add them to a family challenge.</p>
 </section>
 `,
-  also: { path: '/maple-alternative', text: 'Leaving the Maple app? Save your data first' },
+  also: { path: '/maple-alternative', text: 'Coming from the Maple app? See how to move your family' },
   note: 'Pay and tax figures are estimates, not financial or tax advice. Your payslip is what counts.',
 };

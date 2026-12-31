@@ -979,6 +979,17 @@ select set_config('request.jwt.claim.sub', 'd2222222-2222-2222-2222-222222222222
 do $$ begin
   assert (select count(*) from public.tasks where title = 'Tess secret') = 1, 'turning private off shares it again';
 end $$;
+-- Live sync can't tell the others about a row they no longer see, so the maker's own row changes instead.
+select set_config('request.jwt.claim.sub', 'd1111111-1111-1111-1111-111111111111', false);
+select updated_at as tess_seen from public.members where name = 'Tess' and household_id = :'ht' \gset
+update public.tasks set title = 'Tess secret', notes = 'Shared' where title = 'Tess secret';
+select updated_at = :'tess_seen' as quiet from public.members where name = 'Tess' and household_id = :'ht' \gset
+update public.tasks set is_private = true where title = 'Tess secret';
+select updated_at > :'tess_seen' as announced from public.members where name = 'Tess' and household_id = :'ht' \gset
+select set_config('test.announced', (:'quiet'::boolean and :'announced'::boolean)::text, false);
+do $$ begin
+  assert current_setting('test.announced')::boolean, 'only turning a task private is announced to the household';
+end $$;
 reset role;
 delete from public.tasks where title in ('Tess secret', 'Will secret');
 update public.members set can_tasks = 'view' where name = 'Will' and household_id = :'ht';
