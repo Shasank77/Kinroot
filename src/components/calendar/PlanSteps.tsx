@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, CheckBox, Chevron, Reveal } from '@/components/ui';
+import { AppText, CheckBox, CrossOutText, Chevron, Reveal } from '@/components/ui';
 import { Pressable } from '@/components/ui/Press';
 import { useTheme } from '@/theme';
 
@@ -52,9 +52,9 @@ export function PlanSteps({ title, steps, ticked, canTick, onToggle, startsOpen 
                 onPress={() => onToggle(step, !on)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>
                 <CheckBox on={on} />
-                <AppText muted={on} style={[{ flex: 1 }, on ? { textDecorationLine: 'line-through' } : null]}>
+                <CrossOutText done={on} style={{ flex: 1 }}>
                   {step}
-                </AppText>
+                </CrossOutText>
               </Pressable>
             );
           })}

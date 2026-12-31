@@ -3,7 +3,7 @@ import { SymbolView } from '@/components/ui/SymbolView';
 import { Fragment, useState, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
-import { AppText, AvatarStack, Card, CheckBox, Chevron, ICONS, Picture, Reveal } from '@/components/ui';
+import { AppText, AvatarStack, Card, CheckBox, CrossOutText, Chevron, ICONS, Picture, Reveal } from '@/components/ui';
 import type { PersonName } from '@/data/types';
 import { formatTimeLeft } from '@/domain/nextUp';
 import { startOfDay } from '@/domain/recurrence';
@@ -146,9 +146,9 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
           <View style={{ flexDirection: 'row', gap: theme.spacing.sm, alignItems: 'center', minHeight: height }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               {timesAside ? null : whenText}
-              <AppText variant="subtitle" muted={over} style={over ? { textDecorationLine: 'line-through' } : undefined}>
+              <CrossOutText variant="subtitle" done={over}>
                 {item.title}
-              </AppText>
+              </CrossOutText>
               {timesAside ? whenText : null}
               {detail ? (
                 <AppText variant="caption" muted>
@@ -206,6 +206,7 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
               height={height}
               passed={over ? 1 : progress.passed}
               now={on === index ? now : undefined}
+              moving={lineAt !== null && !over && isOn(item, now)}
               last={index === items.length - 1 && line !== items.length}>
               {shown}
               {checklist && ticks ? (

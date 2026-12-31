@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { LoadState, type Loading } from '@/components/LoadState';
 import { AddButton } from '@/components/AddButton';
-import { AppText, Button, Card, CardTitle, Columns, ErrorText, ICONS, LinkRow, Picture, Screen, SoftCard, SymbolView, TierBadge } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, Columns, ErrorText, ICONS, LinkRow, OnNow, Picture, Screen, SoftCard, SymbolView, TierBadge } from '@/components/ui';
 import { Pressable } from '@/components/ui/Press';
 import { TaxEstimate } from '@/components/work/TaxEstimateCard';
 import { TimeOffCard } from '@/components/work/TimeOffCard';
@@ -40,6 +40,7 @@ import {
   formatHours,
   isAppWork,
   isWorked,
+  isWorkOn,
   JOB_CHOICE_LABELS,
   jobChoice,
   payPeriodFor,
@@ -277,7 +278,9 @@ export default function WorkScreen() {
                                 Worked
                               </AppText>
                             ) : null}
-                            {!entry.off && !isWorked(entry, now) ? (
+                            {isWorkOn(entry, now) ? (
+                              <OnNow />
+                            ) : !entry.off && !isWorked(entry, now) ? (
                               <AppText variant="caption" colour={theme.colours.softMuted}>
                                 Planned
                               </AppText>

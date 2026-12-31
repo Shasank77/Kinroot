@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { AppText, AvatarStack, CheckBox } from '@/components/ui';
+import { AppText, AvatarStack, CheckBox, CrossOutText } from '@/components/ui';
 import { Pressable } from '@/components/ui/Press';
 import type { PersonName } from '@/data/types';
 import { sortItems, type Routine, type RoutineCheck, type RoutineItem } from '@/domain/family';
@@ -33,9 +33,7 @@ export function RoutineSteps({ routine, people, checks, canTick, onToggle }: Rou
         style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>
         <CheckBox on={on} />
         <View style={{ flex: 1 }}>
-          <AppText muted={on} style={on ? { textDecorationLine: 'line-through' } : undefined}>
-            {item.title}
-          </AppText>
+          <CrossOutText done={on}>{item.title}</CrossOutText>
           <AppText variant="caption" muted>
             {[item.atTime ? formatTime(item.atTime) : null, helper ? `${helper.name} helps` : null].filter(Boolean).join(' · ') || ' '}
           </AppText>

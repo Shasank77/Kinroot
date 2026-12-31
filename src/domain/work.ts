@@ -187,6 +187,11 @@ export function isWorked(entry: Pick<WorkEntry, 'status' | 'endsAt'>, now: Date)
   return entry.status === 'done' || new Date(entry.endsAt) <= now;
 }
 
+/** Under way right now. */
+export function isWorkOn(entry: Pick<WorkEntry, 'status' | 'startsAt' | 'endsAt' | 'off'>, now: Date): boolean {
+  return !entry.off && !isWorked(entry, now) && new Date(entry.startsAt) <= now;
+}
+
 /** Hours for entries that start within [from, to), split into work that's done and work still to come. */
 export function splitHours(entries: WorkEntry[], from: Date, to: Date, now: Date): { soFar: number; planned: number } {
   return {

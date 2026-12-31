@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, View } from 'react-native';
 
-import { AppText, ICONS, SymbolView } from '@/components/ui';
-import { planIcon } from '@/domain/planIcon';
+import { AppText, ICONS, Moving, SymbolView } from '@/components/ui';
+import { planIcon, planMotion } from '@/domain/planIcon';
 import { formatClock, type TimelineItem } from '@/domain/timeline';
+import { useReducedMotion } from '@/lib/useReducedMotion';
 import { markOn, softFill, textOn, useTheme } from '@/theme';
 
 /** How wide the shapes and the line through them are. */
@@ -36,19 +37,23 @@ interface PlanRailProps {
   passed: number;
   /** Set on the plan that is on now, to point at the time. */
   now?: Date;
+  /** Its icon moves gently, because it's happening right now. */
+  moving: boolean;
   /** Nothing comes after it. */
   last: boolean;
   children: ReactNode;
 }
 
 /** One plan on the day's line: its time, a shape in its colour that fills as time passes, and what it is. */
-export function PlanRail({ item, time, timeSpoken, height, passed, now, last, children }: PlanRailProps) {
+export function PlanRail({ item, time, timeSpoken, height, passed, now, moving, last, children }: PlanRailProps) {
   const theme = useTheme();
   const soft = softFill(item.colour, theme.scheme);
+  const name = planIcon(item);
+  const { filled, grown } = useFinish(passed);
   const icon = (colour: string) => (
-    <View style={{ position: 'absolute', top: (height - ICON) / 2, left: (RAIL_WIDTH - ICON) / 2 }}>
-      <SymbolView name={ICONS[planIcon(item)]} tintColor={colour} size={ICON} />
-    </View>
+    <Moving motion={moving ? planMotion(name) : null} style={{ position: 'absolute', top: (height - ICON) / 2, left: (RAIL_WIDTH - ICON) / 2 }}>
+      <SymbolView name={ICONS[name]} tintColor={colour} size={ICON} />
+    </Moving>
   );
   // "Until 7:00 am" takes two lines. Now goes under the time, however tall that is.
   const timeBottom = theme.spacing.xs + (time?.startsWith('Until') ? 2 : 1) * theme.type.caption.lineHeight;
@@ -68,18 +73,46 @@ export function PlanRail({ item, time, timeSpoken, height, passed, now, last, ch
         </View>
       ) : null}
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: RAIL_WIDTH }}>
-        <View style={{ height, borderRadius: RAIL_WIDTH / 2, overflow: 'hidden', backgroundColor: soft }}>
+        <Animated.View style={{ height, borderRadius: RAIL_WIDTH / 2, overflow: 'hidden', backgroundColor: soft, transform: [{ scale: grown }] }}>
           {icon(markOn(item.colour, soft))}
           {/* The part that is over, with the same icon on top so it can be read on both. */}
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: passed * height, overflow: 'hidden', backgroundColor: item.colour }}>
+          <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Animated.multiply(filled, height), overflow: 'hidden', backgroundColor: item.colour }}>
             {icon(textOn(item.colour))}
-          </View>
-        </View>
+          </Animated.View>
+        </Animated.View>
         {last ? null : <Line colour={passed === 1 ? item.colour : undefined} />}
       </View>
       <View style={{ flex: 1, minWidth: 0, paddingLeft: theme.spacing.sm, paddingBottom: last ? 0 : GAP }}>{children}</View>
     </View>
   );
+}
+
+/** Fills the rest of a shape, with a small bounce, when its plan is ticked or ends. */
+function useFinish(passed: number) {
+  const reduced = useReducedMotion();
+  const [filled] = useState(() => new Animated.Value(passed));
+  const [bounce] = useState(() => new Animated.Value(1));
+  const was = useRef(passed);
+  useEffect(() => {
+    const finished = passed === 1 && was.current < 1;
+    was.current = passed;
+    if (!finished || reduced) {
+      filled.setValue(passed);
+      return;
+    }
+    bounce.setValue(0);
+    const finish = Animated.parallel([
+      Animated.timing(filled, { toValue: 1, duration: 380, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+      Animated.timing(bounce, { toValue: 1, duration: 380, easing: Easing.linear, useNativeDriver: false }),
+    ]);
+    finish.start();
+    return () => {
+      finish.stop();
+      filled.setValue(passed);
+      bounce.setValue(1);
+    };
+  }, [passed, reduced, filled, bounce]);
+  return { filled, grown: bounce.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.12, 1] }) };
 }
 
 function Line({ colour }: { colour?: string }) {
