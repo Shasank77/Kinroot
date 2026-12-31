@@ -95,7 +95,7 @@ if (!process.argv.includes('--text')) {
       check((html.match(/<h1[ >]/g) ?? []).length === 1, at('needs one h1'));
       check(!/<script(?! type="application\/ld\+json")/.test(html), at('should have no scripts'));
     }
-    for (const [, link] of html.matchAll(/(?:href|src)="(\/[^"/][^"]*|\/)"/g)) {
+    for (const [, link] of html.matchAll(/(?:href|src|srcset)="(\/[^"/][^"]*|\/)"/g)) {
       const path = link === '/' ? '/index.html' : link;
       check(existsSync(`dist${path}`) || existsSync(`dist${path}.html`), at(`links to ${link}, which isn't there`));
     }

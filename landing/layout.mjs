@@ -79,60 +79,131 @@ const STYLES = `
 @font-face { font-family: "Space Grotesk"; src: url("/landing/heading.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: Inter; src: url("/landing/text.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: Inter; src: url("/landing/text-strong.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-:root { color-scheme: light dark; --page: #F8FAFC; --card: #FFFFFF; --text: #0F172A; --muted: #475569; --line: #E2E8F0; --main: #0F766E; --on-main: #FFFFFF; --soft: #CFF5EA; --soft-text: #134E4A; }
-@media (prefers-color-scheme: dark) { :root { --page: #0B1220; --card: #1E293B; --text: #F1F5F9; --muted: #B4C0D0; --line: #334155; --main: #5EEAD4; --on-main: #0B1220; --soft: #123B38; --soft-text: #D9FBF1; } }
+:root { color-scheme: light dark; --page: #F8FAFC; --card: #FFFFFF; --text: #0F172A; --muted: #475569; --line: #E2E8F0; --main: #0F766E; --fill: #0F766E; --mint: #CFF5EA; --mint-text: #134E4A; --blue: #DBEAFE; --blue-text: #1E3A8A; --violet: #EDE7FE; --violet-text: #3B1D82; --amber: #FEF0CF; --amber-text: #713F12; }
+@media (prefers-color-scheme: dark) { :root { --page: #0B1220; --card: #0F172A; --text: #F1F5F9; --muted: #B4C0D0; --line: #334155; --main: #5EEAD4; --mint: #123B38; --mint-text: #D9FBF1; --blue: #172E55; --blue-text: #DBEAFE; --violet: #2C2354; --violet-text: #EDE9FE; --amber: #3B2F12; --amber-text: #FEF3C7; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--text); font: 400 17px/1.6 Inter, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; }
-.logo { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--main); font: 700 24px/1 "Space Grotesk", system-ui, sans-serif; text-decoration: none; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+header .wrap { display: flex; align-items: center; gap: 8px 28px; min-height: 76px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; color: var(--main); font: 700 24px/1 "Space Grotesk", system-ui, sans-serif; text-decoration: none; }
+header nav { display: none; }
+header nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); text-decoration: none; }
+header nav a[aria-current] { color: var(--main); font-weight: 600; }
 a { color: var(--main); text-underline-offset: 3px; }
 a:focus-visible { outline: 3px solid var(--main); outline-offset: 3px; border-radius: 6px; }
-h1, h2, h3 { font-family: "Space Grotesk", system-ui, sans-serif; font-weight: 700; line-height: 1.2; text-wrap: balance; }
-h1 { font-size: clamp(32px, 5.4vw, 48px); margin: 0 0 16px; }
-h2 { font-size: clamp(24px, 3.4vw, 30px); margin: 0 0 12px; }
-h3 { font-size: 19px; margin: 0 0 6px; }
-p { margin: 0 0 14px; }
+h1, h2, h3 { font-family: "Space Grotesk", system-ui, sans-serif; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(36px, 5.2vw, 60px); line-height: 1.06; letter-spacing: -0.02em; margin: 0 0 20px; }
+h2 { font-size: clamp(27px, 3.4vw, 38px); letter-spacing: -0.01em; margin: 0 0 14px; }
+h3 { font-size: 20px; margin: 0 0 6px; }
+p { margin: 0 0 14px; text-wrap: pretty; }
 b { font-weight: 600; }
-.hero { display: grid; gap: 32px; padding: 24px 0 48px; }
-.lead { font-size: 19px; color: var(--muted); }
-.hero img { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 28px; }
-.button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 24px; border-radius: 14px; background: var(--main); color: var(--on-main); font-weight: 600; text-decoration: none; }
+.lead { font-size: 19px; color: var(--muted); max-width: 34em; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 24px; border-radius: 14px; background: var(--fill); color: #FFFFFF; font-weight: 600; text-decoration: none; }
+.button.quiet { min-height: 44px; padding: 8px 18px; background: var(--mint); color: var(--mint-text); }
+.button:hover { background-image: linear-gradient(rgba(15, 23, 42, 0.1), rgba(15, 23, 42, 0.1)); }
+.button:active { opacity: 0.85; }
 .small { font-size: 15px; color: var(--muted); }
-.content { max-width: 720px; }
-section { margin: 0 0 48px; }
-ul { margin: 0 0 14px; padding-left: 22px; }
-li { margin-bottom: 8px; }
-.steps { list-style: none; counter-reset: step; margin: 24px 0 0; padding: 0; }
-.steps li { counter-increment: step; position: relative; padding-left: 56px; margin-bottom: 24px; }
-.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--soft-text); font: 700 18px/1 "Space Grotesk", system-ui, sans-serif; }
-.steps h3 { padding-top: 7px; }
+.hero { display: grid; gap: 28px; padding: 28px 0 0; }
+section { margin-top: 80px; }
+.intro { max-width: 640px; }
+.stage { display: flex; justify-content: center; height: 440px; padding: 32px 20px 0; border-radius: 28px; overflow: hidden; background: var(--mint); }
+.stage.violet { background: var(--violet); }
+.stage img { display: block; width: 100%; max-width: 320px; height: auto; align-self: flex-start; border-radius: 28px; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12), 0 24px 48px -20px rgba(15, 23, 42, 0.35); }
+.split { display: grid; gap: 28px; }
+.points { list-style: none; margin: 0; padding: 0; }
+.points li { padding: 14px 0; border-top: 1px solid var(--line); }
+.points li:first-child { border-top: 0; padding-top: 0; }
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; }
+.steps li { counter-increment: step; position: relative; padding: 0 0 28px 60px; }
+.steps li:last-child { padding-bottom: 0; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--mint); color: var(--mint-text); font: 700 18px/1 "Space Grotesk", system-ui, sans-serif; }
+.steps h3 { padding-top: 8px; }
+.steps p:last-child { margin-bottom: 0; }
 .pairs { margin: 0; }
 .pairs div { padding: 14px 0; border-top: 1px solid var(--line); }
+.pairs div:first-child { border-top: 0; }
 .pairs dt { font-weight: 600; }
 .pairs dd { margin: 2px 0 0; color: var(--muted); }
-.example, .offer { background: var(--soft); color: var(--soft-text); border-radius: 20px; padding: 22px; margin: 0 0 16px; }
-.example p:last-child { margin-bottom: 0; }
-.offer .small { color: inherit; }
+.pair { display: grid; gap: 16px; margin-top: 24px; }
+.panel { border-radius: 24px; padding: 24px; background: var(--mint); color: var(--mint-text); }
+.panel.violet { background: var(--violet); color: var(--violet-text); }
+.panel.amber { background: var(--amber); color: var(--amber-text); }
+.panel.blue { background: var(--blue); color: var(--blue-text); }
+.panel.plain { background: var(--card); color: var(--text); border: 1px solid var(--line); }
+.panel ul { margin: 0; padding-left: 20px; }
+.panel li { margin-top: 8px; }
+.panel p:last-child { margin-bottom: 0; }
+.after { margin: 20px 0 0; max-width: 46em; }
+table { width: 100%; border-collapse: collapse; }
+caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
+.end { background: #134E4A; color: #FFFFFF; border-radius: 28px; padding: 32px 24px; }
+.end img { display: none; }
+.end p { max-width: 36em; }
+.end .button { background: #FFFFFF; color: #134E4A; }
+.end .small { color: #CFF5EA; margin: 0; }
+.end a:focus-visible { outline-color: #FFFFFF; }
+.closing { padding: 24px 0 48px; }
 .next { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 footer { border-top: 1px solid var(--line); padding: 24px 0 40px; }
 footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
 footer nav a { display: inline-flex; align-items: center; min-height: 44px; }
-@media (min-width: 800px) {
-  .hero { grid-template-columns: 1.4fr 1fr; align-items: center; padding: 40px 0 72px; }
-  .pairs div { display: grid; grid-template-columns: 200px 1fr; gap: 20px; }
+@media (min-width: 720px) {
+  .pair { grid-template-columns: 1fr 1fr; }
+  .pairs div { display: grid; grid-template-columns: 180px 1fr; gap: 20px; }
   .pairs dd { margin: 0; }
+}
+@media (min-width: 960px) {
+  header nav { display: flex; gap: 24px; }
+  .hero { grid-template-columns: 1.1fr 1fr; align-items: center; gap: 56px; }
+  .hero .stage { height: 580px; padding-top: 48px; }
+  .hero .stage img { max-width: 340px; }
+  section { margin-top: 104px; }
+  .split { grid-template-columns: 1fr 1.6fr; gap: 56px; }
+  .split.even { grid-template-columns: 1fr 1.1fr; align-items: center; }
+  .split .stage { height: 600px; padding-top: 48px; }
+  .panel { padding: 32px; }
+  .end { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 48px; padding: 56px; }
+  .end img { display: block; width: 100%; height: auto; }
 }`;
 
+/** Two lists side by side: what the household shares, and what stays with one person. */
+export const WHO_SEES_WHAT = `
+  <div class="pair">
+    <div class="panel">
+      <h3>Your household can see</h3>
+      <ul>
+        <li>The shared calendar and family tasks</li>
+        <li>Your work times, if they’re shared, without what you earn</li>
+        <li>Exercise minutes you add to a family challenge</li>
+      </ul>
+    </div>
+    <div class="panel violet">
+      <h3>Only you see</h3>
+      <ul>
+        <li>Your jobs and pay rates</li>
+        <li>What you earn and your tax estimate</li>
+        <li>Your health details</li>
+      </ul>
+    </div>
+  </div>`;
+
+/** A phone screen from the app, light or dark like the reader's own setting. */
+export function screen({ name, alt }, { width, height }, lazy = true) {
+  return `<picture><source srcset="/landing/${name}-dark.webp" media="(prefers-color-scheme: dark)" /><img src="/landing/${name}.webp" alt="${escape(alt)}" width="${width}" height="${height}"${lazy ? ' loading="lazy"' : ''} /></picture>`;
+}
+
 const OFFER = `
-<section class="offer" aria-labelledby="offer">
-  <h2 id="offer">Try it in your browser</h2>
+<section class="end" aria-labelledby="offer">
+  <div>
+  <h2 id="offer">Try Kinroot in your browser</h2>
   <p>Every feature is free until 31 January 2027, Sydney time. After that, the planned free version keeps 1 job and up to 3 kids, teens or pets, with no more than 2 kids or teens. What you’ve already added stays.</p>
   <p><a class="button" href="/">Open Kinroot</a></p>
   <p class="small">The web preview is live now. The Android and iPhone apps aren’t in the stores yet. Showing your phone’s calendar and getting notifications come with them.</p>
+  </div>
+  <img src="/landing/home.png" alt="" width="480" height="240" loading="lazy" />
 </section>`;
 
-export function renderPage(page, pages, image) {
+export function renderPage(page, pages, size) {
   const links = pages.map((p) => `<a href="${p.path}"${p === page ? ' aria-current="page"' : ''}>${escape(p.menu)}</a>`).join('\n      ');
   return `<!DOCTYPE html>
 <html lang="en-AU">
@@ -144,13 +215,16 @@ ${searchTags(page, pageData(page))}
 <meta name="theme-color" content="#0B1220" media="(prefers-color-scheme: dark)" />
 <link rel="icon" href="/favicon.ico" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<style>${STYLES}</style>
+<style>${STYLES}${page.styles ?? ''}</style>
 </head>
 <body>
 <header>
   <div class="wrap">
     <a class="logo" href="/"><img src="/icon-192.png" alt="" width="36" height="36" style="border-radius:9px" />Kinroot</a>
-    <a class="next" href="/">Open Kinroot</a>
+    <nav aria-label="Pages">
+      ${links}
+    </nav>
+    <a class="button quiet" href="/">Open Kinroot</a>
   </div>
 </header>
 <main class="wrap">
@@ -161,11 +235,11 @@ ${searchTags(page, pageData(page))}
       <p><a class="button" href="/">Try Kinroot in your browser</a></p>
       <p class="small">No password and no card. All features are free until 31 January 2027.</p>
     </div>
-    <img src="/landing/${page.screenshot.file}" alt="${escape(page.screenshot.alt)}" width="${image.width}" height="${image.height}" />
+    <div class="stage">${screen(page.screenshot, size(page.screenshot.name), false)}</div>
   </div>
-  <div class="content">
-${page.body}
+${page.body((shot) => screen(shot, size(shot.name)))}
 ${OFFER}
+  <div class="closing">
     <p><a class="next" href="${page.also.path}">${escape(page.also.text)}</a></p>
     <p class="small">${page.note}</p>
   </div>
