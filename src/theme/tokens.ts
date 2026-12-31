@@ -235,7 +235,7 @@ export const typeScale = {
   caption: { fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18 },
 } as const;
 
-/** Digits of one width, so times and amounts under each other line up. */
+/** Digits of one width, so hours and amounts under each other line up. */
 export const figures: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export type TypeVariant = keyof typeof typeScale;

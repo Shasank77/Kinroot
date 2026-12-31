@@ -72,7 +72,7 @@ html[data-theme="dark"] { color-scheme: dark; --accent: #5EEAD4; --shade: rgba(2
 body { accent-color: var(--accent); }
 input, textarea { caret-color: var(--accent); }
 ::selection { background-color: #0F766E; color: #FFFFFF; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; scroll-margin: 8px; }
 input:focus-visible, textarea:focus-visible { outline-offset: -1px; }
 [role="heading"][aria-level="2"] { text-wrap-style: balance; }
 [dir="auto"]:not([role="heading"]) { text-wrap-style: pretty; }

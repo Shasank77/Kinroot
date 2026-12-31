@@ -53,7 +53,12 @@ export function FaceSwitcher({ label, members, selected, onChange }: FaceSwitche
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}>
       <AppText variant="caption">{label}</AppText>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.spacing.xs }}>
+      {/* The room around the faces is for the ring the keyboard draws, which the scrolling would cut off. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ margin: -theme.spacing.xs }}
+        contentContainerStyle={{ gap: theme.spacing.xs, padding: theme.spacing.xs }}>
         {face(
           null,
           'Everyone',
