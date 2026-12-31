@@ -2,6 +2,7 @@
  * Kinroot design tokens, taken from the Kinroot screen designs:
  * teal brand colour, Space Grotesk headings and Inter body text.
  */
+import type { TextStyle } from 'react-native';
 
 export const palette = {
   teal900: '#134E4A',
@@ -163,6 +164,12 @@ export function softFill(colour: string, scheme: ColourScheme): string {
   return mix(surface, colour, SOFT[scheme]);
 }
 
+/** Someone's colour for the edge of their soft card: strong enough to tell two people apart. */
+export function softEdge(colour: string, scheme: ColourScheme): string {
+  const { surface, border } = colours[scheme];
+  return HEX.test(colour) ? mix(surface, colour, 0.6) : border;
+}
+
 /** Two #RRGGBB colours mixed, with `part` of the second. */
 function mix(first: string, second: string, part: number): string {
   const channel = (i: number) => {
@@ -227,5 +234,8 @@ export const typeScale = {
   body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22 },
   caption: { fontFamily: fonts.bodyMedium, fontSize: 13, lineHeight: 18 },
 } as const;
+
+/** Digits of one width, so hours and amounts under each other line up. */
+export const figures: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export type TypeVariant = keyof typeof typeScale;

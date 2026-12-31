@@ -1,9 +1,10 @@
 import { Children, type ReactNode } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { useTheme, type ThemeColours } from '@/theme';
 
 import { AppText } from './AppText';
+import { Pressable } from './Press';
 import { ICONS, type IconFor } from './icons';
 import { ProgressRing } from './ProgressRing';
 import { SymbolView } from './SymbolView';

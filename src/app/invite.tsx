@@ -74,7 +74,7 @@ export default function InviteScreen() {
   if (room && !forExistingTeen && !code && !(kind === 'adult' ? room.adults : room.teens)) {
     return (
       <Screen>
-        <Card style={{ gap: theme.spacing.md }}>
+        <Card style={{ gap: theme.spacing.lg }}>
           {kindChips}
           <CardTitle>{kind === 'adult' ? 'No room for another adult' : 'No room for another teen'}</CardTitle>
           <AppText>
@@ -90,7 +90,7 @@ export default function InviteScreen() {
 
   return (
     <Screen>
-      <Card style={{ gap: theme.spacing.md }}>
+      <Card style={{ gap: theme.spacing.lg }}>
         {forExistingTeen ? (
           <AppText>This invite lets the teen sign in with their own login.</AppText>
         ) : (

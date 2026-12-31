@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { memberColours, useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { Pressable } from './Press';
 
 /** Read out by screen readers, in the order of memberColours. */
 const COLOUR_NAMES = ['Violet', 'Amber', 'Coral', 'Sky blue', 'Green', 'Pink', 'Blue', 'Brown', 'Lime', 'Magenta'];

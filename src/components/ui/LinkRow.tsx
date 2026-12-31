@@ -1,5 +1,6 @@
+import { Pressable } from './Press';
 import { SymbolView, type SymbolViewProps } from './SymbolView';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTheme } from '@/theme';
 

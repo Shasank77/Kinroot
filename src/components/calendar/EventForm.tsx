@@ -64,7 +64,7 @@ export function EventForm({ isNew, initial, version, target, savedReminder, memb
   useUnsavedGuard([draft, reminder.edits], [source.values, NO_REMINDER_EDITS]);
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <TextField label="Title" value={draft.title} onChangeText={(title) => update({ title })} error={errors.title} />
       {draft.type === 'birthday' && !draft.place ? null : (
         <TextField label="Place (optional)" value={draft.place} onChangeText={(place) => update({ place })} maxLength={200} placeholder="12 High Street" />

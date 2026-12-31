@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { CardTitle, AppText, Button, Card, SymbolView } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { useMarkNoticesRead, useNotices } from '@/data/hooks';
 import type { Notice } from '@/domain/tasks';
 import { askToNotify, notifyStatus, type NotifyStatus } from '@/lib/notifications';

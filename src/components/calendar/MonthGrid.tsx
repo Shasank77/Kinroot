@@ -1,6 +1,7 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { formatLongDate, type TimelineDay, type TimelineItem } from '@/domain/timeline';
 import { useTheme } from '@/theme';
 

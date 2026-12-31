@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AppText, Avatar, Button, Card, CardTitle, ErrorText, LoadingRows, Screen } from '@/components/ui';
+import { AppText, Avatar, Button, Card, CardTitle, ErrorText, ICONS, LoadingRows, Screen, SymbolView } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { errorText, useMembers, useMyHousehold } from '@/data/hooks';
 import type { Member } from '@/data/types';
 import { can, describePermissions, isPrimaryHolder } from '@/domain/access';
@@ -40,7 +41,7 @@ export default function ManageUsersScreen() {
           {detail}
         </AppText>
       </View>
-      <AppText muted>›</AppText>
+      <SymbolView name={ICONS.later} tintColor={theme.colours.textMuted} size={20} />
     </Pressable>
   );
 

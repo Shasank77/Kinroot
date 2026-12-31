@@ -1,9 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { LevelBadge } from '@/components/account/LevelBadge';
 import { MissingItem } from '@/components/MissingItem';
-import { AppText, Button, Card, CardTitle, ChoiceChips, Disclosure, ErrorText, Screen } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, ChoiceChips, Disclosure, ErrorText, ICONS, Screen, SymbolView } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { errorText, useMembers, useMyHousehold, useSetMemberPermissions, useTransferPrimary } from '@/data/hooks';
 import {
   ACCESS_LEVELS,
@@ -104,10 +105,12 @@ export default function UserPermissionsScreen() {
                     borderColor: selected ? theme.colours.primary : theme.colours.outline,
                     backgroundColor: selected ? theme.colours.primarySoft : theme.colours.surface,
                   }}>
-                  <AppText variant="subtitle" colour={selected ? theme.colours.primary : undefined}>
-                    {ACCESS_LEVELS[access].label}
-                    {selected ? ' ✓' : ''}
-                  </AppText>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
+                    <AppText variant="subtitle" colour={selected ? theme.colours.primary : undefined}>
+                      {ACCESS_LEVELS[access].label}
+                    </AppText>
+                    {selected ? <SymbolView name={ICONS.check} tintColor={theme.colours.primary} size={20} /> : null}
+                  </View>
                   <AppText variant="caption" colour={selected ? theme.colours.text : theme.colours.textMuted}>
                     {ACCESS_LEVELS[access].description}
                   </AppText>

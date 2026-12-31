@@ -1,7 +1,8 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, View, type TextInput } from 'react-native';
+import { View, type TextInput } from 'react-native';
 
 import { AppText, Button, SymbolView, TextField } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { MAX_STEP_LENGTH, MAX_STEPS } from '@/domain/eventInput';
 import { useTheme } from '@/theme';
 

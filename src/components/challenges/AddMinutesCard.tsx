@@ -33,7 +33,7 @@ export function AddMinutesCard({ challenge, now }: { challenge: Challenge; now: 
   if (!me || !memberId || !onDate) return null;
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <CardTitle>Add active minutes</CardTitle>
       {can(me, 'schedules', 'edit') ? (
         <MemberChips label="Who moved?" members={members} selected={[memberId]} mode="single" onChange={(ids) => setWho(ids[0] ?? memberId)} />

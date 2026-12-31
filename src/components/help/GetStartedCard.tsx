@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
+import { Pressable } from '@/components/ui/Press';
 import { SymbolView } from '@/components/ui/SymbolView';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Card, CardTitle, CheckBox } from '@/components/ui';
 import { useGetStarted } from '@/data/getStarted';

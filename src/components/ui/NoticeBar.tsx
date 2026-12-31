@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { announce } from '@/lib/announce';
@@ -7,6 +7,7 @@ import { hideNotice, useNotice } from '@/lib/notice';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { Pressable } from './Press';
 
 const SIDE_GAP = 56;
 

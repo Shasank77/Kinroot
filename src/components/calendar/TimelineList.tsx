@@ -1,8 +1,9 @@
+import { Pressable } from '@/components/ui/Press';
 import { SymbolView } from '@/components/ui/SymbolView';
 import { Fragment, useState, type ReactNode } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
-import { AppText, AvatarStack, Card, CheckBox, Chevron, Picture, Reveal } from '@/components/ui';
+import { AppText, AvatarStack, Card, CheckBox, Chevron, ICONS, Picture, Reveal } from '@/components/ui';
 import type { PersonName } from '@/data/types';
 import { formatTimeLeft } from '@/domain/nextUp';
 import { startOfDay } from '@/domain/recurrence';
@@ -90,8 +91,9 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
             accessibilityRole="button"
             accessibilityLabel={`Add an event on ${formatDayLabel(day)}`}
             onPress={onAddEvent}
-            style={{ minHeight: 44, justifyContent: 'center' }}>
-            <AppText colour={theme.colours.primary}>+ Add event</AppText>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, minHeight: 44 }}>
+            <SymbolView name={ICONS.add} tintColor={theme.colours.primary} size={18} />
+            <AppText colour={theme.colours.primary}>Add event</AppText>
           </Pressable>
         ) : null}
       </View>
@@ -134,17 +136,20 @@ export function TimelineList({ items, day, people, ticks, onOpenEvent, onOpenAct
         ]
           .filter(Boolean)
           .join(' · ');
+        // The name comes first. Without times down the left, the time leads instead.
+        const whenText = when ? (
+          <AppText variant="caption" muted>
+            {when}
+          </AppText>
+        ) : null;
         const content = (
           <View style={{ flexDirection: 'row', gap: theme.spacing.sm, alignItems: 'center', minHeight: height }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              {when ? (
-                <AppText variant="caption" muted>
-                  {when}
-                </AppText>
-              ) : null}
+              {timesAside ? null : whenText}
               <AppText variant="subtitle" muted={over} style={over ? { textDecorationLine: 'line-through' } : undefined}>
                 {item.title}
               </AppText>
+              {timesAside ? whenText : null}
               {detail ? (
                 <AppText variant="caption" muted>
                   {detail}

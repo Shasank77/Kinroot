@@ -1,6 +1,7 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Card, CheckBox, ChoiceChips, ErrorText, ProgressRing } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { useHealthDay } from '@/data/health';
 import { errorText } from '@/data/hooks';
 import { ENERGY_LEVELS, HABITS } from '@/domain/health';

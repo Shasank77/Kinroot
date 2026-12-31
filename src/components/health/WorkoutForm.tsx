@@ -24,7 +24,7 @@ export function WorkoutForm({ initial, submitLabel, busy, serverError, onSubmit 
   const update = (patch: Partial<WorkoutDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <ChoiceChips
         label="Ideas"
         value={draft.title}

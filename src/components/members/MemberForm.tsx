@@ -28,7 +28,7 @@ export function MemberForm({ initial, kinds, submitLabel, busy, serverError, onS
   const update = (patch: Partial<MemberDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <TextField label="Name" value={draft.name} onChangeText={(name) => update({ name })} error={errors.name} />
       {kinds.length > 1 ? (
         <ChoiceChips

@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { LoadState, type Loading } from '@/components/LoadState';
 import { AddButton } from '@/components/AddButton';
-import { AppText, Button, Card, CardTitle, Columns, ErrorText, LinkRow, Picture, Screen, SoftCard, TierBadge } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, Columns, ErrorText, ICONS, LinkRow, Picture, Screen, SoftCard, SymbolView, TierBadge } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { TaxEstimate } from '@/components/work/TaxEstimateCard';
 import { TimeOffCard } from '@/components/work/TimeOffCard';
 import { WorkTiles } from '@/components/work/WorkTiles';
@@ -196,11 +197,12 @@ export default function WorkScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Earlier week"
                   onPress={() => goToWeek(addDays(week, -7))}
-                  style={{ minHeight: 44, justifyContent: 'center' }}>
-                  <AppText colour={theme.colours.primary}>‹ Earlier</AppText>
+                  style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
+                  <SymbolView name={ICONS.earlier} tintColor={theme.colours.primary} size={20} />
+                  <AppText colour={theme.colours.primary}>Earlier</AppText>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setPickedWeek(null)} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
-                  <CardTitle>Week of {formatDay(week)}</CardTitle>
+                <Pressable accessibilityRole="button" accessibilityHint="Go to this week" onPress={() => setPickedWeek(null)} style={{ flexShrink: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
+                  <CardTitle style={{ textAlign: 'center' }}>Week of {formatDay(week)}</CardTitle>
                   {isThisWeek ? null : (
                     <AppText variant="caption" colour={theme.colours.primary}>
                       Back to this week
@@ -211,8 +213,9 @@ export default function WorkScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Later week"
                   onPress={() => goToWeek(addDays(week, 7))}
-                  style={{ minHeight: 44, justifyContent: 'center' }}>
-                  <AppText colour={theme.colours.primary}>Later ›</AppText>
+                  style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
+                  <AppText colour={theme.colours.primary}>Later</AppText>
+                  <SymbolView name={ICONS.later} tintColor={theme.colours.primary} size={20} />
                 </Pressable>
               </PageSection>
             ),
@@ -258,9 +261,9 @@ export default function WorkScreen() {
                             </AppText>
                           </View>
                           <View style={{ alignItems: 'flex-end' }}>
-                            {entry.off ? <AppText colour={theme.colours.softMuted}>{paidLeave ? 'Off, paid' : 'Off'}</AppText> : <AppText>{formatHours(entryHours(entry))}</AppText>}
+                            {entry.off ? <AppText colour={theme.colours.softMuted}>{paidLeave ? 'Off, paid' : 'Off'}</AppText> : <AppText style={theme.figures}>{formatHours(entryHours(entry))}</AppText>}
                             {amount ? (
-                              <AppText variant="caption" colour={theme.colours.softMuted}>
+                              <AppText variant="caption" colour={theme.colours.softMuted} style={theme.figures}>
                                 {amount}
                               </AppText>
                             ) : null}

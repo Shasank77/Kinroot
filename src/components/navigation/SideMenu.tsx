@@ -1,7 +1,8 @@
 import { router, useSegments } from 'expo-router';
-import { Image, Pressable, View } from 'react-native';
+import { Image, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { useMyHousehold } from '@/data/hooks';
 import { isPrimaryHolder, visibleTabs, type TabName } from '@/domain/access';
 import { useTheme } from '@/theme';

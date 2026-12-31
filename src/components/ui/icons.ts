@@ -2,6 +2,7 @@ import type { SymbolViewProps } from './SymbolView';
 
 /** The icon for each kind of thing. A tile, the section it opens and the plans in the lists all use the same one. */
 export const ICONS = {
+  add: { ios: 'plus', android: 'add', web: 'add' },
   activity: { ios: 'figure.run', android: 'directions_run', web: 'directions_run' },
   art: { ios: 'paintpalette', android: 'palette', web: 'palette' },
   basketball: { ios: 'basketball', android: 'sports_basketball', web: 'sports_basketball' },
@@ -11,14 +12,17 @@ export const ICONS = {
   book: { ios: 'book', android: 'menu_book', web: 'menu_book' },
   calendar: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
   call: { ios: 'phone', android: 'call', web: 'call' },
+  check: { ios: 'checkmark', android: 'check', web: 'check' },
   car: { ios: 'car', android: 'directions_car', web: 'directions_car' },
   challenge: { ios: 'trophy', android: 'trophy', web: 'trophy' },
   cleaning: { ios: 'bubbles.and.sparkles', android: 'cleaning_services', web: 'cleaning_services' },
+  close: { ios: 'xmark', android: 'close', web: 'close' },
   coffee: { ios: 'cup.and.saucer', android: 'local_cafe', web: 'local_cafe' },
   cricket: { ios: 'figure.cricket', android: 'sports_cricket', web: 'sports_cricket' },
   dance: { ios: 'figure.dance', android: 'sports_gymnastics', web: 'sports_gymnastics' },
   dayOff: { ios: 'beach.umbrella', android: 'beach_access', web: 'beach_access' },
   doctor: { ios: 'stethoscope', android: 'stethoscope', web: 'stethoscope' },
+  earlier: { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' },
   flight: { ios: 'airplane', android: 'flight', web: 'flight' },
   food: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' },
   football: { ios: 'soccerball', android: 'sports_soccer', web: 'sports_soccer' },
@@ -27,6 +31,7 @@ export const ICONS = {
   hair: { ios: 'scissors', android: 'content_cut', web: 'content_cut' },
   hours: { ios: 'clock', android: 'schedule', web: 'schedule' },
   household: { ios: 'person.3', android: 'groups', web: 'groups' },
+  later: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   laundry: { ios: 'washer', android: 'local_laundry_service', web: 'local_laundry_service' },
   meeting: { ios: 'person.2', android: 'group', web: 'group' },
   money: { ios: 'dollarsign.circle', android: 'payments', web: 'payments' },

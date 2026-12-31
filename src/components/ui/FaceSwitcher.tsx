@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';
+import { Pressable } from './Press';
 import { SymbolView } from './SymbolView';
 
 const FACE = 40;
@@ -52,7 +53,12 @@ export function FaceSwitcher({ label, members, selected, onChange }: FaceSwitche
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}>
       <AppText variant="caption">{label}</AppText>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.spacing.xs }}>
+      {/* The room around the faces is for the ring the keyboard draws, which the scrolling would cut off. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ margin: -theme.spacing.xs }}
+        contentContainerStyle={{ gap: theme.spacing.xs, padding: theme.spacing.xs }}>
         {face(
           null,
           'Everyone',

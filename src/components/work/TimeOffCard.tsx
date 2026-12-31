@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
 import { AppText, Button, Card, CardTitle } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { useTimeOff } from '@/data/hooks';
 import { describeTimeOffDates, TIME_OFF_LABELS } from '@/domain/timeOff';
 import { useToday } from '@/lib/useNow';

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button, Card, ErrorText } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { errorText, usePhoneCalendars, usePhoneSettings, useSavePhoneSettings } from '@/data/hooks';
 import { askCalendarAccess, calendarAccess, phoneCalendarsSupported, type CalendarAccess } from '@/lib/phoneCalendar';
 import { useTheme } from '@/theme';

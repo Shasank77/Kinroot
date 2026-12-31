@@ -1,5 +1,5 @@
+import { Pressable } from '@/components/ui/Press';
 import { SymbolView } from '@/components/ui/SymbolView';
-import { Pressable } from 'react-native';
 
 import { useTheme } from '@/theme';
 

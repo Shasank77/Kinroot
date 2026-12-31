@@ -4,7 +4,8 @@ import { Animated, Platform } from 'react-native';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { textOn, useTheme } from '@/theme';
 
-import { AppText } from './AppText';
+import { ICONS } from './icons';
+import { SymbolView } from './SymbolView';
 
 /** The tick box drawn on checklist rows; the row itself handles the press. Round on the shopping list and the day's plans, there in the plan's colour. */
 export function CheckBox({ on, round, colour }: { on: boolean; round?: boolean; colour?: string }) {
@@ -38,7 +39,7 @@ export function CheckBox({ on, round, colour }: { on: boolean; round?: boolean; 
         justifyContent: 'center',
         transform: [{ scale: size }],
       }}>
-      {on ? <AppText colour={colour ? textOn(colour) : theme.colours.primaryText} style={{ lineHeight: 18 }}>✓</AppText> : null}
+      {on ? <SymbolView name={ICONS.check} tintColor={colour ? textOn(colour) : theme.colours.primaryText} size={18} /> : null}
     </Animated.View>
   );
 }

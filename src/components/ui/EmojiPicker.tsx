@@ -1,10 +1,11 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';
 import { Disclosure } from './Disclosure';
+import { Pressable } from './Press';
 
 const EMOJI: [string, string][] = [
   ['👩', 'Woman'],

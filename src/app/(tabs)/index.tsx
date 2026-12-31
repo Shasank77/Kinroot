@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
+import { Pressable } from '@/components/ui/Press';
 import { can, canTickStep, isPrimaryHolder, visibleTabs } from '@/domain/access';
 import { SymbolView } from '@/components/ui/SymbolView';
 import { useMemo, useState } from 'react';
-import { Platform, Pressable, View, type ViewStyle } from 'react-native';
+import { Platform, View, type ViewStyle } from 'react-native';
 
 import { BriefCard } from '@/components/brief/BriefCard';
 import { BriefLines, BriefReminder } from '@/components/brief/BriefLines';

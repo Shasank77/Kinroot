@@ -1,9 +1,10 @@
-import { Pressable, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';
+import { Pressable } from './Press';
 
 interface MemberChipsProps {
   label?: string;

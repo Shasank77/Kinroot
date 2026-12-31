@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { TIME_COLUMN } from '@/components/calendar/TimeRangeFields';
 import { AppText, Button, ChoiceChips, ErrorText, TimeField } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { endsNextDay } from '@/domain/eventInput';
 import type { RegularShiftDraft, RegularShiftErrors } from '@/domain/regularShifts';
 import {

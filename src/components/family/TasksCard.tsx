@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, AvatarStack, Button, Card, CardTitle, CheckBox, ErrorText, LoadingRows, SymbolView } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { errorText, useMyHousehold, usePeople, useTasks, useToggleTask } from '@/data/hooks';
 import type { PersonName } from '@/data/types';
 import { canEditTask, canEditTasks, canTickTask, describeDue, isOverdue, joinNames, sortTasks, type FamilyTask } from '@/domain/tasks';

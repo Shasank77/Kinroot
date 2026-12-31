@@ -1,9 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from '@/components/ui/SymbolView';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, Pressable as Backdrop, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { useJobs, useMyHousehold } from '@/data/hooks';
 import { can, isPrimaryHolder, visibleTabs } from '@/domain/access';
 import { COLUMNS_WIDTH } from '@/components/ui/Screen';
@@ -91,7 +92,7 @@ export function AddButton({ date, memberId }: { date?: string; memberId?: string
   return (
     <View style={[StyleSheet.absoluteFill, styles.letThrough]}>
       {open ? (
-        <Pressable
+        <Backdrop
           accessibilityLabel="Close"
           accessibilityRole="button"
           tabIndex={-1}

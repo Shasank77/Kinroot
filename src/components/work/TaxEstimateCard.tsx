@@ -201,7 +201,7 @@ function Row({ label, value, strong, small }: { label: string; value: string; st
       <AppText variant={variant} muted={small} style={{ flex: 1, paddingLeft: small ? theme.spacing.md : 0 }}>
         {label}
       </AppText>
-      <AppText variant={variant} muted={small}>
+      <AppText variant={variant} muted={small} style={theme.figures}>
         {value}
       </AppText>
     </View>

@@ -37,7 +37,7 @@ export function TimeOffForm({ id, initial, asksPaid, submitLabel, busy, serverEr
   const shifts = work?.filter((w) => new Date(w.startsAt) >= first && w.status === 'planned' && (!w.off || (!!id && w.timeOffId === id))).length;
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <ChoiceChips
         label="What is it?"
         value={draft.kind}

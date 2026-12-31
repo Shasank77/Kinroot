@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
 
+import { View } from 'react-native';
+
 import { AppText, Button, Card, CardTitle, ErrorText, TierBadge } from '@/components/ui';
 import { useChallenges } from '@/data/challenges';
 import { errorText, useMyHousehold, useMyPlan } from '@/data/hooks';
@@ -52,10 +54,12 @@ export function ChallengesCards({ now }: { now: Date }) {
 function ChallengeCard({ challenge, now, running }: { challenge: Challenge; now: Date; running: boolean }) {
   return (
     <Card>
-      <AppText variant="caption" muted>
-        Family challenge
-      </AppText>
-      <CardTitle icon="challenge">{challenge.title}</CardTitle>
+      <View>
+        <CardTitle icon="challenge">{challenge.title}</CardTitle>
+        <AppText variant="caption" muted>
+          Family challenge
+        </AppText>
+      </View>
       <ChallengeProgress challenge={challenge} now={now} />
       <Button
         label={running ? 'Add active minutes' : 'Open challenge'}

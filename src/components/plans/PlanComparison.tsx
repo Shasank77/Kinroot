@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { CardTitle, AppText, Card } from '@/components/ui';
+import { AppText, Card, CardTitle, ICONS, SymbolView } from '@/components/ui';
 import { PLAN_COMPARISON, PLAN_ORDER, PLANS, type PlanId } from '@/domain/plans';
 import { useTheme } from '@/theme';
 
@@ -41,13 +41,15 @@ export function PlanComparison({ current }: { current: PlanId }) {
             const value = row.values[id];
             return (
               <View key={id} style={[cell, highlight(id)]}>
-                <AppText
-                  variant="caption"
-                  muted={value === false}
-                  colour={value === true && id !== current ? theme.colours.primary : undefined}
-                  style={{ textAlign: 'center' }}>
-                  {value === true ? '✓' : value === false ? '–' : value}
-                </AppText>
+                {value === true ? (
+                  <View accessible accessibilityRole="image" accessibilityLabel="Included" style={{ alignItems: 'center' }}>
+                    <SymbolView name={ICONS.check} tintColor={id === current ? theme.colours.text : theme.colours.primary} size={18} />
+                  </View>
+                ) : (
+                  <AppText variant="caption" muted={value === false} style={{ textAlign: 'center' }}>
+                    {value === false ? '–' : value}
+                  </AppText>
+                )}
               </View>
             );
           })}

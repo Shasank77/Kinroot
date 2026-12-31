@@ -90,7 +90,7 @@ export function WorkForm({ entryId, initial, jobs, timesFor, submitLabel, busy, 
   };
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <ChoiceChips
         label="Job or client"
         value={draft.jobId || null}

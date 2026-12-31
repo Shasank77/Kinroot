@@ -4,6 +4,8 @@ import { View, type ViewStyle } from 'react-native';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { ICONS } from './icons';
+import { SymbolView } from './SymbolView';
 
 interface ProgressRingProps {
   /** What it measures, for screen readers. */
@@ -58,9 +60,13 @@ export function ProgressRing({ label, done, total, size = 52, text, colour, trac
       {part > 0 ? arc(Math.min(180, turn), 'right') : null}
       {part > 0.5 ? arc(turn, 'left') : null}
       {/* Fits its ring, so it doesn't grow with large text. What it says is also written beside it. */}
-      <AppText variant="caption" allowFontScaling={false} colour={textColour}>
-        {text ?? (part === 1 ? '✓' : `${done}/${total}`)}
-      </AppText>
+      {!text && part === 1 ? (
+        <SymbolView name={ICONS.check} tintColor={mark} size={Math.round(size * 0.45)} />
+      ) : (
+        <AppText variant="caption" allowFontScaling={false} colour={textColour}>
+          {text ?? `${done}/${total}`}
+        </AppText>
+      )}
     </View>
   );
 }

@@ -3,7 +3,7 @@ import { useColorScheme } from 'react-native';
 
 import { useAppearance } from '@/lib/appearance';
 
-import { colours, radii, spacing, typeScale, type ColourScheme, type ThemeColours } from './tokens';
+import { colours, figures, radii, spacing, typeScale, type ColourScheme, type ThemeColours } from './tokens';
 
 export * from './tokens';
 
@@ -13,10 +13,11 @@ export interface Theme {
   spacing: typeof spacing;
   radii: typeof radii;
   type: typeof typeScale;
+  figures: typeof figures;
 }
 
 export function themeFor(scheme: ColourScheme): Theme {
-  return { scheme, colours: colours[scheme], spacing, radii, type: typeScale };
+  return { scheme, colours: colours[scheme], spacing, radii, type: typeScale, figures };
 }
 
 const neverChanges = () => () => undefined;

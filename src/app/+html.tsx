@@ -63,6 +63,24 @@ body { background-color: #F8FAFC; overscroll-behavior-y: none; }
 }
 html[data-theme="light"] body { background-color: #F8FAFC; }
 html[data-theme="dark"] body { background-color: #0B1220; }
+html { color-scheme: light; --accent: #0F766E; --shade: rgba(15, 23, 42, 0.05); }
+@media (prefers-color-scheme: dark) {
+  html { color-scheme: dark; --accent: #5EEAD4; --shade: rgba(248, 250, 252, 0.07); }
+}
+html[data-theme="light"] { color-scheme: light; --accent: #0F766E; --shade: rgba(15, 23, 42, 0.05); }
+html[data-theme="dark"] { color-scheme: dark; --accent: #5EEAD4; --shade: rgba(248, 250, 252, 0.07); }
+body { accent-color: var(--accent); }
+input, textarea { caret-color: var(--accent); }
+::selection { background-color: #0F766E; color: #FFFFFF; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; scroll-margin: 8px; }
+input:focus-visible, textarea:focus-visible { outline-offset: -1px; }
+[role="heading"][aria-level="2"] { text-wrap-style: balance; }
+[dir="auto"]:not([role="heading"]) { text-wrap-style: pretty; }
+/* Shades what a mouse is on. An image, so it goes over whatever colour is there. Taps are in ui/Press.tsx. */
+@media (hover: hover) {
+  :where([role="button"], [role="link"]) { border-radius: 8px; }
+  :is([role="button"], [role="link"], [role="radio"], [role="checkbox"]):not([aria-disabled="true"], [tabindex="-1"]):hover { background-image: linear-gradient(var(--shade), var(--shade)); }
+}
 @supports (-webkit-touch-callout: none) {
   input, textarea, select { font-size: 16px !important; }
 }`;

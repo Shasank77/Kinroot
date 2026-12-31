@@ -54,7 +54,7 @@ export function BriefSettings({ me }: { me: Member }) {
   const note = draft.on && status ? STATUS_TEXT[status] : null;
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <AppText muted>Your day in one short read: your work, tasks and plans, and who you’re helping.</AppText>
       <SwitchRow label="Phone reminders" value={draft.on} onChange={(on) => change({ on })} />
       {draft.on ? (
