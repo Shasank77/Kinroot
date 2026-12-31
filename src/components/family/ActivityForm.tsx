@@ -55,7 +55,7 @@ export function ActivityForm({ isNew, initial, version, target, savedReminder, m
   const helpers = members.filter((m) => (m.kind === 'adult' || m.kind === 'teen') && m.id !== draft.memberId);
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <MemberChips
         label="Who is it for?"
         members={members}

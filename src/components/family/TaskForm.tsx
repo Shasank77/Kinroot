@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Pressable } from 'react-native';
 
 import { NO_REMINDER_EDITS, PlanReminderPicker, reminderHasError, reminderSummary, usePlanReminder, type PlanReminderChoice } from '@/components/reminders/ReminderPicker';
 import { AppText, Button, Card, ChoiceChips, DateField, Disclosure, ErrorText, MemberChips, StickyFooter, SwitchRow, SymbolView, TextField, TimeField } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import type { Member } from '@/data/types';
 import type { FormSource } from '@/domain/editing';
 import { parseDate } from '@/domain/eventInput';
@@ -61,7 +61,7 @@ export function TaskForm({ isNew, initial, version, target, savedReminder, membe
   const note = noSignInNote(members, draft.memberIds);
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <TextField
         label="Task"
         value={draft.title}

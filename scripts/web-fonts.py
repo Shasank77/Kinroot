@@ -43,7 +43,7 @@ def make(source: Path, name: str, unicodes: list[int], features: list[str]) -> N
 OUT.mkdir(parents=True, exist_ok=True)
 for name, folder in FONTS.items():
     source = MODULES / "@expo-google-fonts" / folder / f"{name}.ttf"
-    make(source, name, subset.parse_unicodes(TEXT), ["kern", "liga", "calt", "ccmp", "locl", "mark", "mkmk"])
+    make(source, name, subset.parse_unicodes(TEXT), ["kern", "tnum", "liga", "calt", "ccmp", "locl", "mark", "mkmk"])
 
 used = set()
 for file in (ROOT / "src").rglob("*.ts*"):

@@ -66,7 +66,7 @@ export function RegularShiftForm({ initial, jobs, editingId, submitLabel, busy, 
 
   return (
     <>
-      <Card style={{ gap: theme.spacing.md }}>
+      <Card style={{ gap: theme.spacing.lg }}>
         <AppText muted>
           {editingId
             ? 'Changes count from today. Past shifts, and single shifts you changed yourself, stay as they are.'

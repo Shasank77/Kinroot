@@ -1,6 +1,6 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Platform, Pressable } from 'react-native';
+import { Platform } from 'react-native';
 
 import { parseDate, toDateText } from '@/domain/eventInput';
 import { formatTime, parseTime } from '@/domain/time';
@@ -9,6 +9,7 @@ import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 import { FieldFrame, type DateFieldProps, type TimeFieldProps } from './FieldFrame';
+import { Pressable } from './Press';
 
 /** Picks a date with the phone's own date picker. */
 export function DateField({ value, onChange, max, ...frame }: DateFieldProps) {

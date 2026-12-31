@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button, Card, CardTitle, DayChips, ErrorText, MemberChips, StickyFooter, TextField, TimeField } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import type { Member } from '@/data/types';
 import type { FormSource } from '@/domain/editing';
 import { validateRoutine, type RoutineDraft, type RoutineDraftItem } from '@/domain/family';
@@ -32,7 +33,7 @@ export function RoutineForm({ initial, version, members, submitLabel, busy, serv
     setDraft((d) => ({ ...d, items: d.items.map((item, i) => (i === index ? { ...item, ...patch } : item)) }));
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <MemberChips
         label="Whose routine?"
         members={members}

@@ -1,9 +1,10 @@
 import { router, useIsFocused, usePathname, type Href } from 'expo-router';
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { useMyHousehold } from '@/data/hooks';
 import { isPrimaryHolder, type TabName } from '@/domain/access';
 import { tourSteps } from '@/domain/tour';

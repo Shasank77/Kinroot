@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
 import { AppText, Button, Card, CardTitle } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { useRegularShifts } from '@/data/hooks';
 import { parseDate } from '@/domain/eventInput';
 import { describeRegularShift, regularShiftNotes } from '@/domain/regularShifts';

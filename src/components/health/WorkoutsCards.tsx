@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button, Card, CardTitle, CheckBox, ErrorText, ProgressRing } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { useBusyTimes, useHealthDay, useSaveWorkout, useSleepWindows, useWorkouts } from '@/data/health';
 import { errorText, useMembers, useMyHousehold, useTimeline } from '@/data/hooks';
 import {

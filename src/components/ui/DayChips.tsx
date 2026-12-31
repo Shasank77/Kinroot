@@ -1,9 +1,10 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { WEEKDAYS } from '@/domain/family';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { Pressable } from './Press';
 
 interface DayChipsProps {
   label: string;

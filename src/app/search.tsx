@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
 import { AppText, Card, Screen, SymbolView, TextField, type SymbolViewProps } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { useActivities, useAllEvents, useMembers, useMyHousehold, usePeople, useRoutines, useShoppingList, useTasks } from '@/data/hooks';
 import { can } from '@/domain/access';
 import { searchPlans, type FoundPlan } from '@/domain/search';

@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, View, type TextInput } from 'react-native';
+import { View, type TextInput } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
-import { AppText, Avatar, Button, Card, CheckBox, ErrorText, Picture, Screen, TextField } from '@/components/ui';
+import { AppText, Avatar, Button, Card, CheckBox, ErrorText, ICONS, Picture, Screen, SymbolView, TextField } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { errorText, useMembers, useMyHousehold, useShoppingActions, useShoppingList, useUsualItems } from '@/data/hooks';
 import { can } from '@/domain/access';
 import { findOnList, groupForShopping, parseQuickAddList, planQuickAdds, usualsToOffer, type ShoppingItem } from '@/domain/shopping';
@@ -103,7 +104,7 @@ export default function ShoppingScreen() {
             accessibilityLabel={`Remove ${item.name}`}
             onPress={() => remove(item)}
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <AppText muted>✕</AppText>
+            <SymbolView name={ICONS.close} tintColor={theme.colours.textMuted} size={20} />
           </Pressable>
         ) : null}
       </View>
@@ -169,13 +170,17 @@ export default function ShoppingScreen() {
                     style={{
                       minHeight: 44,
                       maxWidth: '100%',
-                      justifyContent: 'center',
-                      paddingHorizontal: theme.spacing.md,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: theme.spacing.xs,
+                      paddingLeft: theme.spacing.sm,
+                      paddingRight: theme.spacing.md,
                       borderRadius: theme.radii.pill,
                       borderWidth: 1,
                       borderColor: theme.colours.outline,
                     }}>
-                    <AppText>+ {usual.name}</AppText>
+                    <SymbolView name={ICONS.add} tintColor={theme.colours.primary} size={18} />
+                    <AppText style={{ flexShrink: 1 }}>{usual.name}</AppText>
                   </Pressable>
                 ))}
               </View>
@@ -198,7 +203,7 @@ export default function ShoppingScreen() {
           {grouped.toBuy.map((group) => (
             <View key={group.aisle}>
               <AppText variant="caption" muted accessibilityRole="header">
-                {group.aisle.toUpperCase()}
+                {group.aisle}
               </AppText>
               {group.items.map(row)}
             </View>
@@ -209,7 +214,7 @@ export default function ShoppingScreen() {
       {grouped.done.length > 0 ? (
         <Card>
           <AppText variant="caption" muted>
-            IN THE TROLLEY ({grouped.done.length})
+            In the trolley ({grouped.done.length})
           </AppText>
           {grouped.done.map(row)}
           {canEdit ? (

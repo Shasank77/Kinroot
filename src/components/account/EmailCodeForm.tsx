@@ -67,7 +67,7 @@ export function EmailCodeForm({
 
   if (sentTo) {
     return (
-      <Card style={{ gap: theme.spacing.md }}>
+      <Card style={{ gap: theme.spacing.lg }}>
         <CardTitle>Check your email</CardTitle>
         <AppText muted>We sent a code to {sentTo}.</AppText>
         <TextField
@@ -123,7 +123,7 @@ export function EmailCodeForm({
   }
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <CardTitle>{heading}</CardTitle>
       {children}
       <TextField

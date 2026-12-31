@@ -1,6 +1,7 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, SymbolView } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { monthlyEquivalent, perPersonPrice, priceFigure, yearlySaving, PLANS, type BillingPeriod, type PlanId } from '@/domain/plans';
 import { textOn, useTheme } from '@/theme';
 

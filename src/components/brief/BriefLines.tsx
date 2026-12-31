@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { AppText, SymbolView, type SymbolViewProps } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import type { Brief, BriefHeading } from '@/domain/brief';
 import { formatTime } from '@/domain/time';
 import { useTheme } from '@/theme';

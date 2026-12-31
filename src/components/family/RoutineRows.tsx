@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Avatar, Chevron, Reveal } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import type { PersonName } from '@/data/types';
 import { sortItems, type Routine, type RoutineCheck, type RoutineItem } from '@/domain/family';
 import { formatTime } from '@/domain/time';

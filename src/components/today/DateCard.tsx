@@ -1,6 +1,7 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { planTime, type TimelineItem } from '@/domain/timeline';
 import { useTheme } from '@/theme';
 
@@ -66,9 +67,10 @@ export function DateCard({ today, plans, onOpen }: DateCardProps) {
                 borderRadius: theme.radii.md,
                 backgroundColor: theme.colours.surface,
               }}>
-              <View style={{ width: 4, borderRadius: 2, backgroundColor: item.colour }} />
+              {/* Beside the first line of the name. */}
+              <View style={{ width: 10, height: 10, marginTop: 5, marginLeft: 2, borderRadius: 5, backgroundColor: item.colour }} />
               <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
-                <AppText numberOfLines={1} style={{ lineHeight: 20 }}>
+                <AppText numberOfLines={2} style={{ lineHeight: 20 }}>
                   {item.title}
                 </AppText>
                 <AppText variant="caption" muted numberOfLines={1}>

@@ -1,6 +1,7 @@
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { AppText, ICONS, SymbolView } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { planIcon } from '@/domain/planIcon';
 import { formatDay, formatLongDate, type TimelineDay, type TimelineItem } from '@/domain/timeline';
 import { textOn, useTheme } from '@/theme';

@@ -31,7 +31,7 @@ export function ChallengeForm({ initial, submitLabel, busy, serverError, onSubmi
   const update = (patch: Partial<ChallengeDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <ChoiceChips
         label="Ideas"
         value={draft.title}

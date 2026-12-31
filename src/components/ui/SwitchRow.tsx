@@ -1,8 +1,10 @@
-import { Platform, Pressable, Switch, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 
 import { useTheme } from '@/theme';
+import { palette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
+import { Pressable } from './Press';
 
 interface SwitchRowProps {
   label: string;
@@ -16,6 +18,9 @@ interface SwitchRowProps {
 
 /** The web's own switch is 40 by 20, too small for a thumb. */
 const WEB_SIZE = Platform.OS === 'web' ? { width: 56, height: 32 } : undefined;
+
+/** React Native's types leave this web property out. */
+const WEB_KNOB: object | undefined = Platform.OS === 'web' ? { activeThumbColor: palette.white, thumbColor: palette.white } : undefined;
 
 /** A switch with its name. Tapping the name works too. */
 export function SwitchRow({ label, accessibilityLabel = label, hint, value, onChange }: SwitchRowProps) {
@@ -35,6 +40,8 @@ export function SwitchRow({ label, accessibilityLabel = label, hint, value, onCh
         accessibilityLabel={accessibilityLabel}
         value={value}
         onValueChange={onChange}
+        // The web draws its own green knob otherwise.
+        {...WEB_KNOB}
         trackColor={{ true: theme.colours.primaryFill, false: theme.colours.outline }}
         style={WEB_SIZE}
       />

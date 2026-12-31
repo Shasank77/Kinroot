@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, CheckBox, Chevron, Reveal } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { useTheme } from '@/theme';
 
 /** The steps of one plan on one day. */

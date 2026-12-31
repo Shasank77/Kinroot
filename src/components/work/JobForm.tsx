@@ -78,7 +78,7 @@ export function JobForm({ initial, initialRates, submitLabel, busy, serverError,
   );
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <ChoiceChips
         label="What kind of work is it?"
         value={choice}

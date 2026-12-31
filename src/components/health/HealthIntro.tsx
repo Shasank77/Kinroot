@@ -16,7 +16,7 @@ export function HealthIntro() {
       <AppText>
         Kinroot finds free time for a workout around your shifts and family plans, and suggests when to sleep.
       </AppText>
-      <View accessible style={{ gap: theme.spacing.xs, borderWidth: 1, borderColor: theme.colours.primary, borderRadius: theme.radii.md, padding: theme.spacing.md }}>
+      <View accessible style={{ gap: theme.spacing.xs, backgroundColor: theme.colours.primarySoft, borderRadius: theme.radii.md, padding: theme.spacing.md }}>
         <AppText variant="caption" colour={theme.colours.primary}>
           What it looks like, with a made-up day
         </AppText>

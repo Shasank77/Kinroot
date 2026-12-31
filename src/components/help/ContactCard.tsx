@@ -23,7 +23,7 @@ export function ContactCard() {
   };
 
   return (
-    <Card style={{ gap: theme.spacing.md }}>
+    <Card style={{ gap: theme.spacing.lg }}>
       <CardTitle>Contact us</CardTitle>
       <ChoiceChips<ContactTopic> label="What is it about?" value={topic} onChange={setTopic} options={CONTACT_TOPICS} />
       <TextField

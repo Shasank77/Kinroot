@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
+import { ICONS } from './icons';
+import { SymbolView } from './SymbolView';
 import { Chevron } from './Disclosure';
+import { Pressable } from './Press';
 
 interface DropdownProps<T extends string> {
   label: string;
@@ -69,7 +72,7 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
                 <AppText colour={selected ? theme.colours.primary : undefined} style={{ flex: 1 }}>
                   {option.label}
                 </AppText>
-                {selected ? <AppText colour={theme.colours.primary}>✓</AppText> : null}
+                {selected ? <SymbolView name={ICONS.check} tintColor={theme.colours.primary} size={20} /> : null}
               </Pressable>
             );
           })}

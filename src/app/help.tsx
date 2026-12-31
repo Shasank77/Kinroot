@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ContactCard } from '@/components/help/ContactCard';
-import { AppText, Button, Card, CardTitle, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, CardTitle, Chevron, Screen, TextField } from '@/components/ui';
+import { Pressable } from '@/components/ui/Press';
 import { useGetStarted } from '@/data/getStarted';
 import { useMyHousehold } from '@/data/hooks';
 import { HELP_TOPICS, searchHelp, type HelpQuestion } from '@/domain/help';
@@ -82,9 +83,7 @@ function Question({ item }: { item: HelpQuestion }) {
         onPress={() => setOpen(!open)}
         style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48, paddingVertical: theme.spacing.sm }}>
         <AppText style={{ flex: 1 }}>{item.question}</AppText>
-        <AppText variant="title" colour={theme.colours.primary} aria-hidden>
-          {open ? '−' : '+'}
-        </AppText>
+        <Chevron open={open} />
       </Pressable>
       {open ? (
         <AppText muted style={{ paddingBottom: theme.spacing.md }}>

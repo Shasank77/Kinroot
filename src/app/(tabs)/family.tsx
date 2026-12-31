@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
+import { Pressable } from '@/components/ui/Press';
 import { can, canTickStep } from '@/domain/access';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AddButton } from '@/components/AddButton';
 import { DaysOffCard } from '@/components/family/DaysOffCard';

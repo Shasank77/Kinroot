@@ -117,7 +117,7 @@ function SetupForm({ pending }: { pending: PendingSetup | null }) {
           { value: 'join', label: 'Join with a code' },
         ]}
       />
-      <Card style={{ gap: theme.spacing.md }}>
+      <Card style={{ gap: theme.spacing.lg }}>
         <TextField
           label="Your name"
           value={displayName}

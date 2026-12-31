@@ -1,11 +1,12 @@
 import { useRef, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useErrorSpot } from '@/lib/revealError';
 import { useTheme } from '@/theme';
 
 import { AppText } from './AppText';
 import { ErrorText } from './ErrorText';
+import { Pressable } from './Press';
 
 export interface DateFieldProps {
   label: string;

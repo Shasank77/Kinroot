@@ -1,4 +1,6 @@
-import { AppText, Button, Card } from '@/components/ui';
+import { View } from 'react-native';
+
+import { AppText, Button, Card, ICONS, SymbolView } from '@/components/ui';
 import {
   PLAN_SUMMARIES,
   planAction,
@@ -44,9 +46,12 @@ export function PlanOption({ id, currency, period, subscribed, now, nowNote, mes
         <AppText variant="caption" colour={theme.colours.primary}>{`${TRIAL_DAYS}-day free trial`}</AppText>
       ) : null}
       {current ? (
-        <AppText variant="subtitle" colour={theme.colours.primary}>
-          ✓ Your plan now{nowNote ? ` (${nowNote})` : ''}
-        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
+          <SymbolView name={ICONS.check} tintColor={theme.colours.primary} size={20} />
+          <AppText variant="subtitle" colour={theme.colours.primary} style={{ flexShrink: 1 }}>
+            Your plan now{nowNote ? ` (${nowNote})` : ''}
+          </AppText>
+        </View>
       ) : null}
       {later ? (
         <AppText variant="caption" muted>
