@@ -760,6 +760,8 @@ update public.shopping_items set checked_at = now();
 select set_config('request.jwt.claim.sub', 'e1111111-1111-1111-1111-111111111111', false);
 do $$ begin
   assert (select times from public.usual_items) = 1, 'shopping view sees what is often bought';
+  update public.shopping_lists set quick_picks = array['Tea'];
+  assert (select quick_picks from public.shopping_lists) is null, 'shopping view doesn''t change quick picks';
 end $$;
 select set_config('request.jwt.claim.sub', 'c1111111-1111-1111-1111-111111111111', false);
 update public.shopping_items set checked_at = null;
@@ -2083,6 +2085,26 @@ do $$ begin
   assert not exists (select 1 from public.usual_items where item_key = 'oat milk'), 'other households don''t see it';
 end $$;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+
+-- Quick picks belong to the household, and only sensible ones are saved.
+do $$ declare n int; bad text[]; begin
+  update public.shopping_lists set quick_picks = array['Milk', 'Oat milk']; get diagnostics n = row_count;
+  assert n = 1, 'editors change their own quick picks only';
+  foreach bad slice 1 in array array[['', 'Tea'], [null, 'Tea'], [repeat('a', 601), 'Tea']] loop
+    begin
+      update public.shopping_lists set quick_picks = bad;
+      raise exception 'expected this quick pick to be refused';
+    exception when check_violation then null;
+    end;
+  end loop;
+  begin
+    update public.shopping_lists set quick_picks = array_fill('Tea'::text, array[16]);
+    raise exception 'expected at most 15 quick picks';
+  exception when check_violation then null;
+  end;
+  update public.shopping_lists set quick_picks = '{}';
+  update public.shopping_lists set quick_picks = null;
+end $$;
 
 -- Every table has row-level security, and signed-out visitors have no rights.
 reset role;

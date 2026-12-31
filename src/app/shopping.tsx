@@ -3,11 +3,13 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { View, type TextInput } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
+import { PickChip } from '@/components/shopping/PickChip';
+import { QuickPicks } from '@/components/shopping/QuickPicks';
 import { AppText, Avatar, Button, Card, CheckBox, ErrorText, ICONS, Picture, Screen, SymbolView, TextField } from '@/components/ui';
 import { Pressable } from '@/components/ui/Press';
 import { errorText, useMembers, useMyHousehold, useShoppingActions, useShoppingList, useUsualItems } from '@/data/hooks';
 import { can } from '@/domain/access';
-import { findOnList, groupForShopping, parseQuickAddList, planQuickAdds, usualsToOffer, type ShoppingItem } from '@/domain/shopping';
+import { DEFAULT_QUICK_PICKS, findOnList, groupForShopping, parseQuickAddList, pickedItem, planQuickAdds, usualsToOffer, type ShoppingItem } from '@/domain/shopping';
 import { showNotice } from '@/lib/notice';
 import { useTheme } from '@/theme';
 
@@ -21,8 +23,9 @@ export default function ShoppingScreen() {
   const canEdit = can(me, 'shopping', 'edit');
   const [text, setText] = useState('');
   const grouped = groupForShopping(items ?? []);
+  const picks = list?.quickPicks ?? DEFAULT_QUICK_PICKS;
   const usuals = useUsualItems();
-  const offered = items && canEdit ? usualsToOffer(usuals ?? [], items) : [];
+  const offered = items && canEdit ? usualsToOffer(usuals ?? [], items, picks) : [];
 
   const box = useRef<ComponentRef<typeof TextInput>>(null);
   // Opened from the plus button, so it's ready to type in.
@@ -35,7 +38,7 @@ export default function ShoppingScreen() {
   const match = typed.length === 1 ? findOnList(saved, typed[0]) : null;
   const already = asking ? match : null;
 
-  const problem = actions.add.error ?? actions.setQuantity.error ?? actions.toggle.error ?? actions.remove.error;
+  const problem = actions.add.error ?? actions.setQuantity.error ?? actions.toggle.error ?? actions.remove.error ?? actions.setQuickPicks.error;
 
   const change = (next: string) => {
     setText(next);
@@ -66,9 +69,12 @@ export default function ShoppingScreen() {
     clear();
   };
 
-  const remove = ({ id, name, quantity, aisle }: ShoppingItem) => {
-    actions.remove.mutate(id);
-    showNotice(`${name} removed.`, { label: 'Undo', onPress: () => actions.add.mutate([{ name, quantity, aisle }]) });
+  const remove = (...gone: ShoppingItem[]) => {
+    gone.forEach((item) => actions.remove.mutate(item.id));
+    showNotice(`${gone[0].name} removed.`, {
+      label: 'Undo',
+      onPress: () => actions.add.mutate(gone.map(({ name, quantity, aisle }) => ({ name, quantity, aisle }))),
+    });
   };
 
   const row = (item: ShoppingItem) => {
@@ -156,35 +162,34 @@ export default function ShoppingScreen() {
             <Button label={typed.length > 1 ? `Add ${typed.length} items` : 'Add'} disabled={!typed.length || !list} onPress={submit} />
           )}
           {problem ? <ErrorText>{errorText(problem)}</ErrorText> : null}
-          {offered.length > 0 && !text ? (
-            <View style={{ gap: theme.spacing.xs }}>
-              <AppText variant="caption">You often buy</AppText>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                {offered.map((usual) => (
-                  <Pressable
-                    key={usual.name}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Add ${usual.name}`}
-                    disabled={!list}
-                    onPress={() => actions.add.mutate([{ name: usual.name, quantity: null, aisle: null }])}
-                    style={{
-                      minHeight: 44,
-                      maxWidth: '100%',
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: theme.spacing.xs,
-                      paddingLeft: theme.spacing.sm,
-                      paddingRight: theme.spacing.md,
-                      borderRadius: theme.radii.pill,
-                      borderWidth: 1,
-                      borderColor: theme.colours.outline,
-                    }}>
-                    <SymbolView name={ICONS.add} tintColor={theme.colours.primary} size={18} />
-                    <AppText style={{ flexShrink: 1 }}>{usual.name}</AppText>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
+          {items && list ? (
+            <QuickPicks
+              picks={picks}
+              changed={!!list.quickPicks}
+              items={items}
+              usuals={usuals ?? []}
+              onAdd={(pick) => actions.add.mutate([{ ...pickedItem(pick), aisle: null }])}
+              onRemove={(listed) => remove(...listed)}
+              onSave={(next) => actions.setQuickPicks.mutate(next)}>
+              {offered.length > 0 && !text ? (
+                <View style={{ gap: theme.spacing.xs }}>
+                  <AppText variant="caption">You often buy</AppText>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                    {offered.map((usual) => (
+                      <PickChip
+                        key={usual.name}
+                        label={usual.name}
+                        icon="add"
+                        role="button"
+                        accessibilityLabel={`Add ${usual.name}`}
+                        disabled={!list}
+                        onPress={() => actions.add.mutate([{ name: usual.name, quantity: null, aisle: null }])}
+                      />
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+            </QuickPicks>
           ) : null}
         </Card>
       ) : null}

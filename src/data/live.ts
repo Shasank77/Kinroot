@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
  */
 const TABLES: { table: string; keys: string[] }[] = [
   { table: 'shopping_items', keys: ['shopping'] },
+  { table: 'shopping_lists', keys: ['shopping'] },
   { table: 'routine_checks', keys: ['checks'] },
   { table: 'routine_items', keys: ['routines', 'people'] },
   { table: 'routines', keys: ['routines', 'people'] },

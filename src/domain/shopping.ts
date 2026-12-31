@@ -16,6 +16,8 @@ export interface ShoppingList {
   id: string;
   name: string;
   store: string | null;
+  /** Null until the household changes the ones the app starts with. */
+  quickPicks: string[] | null;
 }
 
 /** Something the household has ticked off before. */
@@ -29,11 +31,59 @@ export interface UsualItem {
 /** How many to offer, so they fit in a couple of rows. */
 const MAX_USUALS = 8;
 
-/** What to offer adding again: bought at least twice, not on the list, most often first. */
-export function usualsToOffer(usuals: UsualItem[], items: ShoppingItem[]): UsualItem[] {
-  const listed = new Set(items.map((i) => i.name.trim().toLowerCase()));
+/** Everyday items to add with one tap, until the household changes them. */
+export const DEFAULT_QUICK_PICKS = ['Milk', 'Eggs', 'Bread', 'Butter', 'Cheese', 'Bananas', 'Apples', 'Tomatoes', 'Potatoes', 'Onions', 'Chicken', 'Rice'];
+
+/** As the database checks. */
+export const MAX_QUICK_PICKS = 15;
+export const MAX_QUICK_PICK_LENGTH = 40;
+
+const keyOf = (name: string) => name.trim().toLowerCase();
+
+/** What a pick puts on the list: "2 milk" is two of milk. */
+export function pickedItem(pick: string): { name: string; quantity: string | null } {
+  return parseQuickAdd(pick) ?? { name: pick, quantity: null };
+}
+
+/** The items still to buy that a pick stands for. */
+export function onListFor(items: ShoppingItem[], pick: string): ShoppingItem[] {
+  const key = keyOf(pickedItem(pick).name);
+  return items.filter((i) => !i.checkedAt && keyOf(i.name) === key);
+}
+
+/** Puts a new pick at the end. */
+export function addQuickPick(picks: string[], text: string): { picks: string[] } | { problem: string } {
+  const pick = text.trim().replace(/\s+/g, ' ').slice(0, MAX_QUICK_PICK_LENGTH);
+  if (!pick) return { problem: 'Type an item first.' };
+  const same = picks.find((p) => samePick(p, pick));
+  if (same) return { problem: `${same} is already a quick pick.` };
+  if (picks.length >= MAX_QUICK_PICKS) return { problem: `You can have up to ${MAX_QUICK_PICKS} quick picks.` };
+  return { picks: [...picks, pick] };
+}
+
+const samePick = (a: string, b: string) => keyOf(pickedItem(a).name) === keyOf(pickedItem(b).name);
+
+/** More everyday items, to make a quick pick without typing. */
+const MORE_PICKS = ['Yoghurt', 'Pasta', 'Cereal', 'Coffee', 'Tea', 'Carrots', 'Mince', 'Juice', 'Sugar', 'Oil', 'Toilet paper', 'Dishwashing liquid'];
+
+/** Few enough to take in at a glance. */
+const MAX_SUGGESTED = 10;
+
+/** What could become a quick pick: what the household buys most, then everyday items, also ones they removed. */
+export function picksToSuggest(picks: string[], usuals: UsualItem[]): string[] {
+  const bought = usualsToOffer(usuals, []).map((u) => u.name).filter((name) => name.length <= MAX_QUICK_PICK_LENGTH);
+  const suggested: string[] = [];
+  for (const name of [...bought, ...DEFAULT_QUICK_PICKS, ...MORE_PICKS]) {
+    if (![...picks, ...suggested].some((p) => samePick(p, name))) suggested.push(name);
+  }
+  return suggested.slice(0, MAX_SUGGESTED);
+}
+
+/** What to offer adding again: bought at least twice, not on the list or a quick pick, most often first. */
+export function usualsToOffer(usuals: UsualItem[], items: ShoppingItem[], picks: string[] = []): UsualItem[] {
+  const listed = new Set([...items.map((i) => keyOf(i.name)), ...picks.map((p) => keyOf(pickedItem(p).name))]);
   return usuals
-    .filter((u) => u.times >= 2 && !listed.has(u.name.trim().toLowerCase()))
+    .filter((u) => u.times >= 2 && !listed.has(keyOf(u.name)))
     .sort((a, b) => b.times - a.times || b.lastAt.localeCompare(a.lastAt) || a.name.localeCompare(b.name))
     .slice(0, MAX_USUALS);
 }

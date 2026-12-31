@@ -217,6 +217,9 @@ describe('sample shopping list', () => {
   it('adds, ticks, removes and clears items', async () => {
     const repo = createSampleRepo();
     const [list] = await repo.listShoppingLists('h1');
+    expect(list.quickPicks).toBeNull();
+    await repo.setQuickPicks(list.id, ['Tea']);
+    expect((await repo.listShoppingLists('h1'))[0].quickPicks).toEqual(['Tea']);
     const added = await repo.addShoppingItem('h1', list.id, { name: ' Eggs ', quantity: '12', aisle: null }, 'm1');
     expect(added).toMatchObject({ name: 'Eggs', quantity: '12', addedBy: 'm1', checkedAt: null });
     await repo.setShoppingItemQuantity(added.id, '18');

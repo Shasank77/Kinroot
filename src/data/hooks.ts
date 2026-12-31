@@ -15,7 +15,7 @@ import { addDays, startOfDay } from '@/domain/recurrence';
 import { workoutsToItems } from '@/domain/health';
 import type { RegularShiftInput } from '@/domain/regularShifts';
 import type { ReminderSetting, ReminderTarget } from '@/domain/reminders';
-import type { ShoppingItem } from '@/domain/shopping';
+import type { ShoppingItem, ShoppingList } from '@/domain/shopping';
 import { phoneEventsToItems, type PhoneCalendarSettings } from '@/domain/phoneCalendar';
 import { countOverdue, type FamilyTask, type TaskInput } from '@/domain/tasks';
 import { timeOffToItems, type TimeOffInput } from '@/domain/timeOff';
@@ -960,13 +960,14 @@ export function useShoppingActions(listId: string | undefined) {
   const client = useQueryClient();
   const key = ['shopping', 'items', listId];
   const refresh = () => client.invalidateQueries({ queryKey: ['shopping'] });
+  const adding = ['shopping', 'add', listId];
   const add = useMutation({
+    mutationKey: adding,
     mutationFn: (inputs: { name: string; quantity: string | null; aisle: string | null }[]) =>
       Promise.all(inputs.map((input) => repo.addShoppingItem(mine!.household.id, listId!, input, mine?.me.id ?? null))),
     // Show the items straight away, also when offline; they save once the phone is back online.
     onMutate: async (inputs) => {
       await client.cancelQueries({ queryKey: key });
-      const before = client.getQueryData<ShoppingItem[]>(key);
       const pending = inputs.map((input, index): ShoppingItem => ({
         id: `pending-${Date.now()}-${index}`,
         listId: listId!,
@@ -977,10 +978,12 @@ export function useShoppingActions(listId: string | undefined) {
         createdAt: new Date().toISOString(),
       }));
       client.setQueryData<ShoppingItem[]>(key, (items) => [...(items ?? []), ...pending]);
-      return { before };
+      return { pending: pending.map((i) => i.id) };
     },
-    onError: (_e, _v, context) => client.setQueryData(key, context?.before),
-    onSettled: refresh,
+    onError: (_e, _v, context) =>
+      client.setQueryData<ShoppingItem[]>(key, (items) => items?.filter((i) => !context?.pending.includes(i.id))),
+    // After several quick taps, load once at the end, so an item still on its way doesn't blink off the list.
+    onSettled: () => (client.isMutating({ mutationKey: adding }) === 1 ? refresh() : undefined),
   });
   const toggle = useMutation({
     mutationFn: ({ id, checked }: { id: string; checked: boolean }) => repo.setShoppingItemChecked(id, checked, mine?.me.id ?? null),
@@ -1019,7 +1022,21 @@ export function useShoppingActions(listId: string | undefined) {
     onSettled: refresh,
   });
   const clear = useMutation({ mutationFn: () => repo.clearCheckedItems(listId!), onSuccess: refresh });
-  return { add, toggle, setQuantity, remove, clear };
+  const listsKey = ['shopping', 'lists', mine?.household.id];
+  const setQuickPicks = useMutation({
+    mutationFn: (picks: string[] | null) => repo.setQuickPicks(listId!, picks),
+    // One after the other, so the last change is the one that stays.
+    scope: { id: 'quick-picks' },
+    onMutate: async (quickPicks) => {
+      await client.cancelQueries({ queryKey: listsKey });
+      const before = client.getQueryData<ShoppingList[]>(listsKey);
+      client.setQueryData<ShoppingList[]>(listsKey, (lists) => lists?.map((l) => (l.id === listId ? { ...l, quickPicks } : l)));
+      return { before };
+    },
+    onError: (_e, _v, context) => client.setQueryData(listsKey, context?.before),
+    onSettled: refresh,
+  });
+  return { add, toggle, setQuantity, remove, clear, setQuickPicks };
 }
 
 /** How far back search looks for events, and how far ahead. */
