@@ -6,7 +6,7 @@ import type { HealthDay, HealthSettings, Workout } from '@/domain/health';
 import type { RateRule } from '@/domain/pay';
 import { findReminder, type ActivityReminder } from '@/domain/reminders';
 import type { ShoppingItem, UsualItem } from '@/domain/shopping';
-import { canAddAdult, canAddDependent, canAddJob, canAddKidOrTeen, FREE_ACCESS_UNTIL, isPromoCodeShape, planIncludes, type PlanId } from '@/domain/plans';
+import { canAddAdult, canAddDependent, canAddJob, canAddKidOrTeen, FREE_ACCESS_UNTIL, isPromoCodeShape, PROMO_PRO_UNTIL, planIncludes, type PlanId } from '@/domain/plans';
 import { isCheckFor, type PlanCheck } from '@/domain/planSteps';
 import { addDays, startOfDay } from '@/domain/recurrence';
 import { FILL_DAYS, regularDays, regularEntry, type RegularShift } from '@/domain/regularShifts';
@@ -332,8 +332,8 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
       if (promo) throw new FriendlyError('You have already used a promo code.');
       if (!isPromoCodeShape(code)) return null;
       const starts = new Date(Math.max(Date.now(), FREE_ACCESS_UNTIL.getTime()));
-      const ends = new Date(starts);
-      ends.setMonth(ends.getMonth() + 3);
+      const ends = PROMO_PRO_UNTIL;
+      if (ends <= starts) return null;
       promo = { plan: 'pro', startsAt: starts.toISOString(), endsAt: ends.toISOString() };
       return promo;
     },

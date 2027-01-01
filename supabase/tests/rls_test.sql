@@ -2222,5 +2222,31 @@ do $$ begin
     'Plus has room for more teens, and still 4 adults';
 end $$;
 reset role;
+-- Promo codes with a fixed end (the early testers' Pro ends on 30 April 2027
+-- for everyone): Pro ends on that day whenever the code is used, and a code
+-- whose end has passed gives nothing.
+insert into private.promo_codes (code_hash, valid_until, ends_at, batch) values
+  (encode(sha256(convert_to('KINFIXD2345', 'UTF8')), 'hex'), now() + interval '1 year', date_trunc('second', now()) + interval '100 days', 'fixed test'),
+  (encode(sha256(convert_to('KINPAST2345', 'UTF8')), 'hex'), now() + interval '1 year', now() - interval '1 day', 'fixed test');
+insert into auth.users (id, email) values ('f9999999-9999-9999-9999-999999999999', 'fixed@example.com');
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'f9999999-9999-9999-9999-999999999999', false);
+do $$
+declare r record;
+begin
+  assert not exists (select 1 from public.redeem_promo_code('KIN-PAST-2345')), 'a code whose end has passed gives nothing';
+  select * into r from public.redeem_promo_code('KIN-FIXD-2345');
+  assert r.plan = 'pro', 'a fixed-end code gives Pro';
+  assert r.plan_ends_at > now() + interval '99 days', 'Pro runs to the fixed day';
+end $$;
+reset role;
+do $$ begin
+  assert (select plan_ends_at = ends_at from private.promo_codes where redeemed_by = 'f9999999-9999-9999-9999-999999999999'),
+    'Pro ends on the code''s fixed day';
+  assert (select redeemed_by is null from private.promo_codes where code_hash = encode(sha256(convert_to('KINPAST2345', 'UTF8')), 'hex')),
+    'the expired code stays unused';
+end $$;
+
+reset role;
 
 select 'All Kinroot RLS tests passed' as result;

@@ -246,6 +246,9 @@ export function yearlySaving(plan: PlanId, currency: 'USD' | 'AUD'): number {
  */
 export const FREE_ACCESS_UNTIL = new Date('2027-01-31T23:59:59+11:00');
 
+/** The early testers' promo codes give Pro until the end of this day (Sydney), the same day for everyone. */
+export const PROMO_PRO_UNTIL = new Date('2027-04-30T23:59:59+10:00');
+
 export function freeAccessActive(now: Date = new Date(), until: Date = FREE_ACCESS_UNTIL): boolean {
   return now.getTime() <= until.getTime();
 }
