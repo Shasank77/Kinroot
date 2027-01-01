@@ -133,6 +133,8 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - On Today, the Day and Week switch and the dates sit above the brief and control it: the brief covers the day or the whole week you pick, not only today (23 Dec 2026).
 
 ### Added
+- Quick picks on the shopping list: 12 everyday items such as milk, eggs and bread to add or take off with one tap. Tap Edit to choose your household’s own, up to 15 (1 Jan 2027).
+- Minus and plus buttons beside each item on the shopping list change how many to buy. At 1, the minus becomes a cross that removes it, with Undo (1 Jan 2027).
 - Only me, a switch on tasks: nobody else in the household sees a private task, not even the primary account holder (28 Dec 2026).
 - Kinroot's home page can be found in search, with two new public pages: moving from the Maple app, and shift pay in Australia. The app's own pages stay out of search (28 Dec 2026).
 - Steps to tick off inside an event or activity, such as bag, lunch and shoes. They start fresh each time the plan repeats, and everyone on it sees the ticks (27 Dec 2026).

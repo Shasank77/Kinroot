@@ -1346,11 +1346,16 @@ export function createSupabaseRepo(client: SupabaseClient): HouseholdRepo {
     async listShoppingLists(householdId) {
       const { data, error } = await client
         .from('shopping_lists')
-        .select('id, name, store')
+        .select('id, name, store, quick_picks')
         .eq('household_id', householdId)
         .order('created_at');
       if (error) throw friendly(error);
-      return data as { id: string; name: string; store: string | null }[];
+      return (data as { id: string; name: string; store: string | null; quick_picks: string[] | null }[]).map(({ quick_picks, ...list }) => ({ ...list, quickPicks: quick_picks }));
+    },
+
+    async setQuickPicks(listId, picks) {
+      const { error } = await client.from('shopping_lists').update({ quick_picks: picks }).eq('id', listId);
+      if (error) throw friendly(error);
     },
 
     async listShoppingItems(listId) {

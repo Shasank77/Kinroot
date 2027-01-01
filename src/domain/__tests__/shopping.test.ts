@@ -1,4 +1,4 @@
-import { findOnList, groupForShopping, guessAisle, parseQuickAdd, parseQuickAddList, planQuickAdds, usualsToOffer, type ShoppingItem } from '../shopping';
+import { addQuickPick, countOf, DEFAULT_QUICK_PICKS, findOnList, groupForShopping, guessAisle, MAX_QUICK_PICKS, onListFor, parseQuickAdd, parseQuickAddList, picksToSuggest, planQuickAdds, usualsToOffer, type ShoppingItem } from '../shopping';
 
 function item(name: string, extra: Partial<ShoppingItem> = {}): ShoppingItem {
   return { id: name, listId: 'l', name, quantity: null, aisle: null, addedBy: null, checkedAt: null, checkedBy: null, createdAt: '', ...extra };
@@ -90,12 +90,53 @@ describe('shopping list', () => {
   });
 });
 
+describe('minus and plus', () => {
+  it('counts plain numbers and leaves other quantities alone', () => {
+    expect(countOf(item('Milk'))).toBe(1);
+    expect(countOf(item('Milk', { quantity: '6' }))).toBe(6);
+    expect(countOf(item('Mince', { quantity: '500g' }))).toBeNull();
+  });
+});
+
+describe('quick picks', () => {
+  it('starts with 10 to 15 items that each have an aisle', () => {
+    expect(DEFAULT_QUICK_PICKS.length).toBeGreaterThanOrEqual(10);
+    expect(DEFAULT_QUICK_PICKS.length).toBeLessThanOrEqual(MAX_QUICK_PICKS);
+    expect(DEFAULT_QUICK_PICKS.map(guessAisle)).not.toContain('Other');
+  });
+
+  it('finds what a pick stands for, except what is in the trolley', () => {
+    const items = [item('milk', { quantity: '3' }), item('Eggs', { checkedAt: 'x' })];
+    expect(onListFor(items, '2 Milk')).toEqual([items[0]]);
+    expect(onListFor(items, 'Eggs')).toEqual([]);
+  });
+
+  it('adds at the end and refuses doubles, blanks and too many', () => {
+    expect(addQuickPick(['Milk', 'Eggs'], '  Oat   milk ')).toEqual({ picks: ['Milk', 'Eggs', 'Oat milk'] });
+    expect(addQuickPick(['Milk', 'Eggs'], '2 MILK')).toEqual({ problem: 'Milk is already a quick pick.' });
+    expect(addQuickPick(['Milk'], '  ')).toHaveProperty('problem');
+    expect(addQuickPick(Array.from({ length: MAX_QUICK_PICKS }, (_, i) => `Item ${i}`), 'Tea')).toHaveProperty('problem');
+  });
+
+  it('suggests what is bought most first, then everyday items, without doubles', () => {
+    const usuals = [{ name: 'coffee', times: 3, lastAt: '' }, { name: 'Milk', times: 9, lastAt: '' }];
+    const suggested = picksToSuggest(DEFAULT_QUICK_PICKS.filter((p) => p !== 'Rice'), usuals);
+    expect(suggested.slice(0, 2)).toEqual(['coffee', 'Rice']);
+    expect(suggested).toHaveLength(10);
+    expect(suggested).not.toContain('Coffee');
+  });
+});
+
 describe('things often bought', () => {
   const usual = (name: string, times: number, lastAt = '2026-12-01') => ({ name, times, lastAt });
 
   it('offers what was bought twice or more and isn’t on the list, most often first', () => {
     const usuals = [usual('Milk', 9), usual('Bread', 4), usual('Eggs', 5), usual('Candles', 1), usual('Tea', 4, '2026-12-20')];
     expect(usualsToOffer(usuals, [item(' milk ')]).map((u) => u.name)).toEqual(['Eggs', 'Tea', 'Bread']);
+  });
+
+  it('leaves out quick picks', () => {
+    expect(usualsToOffer([usual('Milk', 9), usual('Tea', 4)], [], ['2 milk']).map((u) => u.name)).toEqual(['Tea']);
   });
 
   it('offers at most eight', () => {
