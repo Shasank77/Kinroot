@@ -43,7 +43,7 @@ export function PromoCodeCard({ promo }: { promo: PromoGrant | null }) {
             autoCapitalize="characters"
             autoCorrect={false}
             error={codeError ?? errorText(redeem.error)}
-            hint="Early testers get 3 months of Pro after the launch offer ends."
+            hint="Early testers get Pro until 30 April 2027, after the launch offer ends."
           />
           <Button label="Use code" variant="secondary" onPress={submit} loading={redeem.isPending} />
         </>

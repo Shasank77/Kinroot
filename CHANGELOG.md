@@ -83,6 +83,7 @@ All notable changes to Kinroot. Dates are in Australia/Sydney time.
 - The new job form uses your own currency when opened from a link or after a refresh (24 Dec 2026).
 
 ### Changed
+- The early testers' promo codes now give Pro until 30 April 2027 for everyone, instead of 3 months from when each code is used, and can't be used after that day. A migration updates the 100 codes already loaded and anyone who has used one (1 Jan 2027).
 - The public web pages have a new layout, using the taste-skill design guide. The home page uses the whole width of a computer and shows Today, Family and Work from the app. The Maple page starts with the three steps and lists what Kinroot has and hasn’t got. The shift pay page shows an example fortnight, a worked pay example and a sleep example. App screens follow the reader’s light or dark setting (1 Jan 2027).
 - The brief at the top of Today is called Today’s full brief, to tell it from another day's. When another day, week or month is showing, Back to today is under its name. Today's routines are on a card like the rest of Family, Add time off stays at the foot of the page, and Me no longer moves when your plan loads (28 Dec 2026).
 - Today lists start times down the left, and finished plans are ticked and faded. One tap on a face shows whose day it is. Family and Work open with tiles: tasks, shopping, routines and the next birthday, or this week's hours, pay and the next shift. Each tile opens its list. The countdown to the next activity on Work is gone, because Today shows it (27 Dec 2026).

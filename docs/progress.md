@@ -183,7 +183,7 @@ Newest first. The live progress report and work tracker are kept in the Kinroot 
 - Pull requests #2 to #11 merged into main at Shasank's request, in order, each with green checks.
 - Review fixes (#12): removed members can rejoin; Family plan groups can be read by their owner and members; the Free dependent limit also applies when a removed dependent is brought back.
 - Launch offer: every feature free for everyone until the end of 31 Jan 2027 (Sydney), set in `app_settings` and shown on the Me tab.
-- Promo codes for 100 early testers: 3 months of Pro after the offer, one use each and one per person, stored only as hashes. A redeem box is on Me > Your plan. The codes themselves are in the work tracker's Promo codes tab, not in the repository.
+- Promo codes for 100 early testers: Pro from the end of the offer until 30 April 2027 (decided 1 Jan 2027), one use each and one per person, stored only as hashes. A redeem box is on Me > Your plan. The codes themselves are in the work tracker's Promo codes tab, not in the repository.
 - Yearly plans: Plus A$24.99 / US$17.99, Pro A$74.99 / US$44.99, Family A$89.99 / US$71.99. The Me tab switches between monthly and yearly prices and shows the saving.
 - A person's plan is now the best of the launch offer, their subscription, a promo code and a Family plan, worked out on the server (`my_plan()`).
 

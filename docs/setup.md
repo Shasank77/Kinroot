@@ -55,11 +55,11 @@ Everyone gets every feature free until the end of 31 January 2027 (Sydney time).
 update public.app_settings set free_access_until = '2027-01-31 23:59:59+11' where id = true;
 ```
 
-Promo codes give 3 months of Pro, starting when the launch offer ends (or when the code is used, if later). Each code works once, and each person can use one code. The database keeps only a fingerprint (SHA-256 hash) of each code, so the list itself never goes into the repository or the database.
+The early testers' promo codes give Pro from when the launch offer ends (or when the code is used, if later) until the end of 30 April 2027, Sydney time, the same day for everyone, and can't be used after that day. A batch can instead give a number of months from when each code is used. Each code works once, and each person can use one code. The database keeps only a fingerprint (SHA-256 hash) of each code, so the list itself never goes into the repository or the database.
 
 To load codes:
 1. Save the codes as a CSV with the code in the first column, for example `promo-codes.csv` (the work tracker's Promo codes tab can be downloaded as CSV). Keep it out of git; `.gitignore` already skips `promo-codes*.csv`.
-2. Run `node scripts/promo-codes.mjs promo-codes.csv --months 3 --valid-until 2027-06-30 --batch "early testers" > load-promo-codes.sql`.
+2. Run `node scripts/promo-codes.mjs promo-codes.csv --ends-on 2027-04-30 --batch "early testers" > load-promo-codes.sql`.
 3. Open the Supabase SQL editor, paste `load-promo-codes.sql` and run it. Running it again skips codes already loaded.
 
 People use a code in the app under Me > Your plan > Compare plans.
