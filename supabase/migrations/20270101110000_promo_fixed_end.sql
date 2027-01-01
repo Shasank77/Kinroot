@@ -5,7 +5,8 @@
 -- A code can now carry a fixed end (ends_at). Codes without one still give
 -- `months` from when their Pro starts.
 
-alter table private.promo_codes add column ends_at timestamptz;
+-- "if not exists" because a first attempt on 1 Jan may have run part of this.
+alter table private.promo_codes add column if not exists ends_at timestamptz;
 
 -- The 100 early tester codes: Pro ends at the end of 30 April 2027, Sydney
 -- time, and a code can't be used after that.
