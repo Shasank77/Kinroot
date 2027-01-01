@@ -4,12 +4,13 @@ import { View, type TextInput } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
 import { PickChip } from '@/components/shopping/PickChip';
+import { QuantityButtons } from '@/components/shopping/QuantityButtons';
 import { QuickPicks } from '@/components/shopping/QuickPicks';
 import { AppText, Avatar, Button, Card, CheckBox, ErrorText, ICONS, Picture, Screen, SymbolView, TextField } from '@/components/ui';
 import { Pressable } from '@/components/ui/Press';
 import { errorText, useMembers, useMyHousehold, useShoppingActions, useShoppingList, useUsualItems } from '@/data/hooks';
 import { can } from '@/domain/access';
-import { DEFAULT_QUICK_PICKS, findOnList, groupForShopping, parseQuickAddList, pickedItem, planQuickAdds, usualsToOffer, type ShoppingItem } from '@/domain/shopping';
+import { countOf, DEFAULT_QUICK_PICKS, findOnList, groupForShopping, parseQuickAddList, pickedItem, planQuickAdds, usualsToOffer, type ShoppingItem } from '@/domain/shopping';
 import { showNotice } from '@/lib/notice';
 import { useTheme } from '@/theme';
 
@@ -81,6 +82,7 @@ export default function ShoppingScreen() {
     const done = !!item.checkedAt;
     const who = item.addedBy ? members.get(item.addedBy) : undefined;
     const saving = item.id.startsWith('pending-');
+    const count = canEdit && !done && !saving ? countOf(item) : null;
     return (
       <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 48 }}>
         <Pressable
@@ -93,7 +95,7 @@ export default function ShoppingScreen() {
           <CheckBox on={done} round />
           <View style={{ flex: 1 }}>
             <AppText muted={done} style={done ? { textDecorationLine: 'line-through' } : undefined}>
-              {item.quantity ? `${item.quantity} × ` : ''}
+              {item.quantity && item.quantity !== '1' && count === null ? `${item.quantity} × ` : ''}
               {item.name}
             </AppText>
             {saving ? (
@@ -104,7 +106,14 @@ export default function ShoppingScreen() {
           </View>
           {who ? <Avatar name={who.name} colour={who.colour} emoji={who.emoji} size={24} /> : null}
         </Pressable>
-        {canEdit && !done && !saving ? (
+        {count !== null ? (
+          <QuantityButtons
+            name={item.name}
+            count={count}
+            onChange={(next) => actions.setQuantity.mutate({ id: item.id, quantity: String(next) })}
+            onRemove={() => remove(item)}
+          />
+        ) : canEdit && !done && !saving ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Remove ${item.name}`}

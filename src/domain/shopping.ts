@@ -179,6 +179,15 @@ export function findOnList(items: ShoppingItem[], added: { name: string; quantit
   return Number.isNaN(total) ? null : { item, total: String(total) };
 }
 
+/** The most the plus button goes to. */
+export const MAX_COUNT = 99;
+
+/** How many to buy, for the minus and plus buttons. Null for a quantity such as "500g", which they can't change. */
+export function countOf(item: ShoppingItem): number | null {
+  const number = count(item.quantity);
+  return Number.isNaN(number) ? null : number;
+}
+
 /** No quantity means one. */
 function count(quantity: string | null): number {
   if (!quantity) return 1;

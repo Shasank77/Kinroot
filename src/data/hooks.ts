@@ -960,9 +960,11 @@ export function useShoppingActions(listId: string | undefined) {
   const client = useQueryClient();
   const key = ['shopping', 'items', listId];
   const refresh = () => client.invalidateQueries({ queryKey: ['shopping'] });
-  const adding = ['shopping', 'add', listId];
+  const changing = ['shopping', 'change', listId];
+  // After several quick taps, load once at the end, so what is still on its way doesn't blink back.
+  const refreshAfterLast = () => (client.isMutating({ mutationKey: changing }) === 1 ? refresh() : undefined);
   const add = useMutation({
-    mutationKey: adding,
+    mutationKey: changing,
     mutationFn: (inputs: { name: string; quantity: string | null; aisle: string | null }[]) =>
       Promise.all(inputs.map((input) => repo.addShoppingItem(mine!.household.id, listId!, input, mine?.me.id ?? null))),
     // Show the items straight away, also when offline; they save once the phone is back online.
@@ -982,8 +984,7 @@ export function useShoppingActions(listId: string | undefined) {
     },
     onError: (_e, _v, context) =>
       client.setQueryData<ShoppingItem[]>(key, (items) => items?.filter((i) => !context?.pending.includes(i.id))),
-    // After several quick taps, load once at the end, so an item still on its way doesn't blink off the list.
-    onSettled: () => (client.isMutating({ mutationKey: adding }) === 1 ? refresh() : undefined),
+    onSettled: refreshAfterLast,
   });
   const toggle = useMutation({
     mutationFn: ({ id, checked }: { id: string; checked: boolean }) => repo.setShoppingItemChecked(id, checked, mine?.me.id ?? null),
@@ -1000,6 +1001,9 @@ export function useShoppingActions(listId: string | undefined) {
     onSettled: refresh,
   });
   const setQuantity = useMutation({
+    mutationKey: changing,
+    // One after the other, so the last tap is the number that stays.
+    scope: { id: 'shopping-quantity' },
     mutationFn: ({ id, quantity }: { id: string; quantity: string }) => repo.setShoppingItemQuantity(id, quantity),
     onMutate: async ({ id, quantity }) => {
       await client.cancelQueries({ queryKey: key });
@@ -1008,7 +1012,7 @@ export function useShoppingActions(listId: string | undefined) {
       return { before };
     },
     onError: (_e, _v, context) => client.setQueryData(key, context?.before),
-    onSettled: refresh,
+    onSettled: refreshAfterLast,
   });
   const remove = useMutation({
     mutationFn: (id: string) => repo.deleteShoppingItem(id),

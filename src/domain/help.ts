@@ -106,7 +106,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         question: 'How do I add to the shopping list?',
-        answer: 'Tap the plus button and choose Shopping item, or open Family and tap Shopping list. Put commas between items to add several at once, and start with a number to set how many, such as 6 bananas. Tap a quick pick under the box, such as Milk, to add it, and tap it again to take it off. Tap Edit beside Quick picks to choose your household’s own, up to 15. Other things you often buy show under them. If you remove something by mistake, tap Undo at the top.',
+        answer: 'Tap the plus button and choose Shopping item, or open Family and tap Shopping list. Put commas between items to add several at once, and start with a number to set how many, such as 6 bananas. Tap a quick pick under the box, such as Milk, to add it, and tap it again to take it off. Tap Edit beside Quick picks to choose your household’s own, up to 15. Other things you often buy show under them. Change how many with the minus and plus beside an item; at 1, the minus becomes a cross that removes it. If you remove something by mistake, tap Undo at the top.',
       },
       {
         question: 'How do I find a plan, or see the whole month?',

@@ -31,6 +31,7 @@ export const ICONS = {
   hair: { ios: 'scissors', android: 'content_cut', web: 'content_cut' },
   hours: { ios: 'clock', android: 'schedule', web: 'schedule' },
   household: { ios: 'person.3', android: 'groups', web: 'groups' },
+  less: { ios: 'minus', android: 'remove', web: 'remove' },
   later: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   laundry: { ios: 'washer', android: 'local_laundry_service', web: 'local_laundry_service' },
   meeting: { ios: 'person.2', android: 'group', web: 'group' },

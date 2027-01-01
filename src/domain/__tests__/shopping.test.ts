@@ -1,4 +1,4 @@
-import { addQuickPick, DEFAULT_QUICK_PICKS, findOnList, groupForShopping, guessAisle, MAX_QUICK_PICKS, onListFor, parseQuickAdd, parseQuickAddList, picksToSuggest, planQuickAdds, usualsToOffer, type ShoppingItem } from '../shopping';
+import { addQuickPick, countOf, DEFAULT_QUICK_PICKS, findOnList, groupForShopping, guessAisle, MAX_QUICK_PICKS, onListFor, parseQuickAdd, parseQuickAddList, picksToSuggest, planQuickAdds, usualsToOffer, type ShoppingItem } from '../shopping';
 
 function item(name: string, extra: Partial<ShoppingItem> = {}): ShoppingItem {
   return { id: name, listId: 'l', name, quantity: null, aisle: null, addedBy: null, checkedAt: null, checkedBy: null, createdAt: '', ...extra };
@@ -87,6 +87,14 @@ describe('shopping list', () => {
     expect(findOnList(items, { name: 'Eggs', quantity: null })).toBeNull();
     expect(findOnList(items, { name: 'Tea', quantity: null })).toBeNull();
     expect(findOnList(items, { name: 'Nappies', quantity: null })).toBeNull();
+  });
+});
+
+describe('minus and plus', () => {
+  it('counts plain numbers and leaves other quantities alone', () => {
+    expect(countOf(item('Milk'))).toBe(1);
+    expect(countOf(item('Milk', { quantity: '6' }))).toBe(6);
+    expect(countOf(item('Mince', { quantity: '500g' }))).toBeNull();
   });
 });
 

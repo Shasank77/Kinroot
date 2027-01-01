@@ -48,7 +48,12 @@ export function useLiveHousehold(householdId: string | undefined) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const reload = () => {
       timer = undefined;
-      changed.forEach((key) => client.invalidateQueries({ queryKey: [key] }));
+      changed.forEach((key) => {
+        // While this phone's own shopping changes are still saving, loading would undo them on screen for a moment.
+        // The last one to save loads the list.
+        if (key === 'shopping' && client.isMutating({ mutationKey: ['shopping', 'change'] }) > 0) return;
+        client.invalidateQueries({ queryKey: [key] });
+      });
       changed.clear();
     };
     const channel = sb.channel(`household:${householdId}:${++channelCount}`);
