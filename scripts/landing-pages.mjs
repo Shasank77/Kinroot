@@ -36,11 +36,13 @@ function webpSize(path) {
 }
 
 for (const page of PAGES) {
-  writeFileSync(`${DIST}${page.path}.html`, renderPage(page, PAGES, webpSize(`public/landing/${page.screenshot.file}`)));
+  writeFileSync(`${DIST}${page.path}.html`, renderPage(page, PAGES, (name) => webpSize(`public/landing/${name}.webp`)));
 }
 
 const FONTS = { SpaceGrotesk_700Bold: 'heading', Inter_400Regular: 'text', Inter_600SemiBold: 'text-strong' };
 for (const [from, to] of Object.entries(FONTS)) copyFileSync(`assets/fonts/web/${from}.woff2`, `${DIST}/landing/${to}.woff2`);
+
+copyFileSync('assets/images/picture-home.png', `${DIST}/landing/home.png`);
 
 writeFileSync(
   `${DIST}/robots.txt`,

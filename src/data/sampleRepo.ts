@@ -92,6 +92,7 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
   let challenges: Challenge[] = options.empty ? [] : sampleChallenges(new Date());
   const healthDays = new Map<string, HealthDay>();
   let shopping: ShoppingItem[] = options.empty ? [] : sampleShopping();
+  let quickPicks: string[] | null = null;
   // As the database counts what is ticked off.
   const usuals = new Map<string, UsualItem>(options.empty ? [] : sampleUsuals().map((u) => [u.name.toLowerCase(), u]));
   const invites = new Map<string, { householdId: string; kind: 'adult' | 'teen'; memberId?: string; access: MemberAccess }>();
@@ -627,7 +628,10 @@ export function createSampleRepo(options: { plan?: PlanId; empty?: boolean } = {
     },
     async saveQuietWindows() {},
     async listShoppingLists(householdId) {
-      return household && household.id === householdId ? [{ id: 'l1', name: 'Shopping', store: null }] : [];
+      return household && household.id === householdId ? [{ id: 'l1', name: 'Shopping', store: null, quickPicks }] : [];
+    },
+    async setQuickPicks(_listId, picks) {
+      quickPicks = picks;
     },
     async listShoppingItems(listId) {
       return shopping.filter((i) => i.listId === listId);

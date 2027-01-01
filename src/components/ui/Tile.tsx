@@ -6,6 +6,7 @@ import { useTheme, type ThemeColours } from '@/theme';
 import { AppText } from './AppText';
 import { Pressable } from './Press';
 import { ICONS, type IconFor } from './icons';
+import { Moving } from './Moving';
 import { ProgressRing } from './ProgressRing';
 import { SymbolView } from './SymbolView';
 
@@ -38,11 +39,13 @@ interface TileProps {
   part?: number;
   /** How many are done, as a ring in the corner. Say it in `detail` too. */
   ring?: { done: number; total: number };
+  /** It's happening right now, so the icon moves gently. Say it in words too. */
+  moving?: boolean;
   onPress?: () => void;
 }
 
 /** One big number with what it is, on a soft colour. */
-export function Tile({ colour, icon, figure, label, detail, part, ring, onPress }: TileProps) {
+export function Tile({ colour, icon, figure, label, detail, part, ring, moving, onPress }: TileProps) {
   const theme = useTheme();
   const tile = theme.colours.tiles[colour];
   return (
@@ -56,7 +59,9 @@ export function Tile({ colour, icon, figure, label, detail, part, ring, onPress 
         <View style={{ flex: 1, minWidth: 0 }}>
           {/* A figure too long to fit beside the icon goes under it. */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.spacing.sm }}>
-            <SymbolView name={ICONS[icon]} tintColor={tile.mark} size={26} />
+            <Moving motion={moving ? 'sway' : null}>
+              <SymbolView name={ICONS[icon]} tintColor={tile.mark} size={26} />
+            </Moving>
             <AppText variant="greeting" colour={tile.text}>
               {figure}
             </AppText>

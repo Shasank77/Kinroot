@@ -1,4 +1,4 @@
-import { copyEntriesForward, entryHours, formatHours, overlappingEntry, payPeriodFor, splitHours, summariseHours, type Job, type WorkEntry } from '../work';
+import { isWorkOn, copyEntriesForward, entryHours, formatHours, overlappingEntry, payPeriodFor, splitHours, summariseHours, type Job, type WorkEntry } from '../work';
 
 const d = (y: number, m: number, day: number, h = 0, min = 0) => new Date(y, m - 1, day, h, min);
 
@@ -106,4 +106,14 @@ describe('overlapping work', () => {
     expect(overlappingEntry(shift(at(10), at(17), 'j2'), job('hourly'), logged, 'new')).toBeUndefined();
     expect(overlappingEntry(shift(at(10), at(17)), job('fixed_per_job'), logged, 'new')).toBeUndefined();
   });
+});
+
+it('knows which work is under way', () => {
+  const shift = { status: 'planned' as const, startsAt: '2026-12-31T01:00:00Z', endsAt: '2026-12-31T05:00:00Z' };
+  const at = (time: string) => new Date(`2026-12-31T${time}:00Z`);
+  expect(isWorkOn(shift, at('00:59'))).toBe(false);
+  expect(isWorkOn(shift, at('01:00'))).toBe(true);
+  expect(isWorkOn(shift, at('05:00'))).toBe(false);
+  expect(isWorkOn({ ...shift, status: 'done' }, at('02:00'))).toBe(false);
+  expect(isWorkOn({ ...shift, off: 'paid' }, at('02:00'))).toBe(false);
 });

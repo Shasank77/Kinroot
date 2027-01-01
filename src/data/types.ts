@@ -260,6 +260,8 @@ export interface HouseholdRepo {
   saveQuietWindows(memberId: string, windows: Interval[]): Promise<void>;
 
   listShoppingLists(householdId: string): Promise<ShoppingList[]>;
+  /** Null goes back to the ones the app starts with. */
+  setQuickPicks(listId: string, picks: string[] | null): Promise<void>;
   listShoppingItems(listId: string): Promise<ShoppingItem[]>;
   addShoppingItem(
     householdId: string,

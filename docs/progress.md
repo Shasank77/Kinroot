@@ -2,6 +2,16 @@
 
 Newest first. The live progress report and work tracker are kept in the Kinroot Drive folder; this file is the repository's own record.
 
+## 1 Jan 2027: quick picks on the shopping list
+
+**Done**
+- Migration `20270101100000_quick_picks.sql` adds `quick_picks` to `shopping_lists`, shared by the household. Null means the starting items (`DEFAULT_QUICK_PICKS` in `src/domain/shopping.ts`). It also adds the table to live sync. Apply it before publishing, because the app reads the new column.
+- A tick on a pick means it's on the list; tapping it again takes it off, with Undo. Things often bought no longer repeat a quick pick.
+- Minus and plus beside each item (`QuantityButtons`). Quantities such as 500g or 1 pack keep their text and a cross.
+- After several quick taps the list loads again once, so items don't blink off while others save.
+
+**Not covered**: checked in a browser only, not on a real phone.
+
 ## 31 Dec 2026: fixes from the test before launch
 
 **Done**
