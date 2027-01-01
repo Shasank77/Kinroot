@@ -355,7 +355,7 @@ begin
   assert r.plan = 'pro', 'a promo code should give Pro';
   assert r.plan_starts_at >= (select free_access_until from public.app_settings) - interval '1 second',
     'promo Pro should start when the launch offer ends';
-  assert r.plan_ends_at > r.plan_starts_at + interval '89 days', 'promo Pro should last 3 months';
+  assert r.plan_ends_at = r.plan_starts_at + interval '3 months', 'promo Pro should last 3 months';
   begin
     perform public.redeem_promo_code('KIN-TEST-6789');
     raise exception 'expected one promo code per person';
