@@ -102,6 +102,7 @@ export function NextShiftTile({ meId }: { meId: string }) {
       figure={formatClock(current && end ? end : start)}
       label={current ? `Your ${noun} ends` : `Next ${noun}, ${formatDayInSentence(start, now)}`}
       detail={`${title} · ${current && end ? `${formatTimeLeft(end, now)} left` : `in ${formatTimeLeft(start, now)}`}`}
+      moving={!!current}
       onPress={() => router.push({ pathname: '/work/[id]', params: { id: item.workId!, date: toDateText(start) } })}
     />
   );

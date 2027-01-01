@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText, AvatarStack, Button, Card, CardTitle, CheckBox, ErrorText, LoadingRows, SymbolView } from '@/components/ui';
+import { AppText, AvatarStack, Button, Card, CardTitle, CheckBox, CrossOutText, ErrorText, LoadingRows, SymbolView } from '@/components/ui';
 import { Pressable } from '@/components/ui/Press';
 import { errorText, useMyHousehold, usePeople, useTasks, useToggleTask } from '@/data/hooks';
 import type { PersonName } from '@/data/types';
 import { canEditTask, canEditTasks, canTickTask, describeDue, isOverdue, joinNames, sortTasks, type FamilyTask } from '@/domain/tasks';
+import { useJustTicked } from '@/lib/useJustTicked';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/theme';
 
@@ -17,6 +18,11 @@ export function TasksCard() {
   const toggle = useToggleTask();
   const now = useNow();
   const problem = toggle.error ?? tasks.error;
+  const all = tasks.data ?? [];
+  const justTicked = useJustTicked(tasks.data?.filter((t) => t.doneAt).map((t) => t.id));
+  // In the order from before a tick, until it has been drawn.
+  const order = sortTasks(all.map((t) => (justTicked.has(t.id) ? { ...t, doneAt: null } : t)));
+  const sorted = order.map((t) => all.find((task) => task.id === t.id)!);
 
   return (
     <Card>
@@ -28,7 +34,7 @@ export function TasksCard() {
           {canEditTasks(me) ? 'Give a job to one or more people. They’re notified, and it shows in their brief.' : 'No tasks right now.'}
         </AppText>
       ) : null}
-      {sortTasks(tasks.data ?? []).map((task) => (
+      {sorted.map((task) => (
         <TaskRow
           key={task.id}
           task={task}
@@ -63,9 +69,7 @@ function TaskRow({ task, people, now, canTick, canOpen, onToggle }: TaskRowProps
   const details = (
     <>
       <View style={{ flex: 1 }}>
-        <AppText muted={done} style={done ? { textDecorationLine: 'line-through' } : undefined}>
-          {task.title}
-        </AppText>
+        <CrossOutText done={done}>{task.title}</CrossOutText>
         <AppText variant="caption" colour={isOverdue(task, now) ? theme.colours.danger : theme.colours.textMuted}>
           {[done ? 'Done' : describeDue(task, now), task.isPrivate ? 'Only you see this' : names].filter(Boolean).join(' · ')}
         </AppText>

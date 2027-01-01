@@ -3,12 +3,13 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { View, type TextInput } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
-import { AppText, Avatar, Button, Card, CheckBox, ErrorText, ICONS, Picture, Screen, SymbolView, TextField } from '@/components/ui';
+import { AppText, Avatar, Button, Card, CheckBox, CrossOutText, ErrorText, ICONS, Picture, Screen, SymbolView, TextField } from '@/components/ui';
 import { Pressable } from '@/components/ui/Press';
 import { errorText, useMembers, useMyHousehold, useShoppingActions, useShoppingList, useUsualItems } from '@/data/hooks';
 import { can } from '@/domain/access';
 import { findOnList, groupForShopping, parseQuickAddList, planQuickAdds, usualsToOffer, type ShoppingItem } from '@/domain/shopping';
 import { showNotice } from '@/lib/notice';
+import { useJustTicked } from '@/lib/useJustTicked';
 import { useTheme } from '@/theme';
 
 export default function ShoppingScreen() {
@@ -20,7 +21,10 @@ export default function ShoppingScreen() {
   const me = useMyHousehold().data?.me;
   const canEdit = can(me, 'shopping', 'edit');
   const [text, setText] = useState('');
-  const grouped = groupForShopping(items ?? []);
+  const all = items ?? [];
+  const justTicked = useJustTicked(items?.filter((i) => i.checkedAt).map((i) => i.id));
+  // What was just ticked stays where it is until its tick has been drawn, then goes in the trolley.
+  const grouped = groupForShopping(all.map((i) => (justTicked.has(i.id) ? { ...i, checkedAt: null } : i)));
   const usuals = useUsualItems();
   const offered = items && canEdit ? usualsToOffer(usuals ?? [], items) : [];
 
@@ -72,7 +76,7 @@ export default function ShoppingScreen() {
   };
 
   const row = (item: ShoppingItem) => {
-    const done = !!item.checkedAt;
+    const done = !!item.checkedAt || justTicked.has(item.id);
     const who = item.addedBy ? members.get(item.addedBy) : undefined;
     const saving = item.id.startsWith('pending-');
     return (
@@ -86,10 +90,10 @@ export default function ShoppingScreen() {
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 }}>
           <CheckBox on={done} round />
           <View style={{ flex: 1 }}>
-            <AppText muted={done} style={done ? { textDecorationLine: 'line-through' } : undefined}>
+            <CrossOutText done={done}>
               {item.quantity ? `${item.quantity} × ` : ''}
               {item.name}
-            </AppText>
+            </CrossOutText>
             {saving ? (
               <AppText variant="caption" muted>
                 Waiting to save

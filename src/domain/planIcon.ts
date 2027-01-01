@@ -79,3 +79,11 @@ export function planIcon({ kind, title }: Pick<TimelineItem, 'kind' | 'title'>):
   const words = kind === 'activity' || kind === 'routine' ? title.replace(/^[^:]*: /, '') : title;
   return RULES.find(([, fits]) => fits.test(words))?.[0] ?? USUAL[kind];
 }
+
+const GOES: PlanIcon[] = ['activity', 'bike', 'car', 'flight', 'steps', 'swim', 'train', 'trip'];
+const HOPS: PlanIcon[] = ['basketball', 'dance', 'football', 'music', 'party', 'pet', 'tennis', 'workout'];
+
+/** How a plan's icon moves while the plan is on: along, like a car; up and down, like a ball; or from side to side. */
+export function planMotion(icon: PlanIcon): 'go' | 'hop' | 'sway' {
+  return GOES.includes(icon) ? 'go' : HOPS.includes(icon) ? 'hop' : 'sway';
+}
